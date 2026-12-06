@@ -85,5 +85,7 @@ Hook w projekcie (wygenerowany):
 - Skrypt startowy środowiska chmury (setup script) instalujący pluginy: działa przed startem Claude, ale jego wynik jest zapamiętywany na ok. 7 dni (snapshot), a kolejność względem klonu nie jest opisana w dokumentacji. Ryzyko starych wersji.
 - Pluginy dodane na claude.ai/customize/plugins: oficjalna droga do pluginów w chmurze, ale dokumentacja nie mówi, czy obsługuje prywatne repo GitHub. Do sprawdzenia jako optymalizacja (pkt 9).
 
-## 9. Do sprawdzenia później
-- claude.ai/customize/plugins z prywatnym `lagrup7-max/moje-narzedzia`. Jeśli działa, cała kopia może być zbędna: jedno ustawienie konta zamiast plików w każdym repo.
+## 9. Wynik sprawdzenia (2026-12-06)
+- claude.ai → Plugins → Add → Add marketplace → Add from a repository: prywatne `lagrup7-max/moje-narzedzia` **działa** (6 pluginów, „Sync automatically”). Dodane: Rdzen, Oszczedzanie, Prompty.
+- W sesji w chmurze na test-framework działają skille z konta (`rdzen:end`) i ich hooki. Razem z kopią daje to duble (`end` + `rdzen:end`, podpowiedź work-smart 2×).
+- Wniosek: przy pluginach z konta kopia jest zbędna. Decyzja użytkownika w toku (DECYZJE-I-FRAMEWORKI.md, A1). Testy 1–4 z pkt 6 zaliczone w chmurze.
