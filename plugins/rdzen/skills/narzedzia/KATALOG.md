@@ -7,9 +7,10 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `/narzedzia` | rdzen | Pokazuje ten katalog prostym językiem i poleca narzędzie do Twojego zadania. | „co mam do dyspozycji?” | L C X | na komendę |
 | hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit długości). | samo | L C | globalnie i w projektach |
 | `/end` | rdzen | Zapisuje stan przed przerwą (docs/przekaz.md + docs/STAN.md) i commituje. Po `/clear` wystarczy napisać „działamy dalej”. | przerwa, zmiana urządzenia, przejście na Codex | L C X | na komendę |
+| auto-aktualizacja (SessionStart, laptop) | rdzen | Przy starcie pobiera nowe wersje do D:\Claude\moje-narzedzia (Codex) i w tle aktualizuje pluginy; przypomina o niewysłanych zmianach. | samo | L | globalnie |
 | strażnik (PostToolUse) | rdzen | Przy zmianie skilla, hooka lub agenta poza tym repo każe zapytać, czy dopisać tutaj. | samo | L C | globalnie |
 | `templates/STAN.md` | rdzen | Wzór pliku stanu (1 ekran). | nowy projekt | L C X | wzór |
-| `/work-smart` + hook | oszczedzanie | Dobór modelu, trybu i doradcy przy dużych zadaniach, szacunek kosztu. Hook podpowiada przy sygnałach i dużym kontekście. | partie, wiele plików, subagenci | L C (bez `uruchom.ps1`) X | globalnie |
+| `/work-smart` + hook | oszczedzanie | Dobór modelu, trybu i doradcy przy dużych zadaniach, szacunek kosztu. Hook podpowiada przy sygnałach i dużym kontekście. | uruchamia się samo przy dużych zadaniach (partie, wiele plików, transkrypcje, subagenci): proponuje wsad w jednym wywołaniu, tańszy model, osobną sesję | L C (bez `uruchom.ps1`) X | globalnie, samo |
 | `/prompt` | prompty | Ocena i budowa promptu: 10 kryteriów albo pełny ROCKETS. Tryby popraw / zrób / oceń. | ważny prompt, prompt dla innego modelu | L C X | na komendę |
 | toast Windows | powiadomienia | Powiadomienie na laptopie przy końcu pracy, pytaniu i zgodzie. | samo | L | tylko laptop |
 | panel Postęp | panel-postepu | Panel z pracą w tle obok rozmowy, odświeżany przyciskiem. | długie zadania lokalne | L (aplikacja desktopowa) | tylko laptop |

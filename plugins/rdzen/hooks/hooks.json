@@ -11,6 +11,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aktualizuj.py\" || python \"${CLAUDE_PLUGIN_ROOT}/scripts/aktualizuj.py\"",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "PostToolUse": [
