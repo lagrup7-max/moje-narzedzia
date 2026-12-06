@@ -1,5 +1,7 @@
 # Kopia narzędzi w projektach (chmura) — jak działa i jak naprawiać
 
+> **Od 2026-12-06 zapas.** Główna droga do chmury: katalog moje-narzedzia dodany na koncie claude.ai (pkt 9).
+
 Stan na 2026-12-06 (rdzen 0.2.1). Decyzje i ich historia: `D:\Claude\Claude-Code\PROJEKTY\007srodowisko-d\DECYZJE-I-FRAMEWORKI.md`.
 
 ## 1. Problem i rozwiązanie w 5 zdaniach
@@ -88,4 +90,4 @@ Hook w projekcie (wygenerowany):
 ## 9. Wynik sprawdzenia (2026-12-06)
 - claude.ai → Plugins → Add → Add marketplace → Add from a repository: prywatne `lagrup7-max/moje-narzedzia` **działa** (6 pluginów, „Sync automatically”). Dodane: Rdzen, Oszczedzanie, Prompty.
 - W sesji w chmurze na test-framework działają skille z konta (`rdzen:end`) i ich hooki. Razem z kopią daje to duble (`end` + `rdzen:end`, podpowiedź work-smart 2×).
-- Wniosek: przy pluginach z konta kopia jest zbędna. Decyzja użytkownika w toku (DECYZJE-I-FRAMEWORKI.md, A1). Testy 1–4 z pkt 6 zaliczone w chmurze.
+- **Decyzja użytkownika (06.12, A1): chmura korzysta z pluginów z konta; kopia odłączona w test-framework.** Ten mechanizm zostaje jako zapas (np. gdyby katalog na koncie przestał działać albo dla sesji bez konta). Testy 1–4 z pkt 6 zaliczone w chmurze.
