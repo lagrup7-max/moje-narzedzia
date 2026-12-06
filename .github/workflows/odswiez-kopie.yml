@@ -6,7 +6,8 @@ name: Odśwież kopię narzędzi w projektach
 on:
   push:
     branches: [main]
-    paths: ["plugins/**", "kopia.json"]
+    # tylko pluginy, z których coś trafia do kopii (lista w kopia.json); pasek/panel/powiadomienia nie uruchamiają akcji
+    paths: ["kopia.json", "plugins/rdzen/**", "plugins/oszczedzanie/**", "plugins/prompty/**"]
   workflow_dispatch:
 
 concurrency:
