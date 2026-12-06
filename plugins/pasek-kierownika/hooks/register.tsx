@@ -1,0 +1,736 @@
+// pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
+// linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) | ostatnia odpowiedź · model · trafienia cache · odliczanie cache
+// linia 2: paski ctx / 5h / tydzień z resetem | Etap · Wyjaśnij · End (świeci od 40%) · Narzędzia
+// Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren } from 'claude-code'
+
+import type { Etap, Liczniki, Naglowek, Odczyt, Stan, Wpis } from '../types'
+
+const PANEL_W = 'pasek-kierownika-wyjasnij'
+const PANEL_E = 'pasek-kierownika-etap'
+const MODEL_TANI = 'claude-haiku-5-5'
+const PROG_END = 40
+const NIEBIESKI = '#4c6ef5'
+const ZIELONY = '#3fb950'
+const K_HISTORIA = 'historia-wyjasnien'
+const K_SLOWA = 'poznane-slowa'
+
+const liczniki = atom({ plugin: 'pasek-kierownika', key: 'liczniki' } as const, null as Liczniki | null)
+const naglowek = atom({ plugin: 'pasek-kierownika', key: 'naglowek' } as const, null as Naglowek | null)
+const tik = atom({ plugin: 'pasek-kierownika', key: 'tik' } as const, 0)
+const polecenie = atom({ plugin: 'pasek-kierownika', key: 'polecenie' } as const, '')
+const akcje = atom({ plugin: 'pasek-kierownika', key: 'akcje' } as const, [] as string[])
+const odpowiedz = atom({ plugin: 'pasek-kierownika', key: 'odpowiedz' } as const, '')
+const wyjasnienie = atom({ plugin: 'pasek-kierownika', key: 'wyjasnienie' } as const, { kind: 'pusto', tekst: '' } as Stan)
+const historia = atom({ plugin: 'pasek-kierownika', key: 'historia' } as const, [] as Wpis[])
+const ogladany = atom({ plugin: 'pasek-kierownika', key: 'ogladany' } as const, 0)
+const etap = atom({ plugin: 'pasek-kierownika', key: 'etap' } as const, null as Etap | null)
+
+const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
+
+const FORMAT = `Odpowiedz po polsku, prostym językiem, dla osoby bez doświadczenia w programowaniu. Dokładnie te nagłówki:
+CO SIĘ STAŁO — jedno krótkie zdanie.
+KROKI — 3 do 5 punktów (•), każdy jedno proste zdanie; gdy jest techniczne słowo, daj je w nawiasie po prostym opisie, np. „Wysłałem pracę na GitHub (push)”. Najwyżej jedno takie słowo na punkt.
+CZY MUSZĘ COŚ ZROBIĆ? — jedna linia: tak/nie i co.
+SŁOWA DO ZAPAMIĘTANIA — 1–3 nowe terminy z nawiasów, każdy w osobnej linii: termin — co znaczy po ludzku.
+Bez emoji, do 150 słów, tylko to, co naprawdę się wydarzyło.`
+
+// ---------- pomocnicze ----------
+function czas(ms: number): string {
+  if (ms <= 0) return 'teraz'
+  const s = Math.round(ms / 1000)
+  if (s < 60) return `${s}s`
+  const min = Math.round(s / 60)
+  if (min < 60) return `${min}m`
+  const godz = Math.floor(min / 60)
+  if (godz < 24) return `${godz}h ${min % 60}m`
+  return `${Math.floor(godz / 24)}d ${godz % 24}h`
+}
+function tys(n: number | null): string {
+  if (n == null) return '?'
+  return n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : `${Math.round(n / 1000)}k`
+}
+function bloki(pct: number | null, n: number): [string, string] {
+  const pelne = pct == null ? 0 : Math.max(0, Math.min(n, Math.round((pct / 100) * n)))
+  return ['█'.repeat(pelne), '░'.repeat(n - pelne)]
+}
+function kolor(pct: number | null, ostrzez: number, alarm: number): string {
+  if (pct == null) return 'inactive'
+  if (pct >= alarm) return 'error'
+  if (pct >= ostrzez) return 'warning'
+  return NIEBIESKI
+}
+const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+
+// ---------- dane ----------
+async function odswiez($: EngineInterface) {
+  try {
+    const u = await $.session.usage()
+    const okno = (k: string) => u.rateLimits.find(r => r.kind === k)
+    const h5 = okno('five_hour')
+    const tydz = okno('seven_day')
+    const l: Liczniki = {
+      ctxPct: u.context.percent ?? null,
+      ctxTok: u.context.tokens ?? null,
+      ctxOkno: u.context.window,
+      h5Pct: h5 ? h5.percentUsed : null,
+      h5Reset: h5?.resetsAt ?? null,
+      tydzPct: tydz ? tydz.percentUsed : null,
+      tydzReset: tydz?.resetsAt ?? null,
+      koszt: u.cost?.usd ?? null,
+      start: u.startedAt,
+      cacheWygasa: u.promptCache?.expiresAt ?? null,
+      cacheTtl: u.promptCache?.ttl === '5m' ? 5 * 60_000 : 60 * 60_000,
+    }
+    const byl = (await read($, liczniki))?.ctxPct ?? 0
+    await update($, liczniki, () => l)
+    if (byl < PROG_END && (l.ctxPct ?? 0) >= PROG_END) {
+      $.ui.toast(`Kontekst ${Math.round(l.ctxPct ?? 0)}% — czas na End: zapisz stan i zrób /clear`)
+    }
+  } catch {
+    // brak danych = „?”
+  }
+}
+
+async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {}) {
+  const stary = await read($, naglowek)
+  let projekt = stary?.projekt ?? ''
+  let galaz = stary?.galaz ?? null
+  if (!stary) {
+    const cwd = await $.session.cwd()
+    projekt = cwd.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? cwd
+    try {
+      const r = await $.process.run(['git', 'branch', '--show-current'], { cwd })
+      galaz = r.exitCode === 0 && r.stdout.trim() ? r.stdout.trim() : null
+    } catch {
+      galaz = null
+    }
+  }
+  let model = stary?.model ?? ''
+  try {
+    model = (await $.session.model()).replace(/^claude-/, '')
+  } catch {}
+  const n: Naglowek = {
+    projekt,
+    galaz,
+    model,
+    polecen: stary?.polecen ?? 0,
+    ostatnia: stary?.ostatnia ?? null,
+    trafienia: stary?.trafienia ?? null,
+    ...zmiana,
+  }
+  await update($, naglowek, () => n)
+}
+
+function trafieniaZ(wynik: unknown): number | null {
+  const u = (wynik as { usage?: unknown })?.usage
+  const ost = (Array.isArray(u) ? u[u.length - 1] : u) as
+    | { input_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
+    | undefined
+  if (!ost) return null
+  const czyt = ost.cache_read_input_tokens ?? 0
+  const suma = czyt + (ost.input_tokens ?? 0) + (ost.cache_creation_input_tokens ?? 0)
+  return suma > 0 ? Math.round((czyt / suma) * 100) : null
+}
+
+function przeczytajEtap(tekst: string, plik: string): Etap {
+  const faza = tekst.match(/\*\*Faza:\*\*\s*(.+)/)?.[1] ?? tekst.match(/^faza:\s*(.+)$/m)?.[1] ?? 'nie podano'
+  let nastepny = tekst.match(/^nast[eę]pny_krok:\s*(.+)$/m)?.[1] ?? ''
+  const decyzje: string[] = []
+  let sekcja = ''
+  for (const l of tekst.split(/\r?\n/)) {
+    const nag = l.match(/^#+\s*(.+)/)
+    if (nag) {
+      sekcja = (nag[1] ?? '').toLowerCase()
+      continue
+    }
+    const punkt = l.match(/^\s*[-*]\s+(.+)/)?.[1]
+    if (!punkt) continue
+    if (!nastepny && sekcja.startsWith('następny krok')) nastepny = punkt
+    if (sekcja.startsWith('decyzje') && decyzje.length < 5) decyzje.push(punkt)
+  }
+  const cel = tekst.match(/\*\*Cel:\*\*\s*(.+)/)?.[1]?.trim()
+  const statusy: { element: string; status: string }[] = []
+  let wTabeli = false
+  for (const l of tekst.split(/\r?\n/)) {
+    if (/^#+\s*Statusy/i.test(l)) { wTabeli = true; continue }
+    if (wTabeli && /^#/.test(l)) break
+    if (!wTabeli || !l.startsWith('|')) continue
+    const k = l.split('|').slice(1, -1).map(x => x.replace(/`/g, '').trim())
+    if (k.length < 2 || k[0] === 'Element' || /^-+$/.test(k[0] ?? '')) continue
+    statusy.push({ element: k[0] ?? '', status: k[1] ?? '' })
+  }
+  return { faza: faza.replace(/\*\*/g, '').trim(), nastepny: nastepny.trim() || 'nie podano', decyzje, plik, cel, statusy }
+}
+
+async function odswiezEtap($: EngineInterface) {
+  try {
+    const cwd = await $.session.cwd()
+    for (const rel of ['docs/STAN.md', 'STAN.md']) {
+      const sciezka = `${cwd}/${rel}`
+      if (await $.fs.exists(sciezka)) {
+        const tekst = String(await $.fs.read(sciezka))
+        await update($, etap, () => przeczytajEtap(tekst, rel))
+        return
+      }
+    }
+  } catch {}
+  await update($, etap, () => null)
+}
+
+// ---------- diagnostyka i komendy ----------
+// Diagnostyka tylko do dziennika debugowania (claude --debug), bez plików.
+async function dziennik($: EngineInterface, s: string) {
+  $.ui.log(`pasek-kierownika: ${s}`)
+}
+// Skill pluginu ma nazwę z przedrostkiem (rdzen:end); próbujemy po kolei.
+async function uruchom($: EngineInterface, nazwy: string[]) {
+  for (const command of nazwy) {
+    try {
+      const wynik = await $.command.run({ command })
+      await dziennik($, `komenda ok: ${command} -> ${JSON.stringify(wynik).slice(0, 300)}`)
+      return
+    } catch (err) {
+      await dziennik($, `komenda ${command}: ${String(err).slice(0, 200)}`)
+    }
+  }
+  $.ui.toast(`Nie udało się uruchomić /${nazwy[0]} — wpisz ją ręcznie`)
+}
+
+
+// ---------- Narzędzia (katalog z repo moje-narzedzia, zero tokenów) ----------
+const PANEL_N = 'pasek-kierownika-narzedzia'
+const KATALOG = 'D:/Claude/moje-narzedzia/plugins/rdzen/skills/narzedzia/KATALOG.md'
+type Pozycja = { nazwa: string; coRobi: string; kiedy: string; gdzie: string[] }
+const czysc = (t: string) => t.replace(/`/g, '').replace(/\*\*/g, '').trim()
+function przeczytajKatalog(tekst: string) {
+  const narzedzia: Pozycja[] = []
+  const plany: { nazwa: string; opis: string }[] = []
+  let sekcja = ''
+  for (const l of tekst.split(/\r?\n/)) {
+    const nag = l.match(/^##\s*(.+)/)
+    if (nag) { sekcja = (nag[1] ?? '').toLowerCase(); continue }
+    if (l.startsWith('|') && !sekcja) {
+      const k = l.split('|').slice(1, -1).map(czysc)
+      if (k.length < 5 || k[0] === 'Narzędzie' || /^-+$/.test(k[0] ?? '')) continue
+      const gdzie = ['L', 'C', 'X'].filter(g => (k[4] ?? '').split(/[\s(),]+/).includes(g))
+      narzedzia.push({ nazwa: k[0] ?? '', coRobi: k[2] ?? '', kiedy: k[3] ?? '', gdzie })
+    }
+    const punkt = l.match(/^\s*-\s+(.+)/)?.[1]
+    if (punkt && sekcja.startsWith('planowane')) {
+      const [n, ...r] = czysc(punkt).split(':')
+      plany.push({ nazwa: (n ?? '').trim(), opis: r.join(':').trim() })
+    }
+  }
+  return { narzedzia, plany }
+}
+const MIEJSCA: Record<string, { tekst: string; kolor: string }> = {
+  L: { tekst: 'laptop', kolor: '#4c6ef5' },
+  C: { tekst: 'chmura', kolor: '#3fb950' },
+  X: { tekst: 'Codex', kolor: '#a371f7' },
+}
+
+
+// ---------- wygląd paneli ----------
+const KOL = { niebieski: '#58a6ff', zolty: '#e3b341', rozowy: '#f778ba', zielony: '#3fb950', akcent: '#7c8cff', szary: '#8b949e' }
+function kolorStatusu(st: string): string {
+  const s = st.toLowerCase()
+  if (/gotowe|wdrożone|zrobione/.test(s)) return KOL.zielony
+  if (/test|w toku|w trakcie/.test(s)) return KOL.zolty
+  if (/czeka/.test(s)) return KOL.niebieski
+  return KOL.szary
+}
+// Słowa w nawiasach i `kodzie` wyróżnione kolorem, jak w „Explain it”.
+type TextEl = ReturnType<EngineInterface['ui']['resolve']>['Text']
+function akcentuj(T: TextEl, tekst: string): RenderChildren[] {
+  return tekst.split(/(\([^()]{1,60}\)|`[^`]{1,60}`)/).map((kaw, n) => {
+    if (/^\(.*\)$/.test(kaw)) return [<T key={`a${n}`}>(</T>, <T key={`b${n}`} color={KOL.akcent} weight="semibold">{kaw.slice(1, -1)}</T>, <T key={`c${n}`}>)</T>]
+    if (/^`.*`$/.test(kaw)) return <T key={`a${n}`} color={KOL.akcent} weight="semibold">{kaw.slice(1, -1)}</T>
+    return kaw
+  })
+}
+type Czesci = { co: string; kroki: string[]; musze: string; slowa: { termin: string; znaczy: string }[]; inne: string }
+function rozbierz(tekst: string): Czesci {
+  const c: Czesci = { co: '', kroki: [], musze: '', slowa: [], inne: '' }
+  let gdzie: 'inne' | 'co' | 'kroki' | 'musze' | 'slowa' = 'inne'
+  for (const sur of tekst.split(/\r?\n/)) {
+    let l = sur.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim()
+    if (!l) continue
+    const nag = l.match(/^(CO SIĘ STAŁO|KROKI|CZY MUSZĘ COŚ ZROBIĆ\??|SŁOWA DO ZAPAMIĘTANIA)\s*[:—–-]?\s*(.*)$/i)
+    if (nag) {
+      const n = (nag[1] ?? '').toUpperCase()
+      gdzie = n.startsWith('CO') ? 'co' : n.startsWith('KROKI') ? 'kroki' : n.startsWith('CZY') ? 'musze' : 'slowa'
+      l = (nag[2] ?? '').trim()
+      if (!l) continue
+    }
+    const bez = l.replace(/^[•*\-–]\s*/, '')
+    if (gdzie === 'kroki') c.kroki.push(bez)
+    else if (gdzie === 'slowa') {
+      const [termin, ...r] = bez.split(/\s[—–-]\s/)
+      c.slowa.push({ termin: (termin ?? '').trim(), znaczy: r.join(' - ').trim() })
+    } else if (gdzie === 'co') c.co += (c.co ? ' ' : '') + bez
+    else if (gdzie === 'musze') c.musze += (c.musze ? ' ' : '') + bez
+    else c.inne += (c.inne ? ' ' : '') + bez
+  }
+  return c
+}
+
+
+// ---------- Postęp (własny panel paska, bez wpisu w czacie) ----------
+const PANEL_P = 'pasek-kierownika-postep'
+const SKRYPT_P = 'D:/Claude/moje-narzedzia/plugins/panel-postepu/scripts/progress.py'
+const postep = atom({ plugin: 'pasek-kierownika', key: 'postep' } as const, null as Odczyt | null)
+let postepTrwa = false
+async function odswiezPostep($: EngineInterface) {
+  if (postepTrwa) return
+  postepTrwa = true
+  const at = new Date().toLocaleTimeString('pl-PL')
+  try {
+    const cwd = await $.session.cwd()
+    const r = await $.process.run(['python', '-I', '-X', 'utf8', SKRYPT_P, 'odczyt', '--krotko'], { cwd, timeoutMs: 60_000 })
+    await update($, postep, () => ({ text: (r.stdout || r.stderr || '(brak wyniku)').trimEnd(), at, isError: r.exitCode !== 0 }))
+  } catch (err) {
+    await update($, postep, () => ({ text: `Nie udało się uruchomić progress.py: ${String(err)}`, at, isError: true }))
+  } finally {
+    postepTrwa = false
+  }
+}
+// ---------- wygląd: tekst z progress.py → sekcje i karty ----------
+const KOLP = { niebieski: '#58a6ff', zolty: '#e3b341', rozowy: '#f778ba', zielony: '#3fb950', szary: '#8b949e' }
+type GrupaP = { tytul: string; punkty: string[] }
+type SekcjaP = { tytul: string; grupy: GrupaP[] }
+function rozbierzPostep(tekst: string): { podsumowanie: string; sekcje: SekcjaP[] } {
+  let podsumowanie = ''
+  const sekcje: SekcjaP[] = []
+  const linie = tekst.split(/\r?\n/)
+  for (let i = 0; i < linie.length; i++) {
+    const sur = linie[i] ?? ''
+    const l = sur.trim()
+    if (!l || (i === 0 && /^POSTĘP/.test(l))) continue
+    const wciecie = /^\s+/.test(sur)
+    const wielkie = l.length > 3 && l === l.toLocaleUpperCase('pl') && /[A-ZĄĆĘŁŃÓŚŹŻ]/.test(l)
+    const ost = sekcje[sekcje.length - 1]
+    if (wielkie) sekcje.push({ tytul: l, grupy: [] })
+    else if (!ost) podsumowanie += (podsumowanie ? ' ' : '') + l
+    else if (wciecie) {
+      const g = ost.grupy[ost.grupy.length - 1]
+      if (g) g.punkty.push(l)
+      else ost.grupy.push({ tytul: l, punkty: [] })
+    } else ost.grupy.push({ tytul: l, punkty: [] })
+  }
+  return { podsumowanie, sekcje }
+}
+function kolorGrupy(punkty: string[]): string {
+  const t = punkty.join(' ')
+  if (/błąd|nie udało|stoi/i.test(t)) return 'error'
+  if (/^(nic|żadn)|nic nie|nic nie ma/i.test(t)) return KOLP.szary
+  return KOLP.zolty
+}
+
+// ---------- Wyjaśnij ----------
+function noweSlowa(tekst: string): string[] {
+  const sekcja = tekst.split(/SŁOWA DO ZAPAMIĘTANIA/i)[1] ?? ''
+  return sekcja
+    .split(/\r?\n/)
+    .map(l => l.replace(/^[\s•*-]+/, '').split(/\s[—–-]\s/)[0]?.trim() ?? '')
+    .filter(s => s && s.length <= 40)
+}
+
+async function wyjasnij($: EngineInterface, dokladnie: boolean) {
+  await update($, wyjasnienie, () => ({ kind: 'pisze', tekst: '' }) as Stan)
+  const otwarty = $.ui.open({ id: PANEL_W, title: 'Wyjaśnij', focus: true })
+  void otwarty.then(o => dziennik($, `wyjasnij open: ${JSON.stringify(o)}`))
+  const znane = lista<string>(await $.store.get(K_SLOWA))
+  const bezPowtorek = znane.length ? `\nTe słowa użytkownik już zna, nie tłumacz ich ponownie: ${znane.slice(-80).join(', ')}.` : ''
+  let r
+  if (dokladnie) {
+    r = await $.model.fork({ prompt: `Wyjaśnij, co właśnie zrobiłeś w ostatniej pracy w tej rozmowie. ${FORMAT}${bezPowtorek}` })
+  } else {
+    const czynnosci = (await read($, akcje)).map(a => `- ${a}`).join('\n') || '- (bez zmian w plikach i poleceń)'
+    const prompt = `Poniżej zapis jednej tury pracy asystenta AI.\nUżytkownik poprosił: ${await read($, polecenie)}\nCo asystent zrobił:\n${czynnosci}\nOdpowiedź asystenta (skrót): ${(await read($, odpowiedz)).slice(0, 2500)}\n\nWyjaśnij tę turę użytkownikowi. ${FORMAT}${bezPowtorek}`
+    r = await $.model.complete({ model: MODEL_TANI, prompt, maxTokens: 700 })
+  }
+  if (!(await otwarty).isPlaced) $.ui.toast('Wyjaśnienie gotowe — poszerz okno, żeby zobaczyć panel')
+  if (!r.isAnswered) {
+    await update($, wyjasnienie, () => ({ kind: 'blad', tekst: `Nie udało się (${r.reason}). Spróbuj ponownie.` }) as Stan)
+    return
+  }
+  const proj = (await read($, naglowek))?.projekt ?? ''
+  const wpis: Wpis = { czas: await $.clock.now(), projekt: proj, tekst: r.text, dokladnie }
+  const wszystkie = [...lista<Wpis>(await $.store.get(K_HISTORIA)), wpis].slice(-30)
+  await $.store.set(K_HISTORIA, wszystkie)
+  await update($, historia, () => wszystkie)
+  await update($, ogladany, () => wszystkie.length - 1)
+  const dodane = noweSlowa(r.text).filter(s => !znane.some(z => z.toLowerCase() === s.toLowerCase()))
+  if (dodane.length) await $.store.set(K_SLOWA, [...znane, ...dodane].slice(-300))
+  await update($, wyjasnienie, () => ({ kind: 'gotowe', tekst: '' }) as Stan)
+}
+
+function startWyjasnij($: EngineInterface, dokladnie: boolean) {
+  wyjasnij($, dokladnie).catch(err =>
+    update($, wyjasnienie, () => ({ kind: 'blad', tekst: `Nie udało się (${String(err)}).` }) as Stan),
+  )
+}
+
+// ---------- rejestracja ----------
+export const register: Register = on => {
+  let zegar = 0
+
+  on('session.start', async ($, e, next) => {
+    await update($, akcje, () => [])
+    await update($, historia, () => lista<Wpis>([]))
+    const zapis = lista<Wpis>(await $.store.get(K_HISTORIA))
+    await update($, historia, () => zapis)
+    await update($, ogladany, () => Math.max(0, zapis.length - 1))
+    await $.command.register({ name: 'wyjasnij', description: 'Wyjaśnij prostym językiem, co Claude zrobił w ostatniej turze' })
+    void odswiez($)
+    void odswiezNaglowek($)
+    void odswiezEtap($)
+    return next(e)
+  })
+
+  on('command.run', { command: 'wyjasnij' }, async ($, e) => {
+    startWyjasnij($, false)
+    return { text: 'Wyjaśniam w panelu bocznym.' }
+  })
+
+  on('prompt.submit', async ($, e, next) => {
+    await update($, polecenie, () => e.text.slice(0, 500))
+    await update($, akcje, () => [])
+    const nag = await read($, naglowek)
+    await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
+    return next(e)
+  })
+
+  on('tool.call', async ($, e, next) => {
+    if (!e.agentId && ZMIENIA.test(e.tool)) {
+      const x = e as unknown as { command?: unknown; file_path?: unknown }
+      const co = x.command != null ? `Uruchomił polecenie: ${String(x.command).slice(0, 160)}` : `Zmienił plik: ${String(x.file_path ?? '')}`
+      await update($, akcje, l => [...l, co].slice(-30))
+    }
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const wynik = await next(e)
+    if (!e.agentId) {
+      await update($, odpowiedz, () => (wynik.text ?? '').slice(0, 3000))
+      await odswiezNaglowek($, { ostatnia: await $.clock.now(), trafienia: trafieniaZ(wynik) ?? (await read($, naglowek))?.trafienia ?? null })
+      await odswiez($)
+      await odswiezEtap($)
+    }
+    return wynik
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey) return next(e)
+    if (e.surface === 'terminal') return next(e) // w terminalu jest własny pasek statusu
+    const { Box, Text, Button } = $.ui.resolve(e)
+    await read($, tik) // odświeżanie czasu co 15 s
+    const l = await read($, liczniki)
+    const nag = await read($, naglowek)
+    const et = await read($, etap)
+    const teraz = await $.clock.now()
+    const ctx = l?.ctxPct ?? 0
+    const pora = ctx >= PROG_END
+    const kropka = <Text color="subtle"> · </Text>
+
+    const licznik = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
+      const [pelne, puste] = bloki(pct, 12)
+      return (
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs">
+          <Text color="subtle">{nazwa}</Text>
+          <Box flexDirection="row">
+            <Text color={kolor(pct, ostrzez, alarm)}>{pelne}</Text>
+            <Text color="inactive">{puste}</Text>
+          </Box>
+          <Text weight="semibold" tabular>{pct == null ? '?' : `${Math.round(pct)}%`}</Text>
+          <Text color="subtle" tabular>{opis}</Text>
+        </Box>
+      )
+    }
+    const reset = (iso: string | null) => (iso ? `↻ ${czas(Date.parse(iso) - teraz)}` : '')
+
+    // cache: ile zostało z okna (1 h albo 5 min)
+    const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
+    const cachePct = cachePozostalo == null || !l ? null : (cachePozostalo / l.cacheTtl) * 100
+    const [cPelne, cPuste] = bloki(cachePct, 6)
+    const cacheCiepla = (cachePozostalo ?? 0) > 0
+
+    return (
+      <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm">
+          <Box flexDirection="row" alignItems="center" flexWrap="wrap">
+            <Text weight="bold">{nag?.projekt ?? ''}</Text>
+            {nag?.galaz ? <Text color={ZIELONY}>{`  ⎇ ${nag.galaz}`}</Text> : null}
+            {l ? [kropka, <Text key="t" color="subtle">{czas(teraz - l.start)}</Text>] : null}
+            {[kropka, <Text key="p" color="subtle">{`${nag?.polecen ?? 0} poleceń`}</Text>]}
+            {l?.koszt != null ? [kropka, <Text key="k" color="subtle">{`$${l.koszt.toFixed(2)}`}</Text>] : null}
+          </Box>
+          <Box flexGrow={1} />
+          <Box flexDirection="row" alignItems="center" flexWrap="wrap">
+            {nag?.ostatnia ? <Text color="subtle">{`ostatnia ${czas(teraz - nag.ostatnia)} temu`}</Text> : null}
+            {nag?.model ? [kropka, <Text key="m" color="subtle">{nag.model}</Text>] : null}
+            {nag?.trafienia != null ? [kropka, <Text key="h" color="subtle">{`trafienia ${nag.trafienia}%`}</Text>] : null}
+            {cachePozostalo != null
+              ? [
+                  kropka,
+                  <Text key="c" color={cacheCiepla ? ZIELONY : 'warning'}>{cacheCiepla ? 'cache ' : 'cache zimny '}</Text>,
+                  <Text key="cp" color={ZIELONY}>{cPelne}</Text>,
+                  <Text key="cq" color="inactive">{cPuste}</Text>,
+                  <Text key="ct" color={cacheCiepla ? ZIELONY : 'warning'} tabular>{` ${czas(cachePozostalo)}`}</Text>,
+                ]
+              : null}
+          </Box>
+        </Box>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="lg" rowGap="xs">
+          {l ? (
+            [
+              licznik('ctx', 'ctx', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, PROG_END, 80),
+              licznik('h5', '5h', l.h5Pct, reset(l.h5Reset), 75, 90),
+              licznik('tydz', 'tydzień', l.tydzPct, reset(l.tydzReset), 75, 90),
+            ]
+          ) : (
+            <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
+          )}
+          <Box flexGrow={1} />
+          <Box flexDirection="row" alignItems="center" columnGap="sm">
+            {<Button key="etap" label={et ? `Etap: ${et.faza.slice(0, 24)}` : 'Etap'} hotkey="s" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />}
+            <Button key="wyjasnij" label="Wyjaśnij" hotkey="w" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
+            <Button key="end" label={pora ? 'End · zapisz i /clear' : 'End'} variant={pora ? 'primary' : 'secondary'} hotkey="e" onPress={() => uruchom($, ['end', 'rdzen:end'])} />
+            <Button key="postep" label="Postęp" hotkey="p" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
+            <Button key="narzedzia" label="Narzędzia" hotkey="n" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
+          </Box>
+        </Box>
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANEL_N }, async ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    let kat: ReturnType<typeof przeczytajKatalog> | null = null
+    try { kat = przeczytajKatalog(String(await $.fs.read(KATALOG))) } catch {}
+    if (!kat) {
+      return (
+        <Box flexDirection="column" padding={1}>
+          <Text weight="semibold">Narzędzia</Text>
+          <Text color="error">Nie mogę odczytać katalogu: {KATALOG}</Text>
+        </Box>
+      )
+    }
+    const znaczek = (g: string) => {
+      const m = MIEJSCA[g]
+      if (!m) return null
+      return (
+        <Box key={g} backgroundColor={m.kolor} paddingX="xs">
+          <Text size="caption" weight="semibold" color="#ffffff">{m.tekst}</Text>
+        </Box>
+      )
+    }
+    const karta = (p: Pozycja, pokazKiedy: boolean) => (
+      <Box key={p.nazwa} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+        <Box flexDirection="row" alignItems="center" columnGap="xs" flexWrap="wrap">
+          <Text weight="bold">{p.nazwa}</Text>
+          <Box flexGrow={1} />
+          {p.gdzie.map(znaczek)}
+        </Box>
+        <Text color="subtle" size="footnote">{p.coRobi}</Text>
+        {pokazKiedy && p.kiedy ? <Text size="footnote">{`Kiedy: ${p.kiedy}`}</Text> : null}
+      </Box>
+    )
+    const grupa = (klucz: string, tytul: string, opis: string, pozycje: Pozycja[], pokazKiedy: boolean) =>
+      pozycje.length === 0 ? null : (
+        <Box key={klucz} flexDirection="column" rowGap="xs">
+          <Box flexDirection="row" alignItems="center" columnGap="xs">
+            <Text size="heading" weight="semibold">{tytul}</Text>
+            <Text color="subtle" size="caption">{`${pozycje.length} · ${opis}`}</Text>
+          </Box>
+          {pozycje.map(p => karta(p, pokazKiedy))}
+        </Box>
+      )
+    const komendy = kat.narzedzia.filter(p => p.nazwa.startsWith('/'))
+    const samo = kat.narzedzia.filter(p => !p.nazwa.startsWith('/') && /samo/.test(p.kiedy))
+    const inne = kat.narzedzia.filter(p => !komendy.includes(p) && !samo.includes(p))
+    return (
+      <Box flexDirection="column" padding={1} rowGap="md">
+        <Box flexDirection="row" alignItems="center" columnGap="xs" flexWrap="wrap">
+          <Text color="subtle" size="caption">Gdzie działa:</Text>
+          {['L', 'C', 'X'].map(znaczek)}
+        </Box>
+        {grupa('kom', 'Na komendę', 'wpisz w polu', komendy, true)}
+        {grupa('samo', 'Działa samo', 'nic nie wpisujesz', samo, false)}
+        {grupa('inne', 'Panele i wzory', 'pod ręką', inne, true)}
+        {kat.plany.length > 0 && (
+          <Box flexDirection="column" rowGap="xs">
+            <Text size="heading" weight="semibold">W planach</Text>
+            {kat.plany.map(pl => (
+              <Box key={pl.nazwa} flexDirection="row" columnGap="xs">
+                <Text color="warning">○</Text>
+                <Text size="footnote"><Text weight="semibold">{pl.nazwa}</Text>{pl.opis ? ` - ${pl.opis}` : ''}</Text>
+              </Box>
+            ))}
+          </Box>
+        )}
+        <Text color="subtle" size="caption">Źródło: moje-narzedzia / KATALOG.md · odczyt przy każdym otwarciu, bez kosztu tokenów</Text>
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANEL_P }, async ($, e) => {
+    const { Box, Text, Button } = $.ui.resolve(e)
+    const o = await read($, postep)
+    const r = o && !o.isError ? rozbierzPostep(o.text) : null
+    const spokoj = r ? /nic nie pracuje/i.test(r.podsumowanie) : false
+
+    return (
+      <Box flexDirection="column" padding={1} rowGap="md">
+        <Box flexDirection="row" alignItems="center" columnGap="sm">
+          <Text color={KOLP.niebieski} weight="semibold">📈 Postęp</Text>
+          <Text color="subtle" size="caption">{o ? `odczyt ${o.at}` : 'czytam…'}</Text>
+          <Box flexGrow={1} />
+          <Button key="odswiez" label="🔄 Odśwież" onPress={() => odswiezPostep($)} />
+        </Box>
+        {o?.isError && <Text color="error">{o.text}</Text>}
+        {r && r.podsumowanie ? (
+          <Box borderStyle="round" borderColor={spokoj ? KOLP.zielony : KOLP.zolty} paddingX="sm" paddingY="xs">
+            <Text>{`${spokoj ? '😌' : '⚙️'} ${r.podsumowanie}`}</Text>
+          </Box>
+        ) : null}
+        {r?.sekcje.map((sek, n) => (
+          <Box key={`s${n}`} flexDirection="column" rowGap="sm">
+            <Text color={n === 0 ? KOLP.zolty : KOLP.rozowy} weight="semibold">{`${n === 0 ? '📋' : '📌'} ${sek.tytul}`}</Text>
+            {sek.grupy.map((g, m) =>
+              g.punkty.length === 0 ? (
+                <Text key={`g${m}`} color="subtle" size="footnote">{`💾 ${g.tytul}`}</Text>
+              ) : (
+                <Box key={`g${m}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+                  <Box flexDirection="row" alignItems="center" columnGap="xs">
+                    <Text color={kolorGrupy(g.punkty)}>●</Text>
+                    <Text weight="semibold">{g.tytul}</Text>
+                  </Box>
+                  {g.punkty.map((pk, k) => (
+                    <Text key={`p${k}`} color={/^(nic|żadn|w harmonogramie windows nic)/i.test(pk) ? 'subtle' : undefined} size="footnote">{`• ${pk}`}</Text>
+                  ))}
+                </Box>
+              ),
+            )}
+          </Box>
+        ))}
+        {!r && o && !o.isError ? <Text>{o.text}</Text> : null}
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANEL_E }, async ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const et = await read($, etap)
+    if (!et) {
+      return (
+        <Box flexDirection="column" padding={1} rowGap="sm">
+          <Text weight="semibold" color={KOL.niebieski}>🧭 Etap projektu</Text>
+          <Text color="subtle">Ten folder nie ma docs/STAN.md ani STAN.md.</Text>
+        </Box>
+      )
+    }
+    const statusy = et.statusy ?? []
+    const gotowe = statusy.filter(s => kolorStatusu(s.status) === KOL.zielony).length
+    return (
+      <Box flexDirection="column" padding={1} rowGap="md">
+        <Box flexDirection="column" rowGap="xs">
+          <Text color={KOL.niebieski} weight="semibold">🧭 Faza</Text>
+          <Text size="heading" weight="bold">{et.faza}</Text>
+          {et.cel ? <Text color="subtle" size="footnote">{`Cel: ${et.cel}`}</Text> : null}
+        </Box>
+        <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor={KOL.zolty} paddingX="sm" paddingY="xs">
+          <Text color={KOL.zolty} weight="semibold">👉 NASTĘPNY KROK</Text>
+          <Text>{et.nastepny}</Text>
+        </Box>
+        {statusy.length > 0 && (
+          <Box flexDirection="column" rowGap="xs">
+            <Box flexDirection="row" alignItems="center" columnGap="xs">
+              <Text color={KOL.zielony} weight="semibold">📊 STATUSY</Text>
+              <Text color="subtle" size="caption">{`${gotowe} z ${statusy.length} gotowe`}</Text>
+            </Box>
+            {statusy.map((s, i) => (
+              <Box key={`s${i}`} flexDirection="row" alignItems="center" columnGap="xs">
+                <Text color={kolorStatusu(s.status)}>●</Text>
+                <Box flexGrow={1} flexShrink={1}><Text size="footnote">{s.element}</Text></Box>
+                <Text size="caption" color={kolorStatusu(s.status)} weight="semibold">{s.status}</Text>
+              </Box>
+            ))}
+          </Box>
+        )}
+        {et.decyzje.length > 0 && (
+          <Box flexDirection="column" rowGap="xs">
+            <Text color={KOL.rozowy} weight="semibold">✅ OSTATNIE DECYZJE</Text>
+            {et.decyzje.map((d, i) => (
+              <Text key={`d${i}`} size="footnote">{'• '}{akcentuj(Text, d)}</Text>
+            ))}
+          </Box>
+        )}
+        <Text color="subtle" size="caption">{`Źródło: ${et.plik} · odświeża się po każdej odpowiedzi`}</Text>
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANEL_W }, async ($, e) => {
+    const { Box, Text, Button } = $.ui.resolve(e)
+    const s = await read($, wyjasnienie)
+    const wszystkie = await read($, historia)
+    const i = Math.min(await read($, ogladany), wszystkie.length - 1)
+    const w = wszystkie[i]
+    const ileSlow = lista<string>(await $.store.get(K_SLOWA)).length
+    const linia = (k: string) => <Text key={k} color="inactive">{'─'.repeat(28)}</Text>
+    const czesci = w ? rozbierz(w.tekst) : null
+    const sekcja = (k: string, ikona: string, tytul: string, kolorT: string, tresc: unknown) => (
+      <Box key={k} flexDirection="column" rowGap="xs">
+        <Text color={kolorT} weight="semibold">{`${ikona} ${tytul}`}</Text>
+        {tresc as never}
+      </Box>
+    )
+    return (
+      <Box flexDirection="column" padding={1} rowGap="sm">
+        {s.kind === 'pisze' && <Text color="subtle">✍️ Piszę prostym językiem…</Text>}
+        {s.kind === 'blad' && <Text color="error">{s.tekst}</Text>}
+        {s.kind !== 'pisze' && !w && <Text color="subtle">Kliknij „Wyjaśnij” nad polem wpisywania albo wpisz /wyjasnij.</Text>}
+        {s.kind !== 'pisze' && w && czesci && (
+          <Box flexDirection="column" rowGap="sm">
+            <Box flexDirection="column">
+              <Text color={KOL.zielony} weight="semibold">🧩 Ta sesja</Text>
+              <Text color="subtle" size="footnote">{`${w.projekt} · ${new Date(w.czas).toLocaleString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${i + 1} z ${wszystkie.length}${w.dokladnie ? ' · pełny kontekst' : ''}`}</Text>
+            </Box>
+            {czesci.inne ? <Text>{czesci.inne}</Text> : null}
+            {czesci.co ? sekcja('co', '📌', 'CO SIĘ STAŁO', KOL.niebieski, <Text>{akcentuj(Text, czesci.co)}</Text>) : null}
+            {czesci.co ? linia('l1') : null}
+            {czesci.kroki.length ? sekcja('kr', '👣', 'KROKI', KOL.zolty, czesci.kroki.map((k, n) => <Text key={`k${n}`}>{'• '}{akcentuj(Text, k)}</Text>)) : null}
+            {czesci.kroki.length ? linia('l2') : null}
+            {czesci.musze ? sekcja('mu', '✅', 'CZY MUSZĘ COŚ ZROBIĆ?', KOL.rozowy, <Text>{akcentuj(Text, czesci.musze)}</Text>) : null}
+            {czesci.musze ? linia('l3') : null}
+            {czesci.slowa.length
+              ? sekcja('sl', '📚', 'SŁOWA DO ZAPAMIĘTANIA', KOL.niebieski, czesci.slowa.map((sl, n) => (
+                  <Text key={`w${n}`}>{'• '}<Text color={KOL.akcent} weight="semibold">{sl.termin}</Text>{sl.znaczy ? ` - ${sl.znaczy}` : ''}</Text>
+                )))
+              : null}
+            <Text color="subtle" size="footnote">{`📚 Poznane słowa: ${ileSlow}`}</Text>
+            <Box flexDirection="row" columnGap="sm" rowGap="xs" flexWrap="wrap">
+              <Button key="nowe" label="🔄 Wyjaśnij najnowsze" onPress={() => startWyjasnij($, false)} />
+              <Button key="star" label="← Starsze" onPress={() => update($, ogladany, n => Math.max(0, n - 1))} />
+              <Button key="now" label="Nowsze →" onPress={() => update($, ogladany, n => Math.min(wszystkie.length - 1, n + 1))} />
+              <Button key="dok" label="Dokładniej (droższe)" onPress={() => startWyjasnij($, true)} />
+              <Button
+                key="wyc"
+                label="Wyczyść historię"
+                onPress={async () => {
+                  await $.store.set(K_HISTORIA, [])
+                  await update($, historia, () => [])
+                  await update($, ogladany, () => 0)
+                }}
+              />
+            </Box>
+          </Box>
+        )}
+      </Box>
+    )
+  })
+}

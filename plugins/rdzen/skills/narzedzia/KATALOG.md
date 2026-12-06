@@ -14,12 +14,13 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `/prompt` | prompty | Ocena i budowa promptu: 10 kryteriów albo pełny ROCKETS. Tryby popraw / zrób / oceń. | ważny prompt, prompt dla innego modelu | L C X | na komendę |
 | toast Windows | powiadomienia | Powiadomienie na laptopie przy końcu pracy, pytaniu i zgodzie. | samo | L | tylko laptop |
 | panel Postęp | panel-postepu | Panel z pracą w tle obok rozmowy, odświeżany przyciskiem. | długie zadania lokalne | L (aplikacja desktopowa) | tylko laptop |
+| pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia, cache; przyciski otwierają panele Etap, Wyjaśnij (Haiku, słowa do nauki), Postęp, Narzędzia; End zapisuje stan. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
 - `kierownik`: etap 0 (przepytanie, ocena pomysłu, 2–3 stacki do wyboru, decyzje [ty]) i prowadzenie przez etapy.
 - `jakosc`: systematic-debugging, verification-before-completion (zapożyczone z superpowers).
 - `stack-react-supabase`: skille techniczne ze startera, dokładane po wyborze stacku.
-- mod „Wyjaśnij”, pasek statusu (% kontekstu i limitu), synchronizacja skilli dla Codex (`~/.agents/skills`).
+- synchronizacja skilli dla Codex (`~/.agents/skills`).
 
 ## Archiwum (nie przenoszone)
 account-*, ccstarter, progress, progress-live, usage-explain, prompt-pro (scalony w `/prompt`), stary start/end (zastąpiony przez hook stanu i nowy `/end`), ntfy.
