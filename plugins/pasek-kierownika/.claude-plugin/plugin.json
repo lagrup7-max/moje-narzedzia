@@ -1,7 +1,7 @@
 {
   "name": "pasek-kierownika",
-  "version": "0.2.0",
-  "description": "Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia oraz przyciski Wyjaśnij, End (świeci przy 40%) i Narzędzia.",
+  "version": "0.3.0",
+  "description": "Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia oraz przyciski Etapy, Narzędzia, Postęp, Wyjaśnij, Koniec (świeci przy 40%), Wyczyść i Działamy.",
   "author": { "name": "Sebastian" },
   "types": "./types/index.d.ts"
 }

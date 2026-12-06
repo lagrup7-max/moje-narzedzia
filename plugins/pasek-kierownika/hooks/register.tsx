@@ -1,6 +1,6 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) | ostatnia odpowiedź · model · trafienia cache · odliczanie cache
-// linia 2: paski ctx / 5h / tydzień z resetem | Etap · Wyjaśnij · End (świeci od 40%) · Narzędzia
+// linia 2: paski ctx / 5h / tydzień z resetem | Etapy · Narzędzia · Postęp · Wyjaśnij · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
@@ -199,6 +199,21 @@ async function uruchom($: EngineInterface, nazwy: string[]) {
 }
 
 
+// Wyczyść: wpisuje /clear w pole (Enter naciska użytkownik - /clear kasuje rozmowę).
+async function wpisz($: EngineInterface, tekst: string) {
+  const r = await $.prompt.fill({ text: tekst })
+  if (!r.isFilled) $.ui.toast(`Wpisz ręcznie: ${tekst}`)
+}
+// Działamy: wysyła potwierdzenie jak wpisane przez użytkownika.
+async function wyslij($: EngineInterface, tekst: string) {
+  try {
+    await $.prompt.submit({ text: tekst, asUser: true })
+  } catch (err) {
+    await dziennik($, `submit: ${String(err).slice(0, 200)}`)
+    await wpisz($, tekst)
+  }
+}
+
 // ---------- Narzędzia (katalog z repo moje-narzedzia, zero tokenów) ----------
 const PANEL_N = 'pasek-kierownika-narzedzia'
 const KATALOG = 'D:/Claude/moje-narzedzia/plugins/rdzen/skills/narzedzia/KATALOG.md'
@@ -387,6 +402,12 @@ export const register: Register = on => {
     void odswiez($)
     void odswiezNaglowek($)
     void odswiezEtap($)
+    // zegar: co 15 s przerysuj pasek (cache, „ostatnia”), co minutę odczytaj liczniki (bez tokenów)
+    $.clock.every(15_000, async () => {
+      zegar++
+      await update($, tik, n => n + 1)
+      if (zegar % 4 === 0) await odswiez($)
+    })
     return next(e)
   })
 
@@ -430,7 +451,6 @@ export const register: Register = on => {
     await read($, tik) // odświeżanie czasu co 15 s
     const l = await read($, liczniki)
     const nag = await read($, naglowek)
-    const et = await read($, etap)
     const teraz = await $.clock.now()
     const ctx = l?.ctxPct ?? 0
     const pora = ctx >= PROG_END
@@ -496,11 +516,13 @@ export const register: Register = on => {
           )}
           <Box flexGrow={1} />
           <Box flexDirection="row" alignItems="center" columnGap="sm">
-            {<Button key="etap" label={et ? `Etap: ${et.faza.slice(0, 24)}` : 'Etap'} hotkey="s" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />}
-            <Button key="wyjasnij" label="Wyjaśnij" hotkey="w" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
-            <Button key="end" label={pora ? 'End · zapisz i /clear' : 'End'} variant={pora ? 'primary' : 'secondary'} hotkey="e" onPress={() => uruchom($, ['end', 'rdzen:end'])} />
-            <Button key="postep" label="Postęp" hotkey="p" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
-            <Button key="narzedzia" label="Narzędzia" hotkey="n" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
+            <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
+            <Button key="narzedzia" label="Narzędzia" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
+            <Button key="postep" label="Postęp" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
+            <Button key="wyjasnij" label="Wyjaśnij" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
+            <Button key="end" label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
+            <Button key="wyczysc" label="Wyczyść" onPress={() => wpisz($, '/clear')} />
+            <Button key="dzialamy" label="Działamy" onPress={() => wyslij($, 'Działamy dalej')} />
           </Box>
         </Box>
       </Box>
