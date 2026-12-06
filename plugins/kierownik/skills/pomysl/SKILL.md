@@ -16,6 +16,8 @@ Przeczytaj, jeśli są: `docs/STAN.md`, `docs/decyzje.md`, `docs/pomysl.md` (gdy
 - Jedno pytanie naraz. Do każdego dopisz „Moja rekomendacja: …” i krótko dlaczego. Pytania z opcjami zadawaj narzędziem z przyciskami, jeśli jest.
 - Kolejność: problem i dla kogo → najmniejsza użyteczna wersja (3-5 funkcji) → czego NIE robimy → gdzie działa (telefon, przeglądarka, komputer) i kto się loguje → dane i integracje → budżet (miesięczny koszt, czas) → termin.
 - Pomiń pytanie, gdy odpowiedź już padła albo nie zmieni wyniku. Zwykle wystarcza 5-8 pytań.
+- Zanim zarekomendujesz, gdzie aplikacja ma działać (hosting, strona, baza), sprawdź ograniczenia planu konta użytkownika i warunków z polecenia (np. darmowy GitHub publikuje Pages tylko z repo publicznego). Rekomendacja nie może zakładać czegoś, czego nie da się zrobić.
+- Upublicznienie czegokolwiek (repo, dane, strona bez logowania) to osobne pytanie o zgodę, nie część wyboru stacku.
 
 ## 3. Czy budować (go/kill)
 Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, automatyzacja bez kodu). Werdykt: **budować / gotowe narzędzie / odłożyć**, z 2-3 powodami. Gdy niepewne fakty (ceny, limity) - sprawdź w sieci, nie zgaduj. Decyzja należy do użytkownika.
@@ -30,4 +32,4 @@ Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, aut
 4. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 0: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj. Gdy git nie ma autora: nigdy prawdziwy e-mail - użyj adresu noreply GitHub (`gh api user`) albo `noreply@local`.
 
 ## Zakończenie
-3 linijki: werdykt, stack, następny krok. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.
+3 linijki: werdykt, stack, następny krok. Napisz wprost, że plan można zrobić od razu w tej sesji, bez scalania PR. Nie subskrybuj PR i nie obserwuj go po zakończeniu etapu. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.

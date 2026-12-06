@@ -16,10 +16,11 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.m
 - Podziel najmniejszą wersję na **kroki pionowe**. Każdy krok daje coś widocznego, co da się kliknąć, np. „można się zalogować”. Nie dziel na warstwy techniczne, np. „baza danych”. Zwykle wychodzi 4-10 kroków.
 - **Krok 1 = szkielet:** pusta aplikacja w wybranym stacku, która się uruchamia i jest wdrożona pod publicznym adresem. Wdrażasz od pierwszego dnia, żeby na końcu nie było niespodzianek.
 - Każdy krok ma: cel (1 zdanie), **Jak sprawdzisz** (czynność dla nie-programisty, np. „otwórz adres, wpisz X, widzisz Y”), rozmiar (mały/średni/duży) i klasę pracy (mechaniczna → Haiku, typowa → Sonnet, trudna → Opus).
-- Ryzyka i pytania otwarte wpisz tylko wtedy, gdy zmieniają kolejność kroków albo wybór stacku.
+- Ryzyka i pytania otwarte wpisz tylko wtedy, gdy zmieniają kolejność kroków albo wybór stacku. Niepewne ryzyko sprawdź testem we wczesnym kroku, zamiast od razu zakładać nowe konta, organizacje czy usługi.
+- Sprawdź, czego sesja w chmurze nie zrobi: zakładanie repo publicznych, włączanie GitHub Pages i innych ustawień repo, otwieranie adresu wdrożonej strony (sieć bywa zablokowana). Każdą taką czynność wpisz do kroku jako „[ty]” z dokładnym kliknięciem albo poleceniem do wklejenia na laptopie. Dla pustego repo dopisz „[ty] gałąź `main` z pierwszym commitem”, bo bez niej nie ma PR.
 
 ## 3. Przegląd i akceptacja
-1. Gdy pracujesz na modelu słabszym niż Opus i masz subagenta, daj plan do przeglądu subagentowi na Opus (`model: opus`). Ma sprawdzić: czy każdy krok jest pionowy i sprawdzalny oraz czy czegoś nie brakuje do najmniejszej wersji. Uwzględnij uwagi. Bez subagenta pomiń ten punkt.
+1. Gdy pracujesz na modelu słabszym niż Opus i masz subagenta, daj plan do przeglądu subagentowi na Opus (`model: opus`). Przegląd jest częścią tej komendy: wywołanie `/plan-budowy` to zgoda na niego, nie pytaj o nią osobno (także przy regułach typu „subagent = zadanie L”). Ma sprawdzić: czy każdy krok jest pionowy i sprawdzalny, czy czegoś nie brakuje do najmniejszej wersji oraz ryzyka techniczne (logowanie, dostęp, równoczesny zapis, cache, polskie znaki, telefon). Uwzględnij uwagi. Bez subagenta pomiń ten punkt.
 2. Pokaż plan jako numerowaną listę, jeden wiersz na krok: cel + jak sprawdzisz. Zapytaj o akceptację. Niczego nie zapisuj przed „tak”.
 
 ## 4. Zapis (po akceptacji)
@@ -29,4 +30,4 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.m
 4. Usuń `docs/przekaz.md`, jeśli był. Commit `etap 2: plan - N kroków`. Push tylko na gałąź roboczą, na `main` zapytaj. Gdy git nie ma autora, nigdy nie wpisuj prawdziwego e-maila: użyj adresu noreply z GitHub (`gh api user`) albo `noreply@local`.
 
 ## Zakończenie
-3 linijki: liczba kroków, co powstanie w kroku 1, następny krok (`/budowa`).
+3 linijki: liczba kroków, co powstanie w kroku 1 (z czynnościami „[ty]”), następny krok (`/budowa`). Dopisz: `/budowa` w nowej sesji widzi plan dopiero po scaleniu PR planu; bez scalania kontynuuj w tej sesji.
