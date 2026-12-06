@@ -1,17 +1,17 @@
 # KATALOG narzędzi
 
-Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działa tylko to, co jest w `kopia.json` (skille end, narzedzia, work-smart, prompt + hooki stanu i work-smart).
+Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, oszczedzanie, prompty.
 
 | Narzędzie | Plugin | Co robi | Kiedy użyć | Gdzie | Zakres |
 |---|---|---|---|---|---|
 | `/narzedzia` | rdzen | Pokazuje ten katalog prostym językiem i poleca narzędzie do Twojego zadania. | „co mam do dyspozycji?” | L C X | na komendę |
-| hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit długości). | samo | L C (przez kopię) | globalnie i w projektach |
+| hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit długości). | samo | L C | globalnie i w projektach |
 | `/end` | rdzen | Zapisuje stan przed przerwą (docs/przekaz.md + docs/STAN.md) i commituje. Po `/clear` wystarczy napisać „działamy dalej”. | przerwa, zmiana urządzenia, przejście na Codex | L C X | na komendę |
 | auto-aktualizacja (SessionStart, laptop) | rdzen | Przy starcie pobiera nowe wersje do D:\Claude\moje-narzedzia (Codex) i w tle aktualizuje pluginy; przypomina o niewysłanych zmianach. | samo | L | globalnie |
 | strażnik (PostToolUse) | rdzen | Przy zmianie skilla, hooka lub agenta poza tym repo każe zapytać, czy dopisać tutaj. | samo | L | globalnie |
 | `STAN-wzor.md` (w skillu `/end`) | rdzen | Wzór pliku stanu (1 ekran). | nowy projekt | L C X | wzór |
-| `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, kopia narzędzi, git, prywatne repo GitHub z tematem `moje-narzedzia`. | nowy pomysł / aplikacja | L | na komendę |
-| `/kopia-narzedzi` + odświeżanie | rdzen | Kopia skilli i hooków w `.claude/` projektu, aktywna tylko w chmurze. Odświeża się sama: start sesji na laptopie, GitHub Action po zmianie narzędzi; ręcznie: komenda (`sprawdz`, `odlacz`). | podłączenie istniejącego projektu do chmury | L (kopia działa w C) | na komendę + samo |
+| `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, git, prywatne repo GitHub (`--kopia` = zapasowa kopia narzędzi). | nowy pomysł / aplikacja | L | na komendę |
+| `/kopia-narzedzi` (zapas) | rdzen | Kopia skilli i hooków w `.claude/` projektu, aktywna tylko w chmurze. Zapas na wypadek, gdyby pluginy z konta nie działały (od 06.12 nieużywana; Action tylko ręcznie). | pluginy z konta w chmurze nie działają | L (kopia działa w C) | na komendę + samo |
 | `/work-smart` + hook | oszczedzanie | Dobór modelu, trybu i doradcy przy dużych zadaniach, szacunek kosztu. Hook podpowiada przy sygnałach i dużym kontekście. | uruchamia się samo przy dużych zadaniach (partie, wiele plików, transkrypcje, subagenci): proponuje wsad w jednym wywołaniu, tańszy model, osobną sesję | L C (bez `uruchom.ps1`) X | globalnie, samo |
 | `/prompt` | prompty | Ocena i budowa promptu: 10 kryteriów albo pełny ROCKETS. Tryby popraw / zrób / oceń. | ważny prompt, prompt dla innego modelu | L C X | na komendę |
 | toast Windows | powiadomienia | Powiadomienie na laptopie przy końcu pracy, pytaniu i zgodzie. | samo | L | tylko laptop |

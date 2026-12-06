@@ -10,5 +10,5 @@ To repo jest **jedynym źródłem prawdy** o narzędziach Claude Code (skille, h
 6. Skrypty: Python bez dodatkowych bibliotek, działający na Windows i Linux (chmura). Hooki wołają `python3 … || python …`.
 7. Żadnych sekretów w repo (tokeny, nazwy kanałów, hasła). Konfiguracja prywatna zostaje w `~/.claude/` poza repo.
 8. Wersja pluginu (`plugin.json` → `version`) rośnie przy każdej zmianie, która ma dotrzeć do instalacji.
-9. Chmura dostaje narzędzia przez **kopię w repo projektu** (`kopia.json` → `plugins/rdzen/scripts/kopia.py`). Nowe narzędzie, które ma działać w chmurze: dopisz je do `kopia.json` (skill i/lub skrypt + hook) i sprawdź, że działa na Linuksie bez ścieżek Windows. Kopii w projektach nie edytujemy ręcznie.
+9. Chmura dostaje narzędzia przez **pluginy z tego katalogu dodane na koncie claude.ai** (rdzen, oszczedzanie, prompty; od 2026-12-06). Nowe narzędzie do chmury: w jednym z tych pluginów albo dodaj nowy plugin na koncie; sprawdź, że działa na Linuksie bez ścieżek Windows. Kopia w repo (`kopia.json`) to zapas — nie łącz jej z pluginami z konta (duble).
 10. Commit w tym repo: tożsamość `-c user.name=... -c user.email=...` (na laptopie git nie ma globalnej tożsamości); skrypty robią to same (`kopia.tozsamosc`).

@@ -10,5 +10,5 @@ Rozmowa po polsku, zwięźle, prostym językiem (użytkownik nie programuje). De
 - Koniec etapu: zaktualizuj `docs/STAN.md`, usuń `docs/przekaz.md` (jeśli był), commit.
 
 ## Narzędzia
-- Laptop: pluginy z `moje-narzedzia`. Chmura: kopia w `.claude/skills/` i `.claude/narzedzia/` (wygenerowana, nie edytuj — zmiany tylko w repo moje-narzedzia).
-- Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu. Jedyny wyjątek: automatyczny commit kopii narzędzi (tylko pliki kopii, push tylko gdy na gałęzi nie ma Twoich niewysłanych commitów).
+- Pluginy z `moje-narzedzia`: na laptopie instalowane lokalnie, w chmurze dodane na koncie claude.ai (Plugins). Zmiany narzędzi tylko w repo moje-narzedzia.
+- Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu.

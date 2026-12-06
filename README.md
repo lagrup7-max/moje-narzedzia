@@ -15,10 +15,9 @@ claude plugin install pasek-kierownika@moje-narzedzia
 Przed GitHubem (test lokalny): `claude plugin marketplace add D:\Claude\moje-narzedzia`.
 
 ## W projekcie (także w chmurze)
-Chmura Anthropic **nie instaluje** pluginów z katalogu wskazanego w `.claude/settings.json` projektu. Dlatego projekt dostaje **kopię** narzędzi jako zwykłe pliki `.claude/` (działa tylko w chmurze, na laptopie jest wyłączona).
-- Nowy projekt: `/nowy-projekt <nazwa> [opis]`. Istniejący projekt: `/kopia-narzedzi`.
-- Co trafia do kopii: [kopia.json](kopia.json). Jak to działa i jak naprawiać: [docs/KOPIA-W-PROJEKTACH.md](docs/KOPIA-W-PROJEKTACH.md).
-- Odświeżanie: samo przy starcie sesji na laptopie, GitHub Action po każdym pushu tutaj (repo z tematem `moje-narzedzia`), albo `/kopia-narzedzi`.
+Chmura Anthropic pomija katalog pluginów wpisany w `.claude/settings.json` projektu, ale **wczytuje katalog dodany na koncie**: claude.ai → Plugins → Add → Add marketplace → Add from a repository → `lagrup7-max/moje-narzedzia` (Sync automatically). Dodane na koncie: rdzen, oszczedzanie, prompty (sprawdzone 2026-12-06: skille i hooki działają w sesji w chmurze).
+- Nowy projekt: `/nowy-projekt <nazwa> [opis]` (bez kopii w repo).
+- Zapas, gdyby pluginy z konta nie działały: kopia narzędzi w repo (`/kopia-narzedzi`, [kopia.json](kopia.json), [docs/KOPIA-W-PROJEKTACH.md](docs/KOPIA-W-PROJEKTACH.md)). Nie łącz obu naraz — narzędzia się dublują.
 
 ## Aktualizacja
 Edycja tylko tutaj → zwiększ `version` w `plugin.json` → commit i push → `claude plugin marketplace update moje-narzedzia`.

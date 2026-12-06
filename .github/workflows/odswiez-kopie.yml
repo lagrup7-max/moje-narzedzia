@@ -1,13 +1,12 @@
-# Po każdej zmianie narzędzi odświeża kopię w repo projektów z tematem (topic) "moje-narzedzia".
+# ZAPAS (od 2026-12-06 chmura używa pluginów z konta claude.ai): tylko ręcznie, Actions → Run workflow.
+# Odświeża kopię w repo projektów z tematem (topic) "moje-narzedzia".
 # Wymaga sekretu PROJEKTY_TOKEN (fine-grained token: właściciel = Twoje konto, repozytoria = wszystkie
 # albo wybrane projekty, uprawnienia Contents: Read and write, Metadata: Read). Opis: docs/KOPIA-W-PROJEKTACH.md
 name: Odśwież kopię narzędzi w projektach
 
 on:
-  push:
-    branches: [main]
-    # tylko pluginy, z których coś trafia do kopii (lista w kopia.json); pasek/panel/powiadomienia nie uruchamiają akcji
-    paths: ["kopia.json", "plugins/rdzen/**", "plugins/oszczedzanie/**", "plugins/prompty/**"]
+  # automatyczne uruchamianie po pushu wyłączone 2026-12-06 (decyzja A1); aby włączyć, przywróć:
+  # push: { branches: [main], paths: ["kopia.json", "plugins/rdzen/**", "plugins/oszczedzanie/**", "plugins/prompty/**"] }
   workflow_dispatch:
 
 concurrency:
