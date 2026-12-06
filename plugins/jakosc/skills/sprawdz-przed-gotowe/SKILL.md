@@ -1,6 +1,6 @@
 ---
 name: sprawdz-przed-gotowe
-description: Użyj, zanim powiesz, że coś działa, jest naprawione lub gotowe, oraz przed commitem, PR i przejściem do następnego zadania - najpierw uruchom sprawdzenie i przeczytaj wynik, potem podaj dowód.
+description: ZAWSZE wywołaj ten skill przed napisaniem, że coś działa, jest naprawione lub gotowe, oraz przed commitem, PR i zamknięciem zadania (także po drobnej poprawce) - wymusza uruchomienie sprawdzenia i podanie dowodu z wyniku.
 ---
 
 # Sprawdź, zanim powiesz „gotowe”

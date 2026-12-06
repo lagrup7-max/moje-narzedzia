@@ -1,6 +1,6 @@
 ---
 name: szukanie-bledu
-description: Użyj przy każdym błędzie, nieudanym teście lub nieoczekiwanym działaniu, zanim zaproponujesz poprawkę - najpierw przyczyna, potem jedna zmiana naraz, po 3 nieudanych poprawkach stop i rozmowa z użytkownikiem.
+description: ZAWSZE wywołaj ten skill jako pierwszy krok, gdy użytkownik zgłasza błąd, zły wynik, nieudany test lub dziwne działanie (także gdy błąd wygląda na prosty), zanim otworzysz kod do poprawki - daje procedurę: przyczyna, jedna zmiana naraz, stop po 3 nieudanych poprawkach.
 ---
 
 # Szukanie błędu krok po kroku
