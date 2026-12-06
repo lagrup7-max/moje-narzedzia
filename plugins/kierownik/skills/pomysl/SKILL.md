@@ -27,7 +27,7 @@ Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, aut
 1. `docs/pomysl.md` (1-2 ekrany): cel, dla kogo, najmniejsza wersja, czego nie robimy, werdykt, wybrany stack i dlaczego, otwarte pytania.
 2. `docs/decyzje.md`: każda decyzja użytkownika jako `RRRR-MM-DD - decyzja - dlaczego`, najnowsze na górze.
 3. `docs/STAN.md`: Cel, Faza „etap 0 zamknięty”, Stack, Gdzie pracować, Następny krok „plan budowy” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
-4. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 0: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj.
+4. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 0: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj. Gdy git nie ma autora: nigdy prawdziwy e-mail - użyj adresu noreply GitHub (`gh api user`) albo `noreply@local`.
 
 ## Zakończenie
 3 linijki: werdykt, stack, następny krok. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.

@@ -6,12 +6,12 @@ disable-model-invocation: true
 
 # /co-dalej - gdzie jesteśmy i co teraz
 
-Etapy: **0 pomysł** (`/pomysl`) → **plan** → **budowa** → **kontrola** → **wdrożenie** → utrzymanie.
+Etapy (numer do odpowiedzi): **1 pomysł** (etap 0, `/pomysl`) → **2 plan** → **3 budowa** → **4 kontrola** → **5 wdrożenie** → potem utrzymanie.
 
 1. Przeczytaj tylko `docs/STAN.md` i `docs/przekaz.md` (jeśli jest). Nie czytaj kodu ani historii.
 2. Brak STAN.md albo Faza pusta → etap 0: zaproponuj `/pomysl`.
 3. Odpowiedz w 3-5 linijkach, prostym językiem:
-   - Etap: <nazwa> (<n> z 5)
+   - Etap: <nazwa> (<numer z listy wyżej> z 5)
    - Zrobione ostatnio: <1 zdanie>
    - Czeka na Twoją decyzję: <lista albo „nic”>
    - Następny krok: <jedna czynność; komenda, jeśli trzeba ją wpisać>

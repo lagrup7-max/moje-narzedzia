@@ -85,6 +85,12 @@ def main():
     kod, out = uruchom("git", "init", "-q", "-b", "main", cwd=folder)
     if kod:
         raise SystemExit(f"git init nieudany: {out}")
+    # Autor commitów zapisany w repo (adres noreply GitHub), żeby żaden model nie wpisał prawdziwego e-maila.
+    sys.path.insert(0, str(TU))
+    from kopia import tozsamosc  # ta sama logika tożsamości co przy kopii
+    for klucz_wartosc in tozsamosc(folder)[1::2]:
+        klucz, wartosc = klucz_wartosc.split("=", 1)
+        uruchom("git", "config", klucz, wartosc, cwd=folder)
     if a.kopia:
         kod, out = uruchom(sys.executable, str(TU / "kopia.py"), "zastosuj", "--projekt", str(folder), cwd=folder)
         print(out.splitlines()[0] if out else "kopia: brak wyjścia")
@@ -93,9 +99,7 @@ def main():
     else:
         print("Narzędzia w chmurze: pluginy z konta claude.ai (bez kopii w repo).")
     uruchom("git", "add", "-A", cwd=folder)
-    sys.path.insert(0, str(TU))
-    from kopia import tozsamosc  # ta sama logika tożsamości co przy kopii
-    kod, out = uruchom("git", *tozsamosc(folder), "commit", "-q", "-m",
+    kod, out = uruchom("git", "commit", "-q", "-m",
                        f"start: projekt {nazwa} z szablonu moje-narzedzia", cwd=folder)
     if kod:
         raise SystemExit(f"commit nieudany: {out}")
