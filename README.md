@@ -7,6 +7,7 @@ Prywatny katalog pluginów Claude Code: jedno źródło prawdy o moich narzędzi
 claude plugin marketplace add lagrup7-max/moje-narzedzia
 claude plugin install rdzen@moje-narzedzia
 claude plugin install kierownik@moje-narzedzia
+claude plugin install jakosc@moje-narzedzia
 claude plugin install oszczedzanie@moje-narzedzia
 claude plugin install prompty@moje-narzedzia
 claude plugin install powiadomienia@moje-narzedzia
