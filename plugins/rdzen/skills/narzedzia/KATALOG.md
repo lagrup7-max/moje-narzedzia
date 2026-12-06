@@ -1,6 +1,6 @@
 # KATALOG narzędzi
 
-Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, oszczedzanie, prompty.
+Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty.
 
 | Narzędzie | Plugin | Co robi | Kiedy użyć | Gdzie | Zakres |
 |---|---|---|---|---|---|

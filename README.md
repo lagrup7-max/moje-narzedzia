@@ -17,7 +17,7 @@ claude plugin install pasek-kierownika@moje-narzedzia
 Przed GitHubem (test lokalny): `claude plugin marketplace add D:\Claude\moje-narzedzia`.
 
 ## W projekcie (także w chmurze)
-Chmura Anthropic pomija katalog pluginów wpisany w `.claude/settings.json` projektu, ale **wczytuje katalog dodany na koncie**: claude.ai → Plugins → Add → Add marketplace → Add from a repository → `lagrup7-max/moje-narzedzia` (Sync automatically). Dodane na koncie: rdzen, oszczedzanie, prompty (sprawdzone 2026-12-06: skille i hooki działają w sesji w chmurze).
+Chmura Anthropic pomija katalog pluginów wpisany w `.claude/settings.json` projektu, ale **wczytuje katalog dodany na koncie**: claude.ai → Plugins → Add → Add marketplace → Add from a repository → `lagrup7-max/moje-narzedzia` (Sync automatically). Dodane na koncie: rdzen, kierownik, jakosc, oszczedzanie, prompty (sprawdzone 2026-12-06: skille i hooki działają w sesji w chmurze).
 - Nowy projekt: `/nowy-projekt <nazwa> [opis]` (bez kopii w repo).
 - Zapas, gdyby pluginy z konta nie działały: kopia narzędzi w repo (`/kopia-narzedzi`, [kopia.json](kopia.json), [docs/KOPIA-W-PROJEKTACH.md](docs/KOPIA-W-PROJEKTACH.md)). Nie łącz obu naraz — narzędzia się dublują.
 
