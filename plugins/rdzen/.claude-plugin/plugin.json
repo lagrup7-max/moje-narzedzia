@@ -1,0 +1,6 @@
+{
+  "name": "rdzen",
+  "version": "0.1.0",
+  "description": "Pamięć projektu (docs/STAN.md wczytywany sam przy starcie, /przekaz) i strażnik jednego źródła narzędzi.",
+  "author": { "name": "Sebastian" }
+}

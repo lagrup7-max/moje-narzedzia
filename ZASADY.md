@@ -1,0 +1,12 @@
+# Zasady repozytorium moje-narzedzia
+
+To repo jest **jedynym źródłem prawdy** o narzędziach Claude Code (skille, hooki, agenci, mody) i ich odpowiednikach dla Codex/ChatGPT.
+
+1. Narzędzia edytujemy tylko tutaj (lokalna kopia: `D:\Claude\moje-narzedzia`), potem commit, push i aktualizacja katalogu (`claude plugin marketplace update moje-narzedzia`).
+2. Nowy albo zmieniony skill, hook lub agent w innym miejscu (`~/.claude/...`, `.claude/` projektu) kończy się pytaniem do użytkownika: dopisać do moje-narzedzia czy zostawić tylko w projekcie? Przypomina o tym hook strażnika z pluginu `rdzen`.
+3. Każde narzędzie ma wiersz w `KATALOG.md`: co robi, kiedy użyć, gdzie działa, zakres.
+4. Nie tworzymy skilli na claude.ai (trzecie źródło). Kopia do zwykłych czatów to świadomy wyjątek, oznaczony w KATALOG.md.
+5. Skille: krótki SKILL.md (rdzeń do ok. 60 linii, reszta w `references/`), opis w jednym zdaniu, skille tylko na komendę z `disable-model-invocation: true`. Ścieżki względne do folderu skilla, bez ścieżek z nazwą użytkownika.
+6. Skrypty: Python bez dodatkowych bibliotek, działający na Windows i Linux (chmura). Hooki wołają `python3 … || python …`.
+7. Żadnych sekretów w repo (tokeny, nazwy kanałów, hasła). Konfiguracja prywatna zostaje w `~/.claude/` poza repo.
+8. Wersja pluginu (`plugin.json` → `version`) rośnie przy każdej zmianie, która ma dotrzeć do instalacji.

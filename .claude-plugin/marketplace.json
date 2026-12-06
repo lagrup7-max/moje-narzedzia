@@ -1,0 +1,15 @@
+{
+  "name": "moje-narzedzia",
+  "owner": { "name": "Sebastian" },
+  "metadata": {
+    "description": "Jedno źródło prawdy: wszystkie moje narzędzia Claude Code (lokalnie i w chmurze).",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    { "name": "rdzen", "source": "./plugins/rdzen", "description": "Pamięć projektu (STAN.md wczytywany sam, /przekaz) i strażnik jednego źródła narzędzi." },
+    { "name": "oszczedzanie", "source": "./plugins/oszczedzanie", "description": "work-smart: dobór modelu, trybu i doradcy przy dużych zadaniach; podpowiedź przy dużym kontekście." },
+    { "name": "prompty", "source": "./plugins/prompty", "description": "/prompt na żądanie: ocena i budowa promptu (10 kryteriów + struktura ROCKETS)." },
+    { "name": "powiadomienia", "source": "./plugins/powiadomienia", "description": "Tylko Windows: toast przy końcu pracy, pytaniu i prośbie o zgodę." },
+    { "name": "panel-postepu", "source": "./plugins/panel-postepu", "description": "Tylko aplikacja desktopowa: panel Postęp z pracą w tle obok rozmowy." }
+  ]
+}

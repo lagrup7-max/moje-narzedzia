@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.log
+*.bak*
+*_stan.json
+powiadom.json
+node_modules/

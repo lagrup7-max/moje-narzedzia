@@ -1,0 +1,8 @@
+{
+  "name": "powiadomienia",
+  "version": "0.1.0",
+  "description": "Tylko Windows: toast przy końcu pracy, pytaniu i prośbie o zgodę (konfiguracja w ~/.claude/hooks/powiadom.json).",
+  "author": {
+    "name": "Sebastian"
+  }
+}

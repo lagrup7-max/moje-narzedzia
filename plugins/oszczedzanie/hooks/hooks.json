@@ -1,0 +1,16 @@
+{
+  "description": "Podpowiedź /work-smart i ostrzeżenia o rozmiarze kontekstu (bez modelu).",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/work_smart.py\" || python \"${CLAUDE_PLUGIN_ROOT}/scripts/work_smart.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

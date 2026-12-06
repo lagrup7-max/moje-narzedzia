@@ -1,0 +1,6 @@
+{
+  "name": "prompty",
+  "version": "0.1.0",
+  "description": "/prompt na żądanie: ocena i budowa promptu (10 kryteriów + struktura ROCKETS TITANUM).",
+  "author": { "name": "Sebastian" }
+}
