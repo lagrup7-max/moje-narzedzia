@@ -4,7 +4,7 @@ Prywatny katalog pluginów Claude Code: jedno źródło prawdy o moich narzędzi
 
 ## Instalacja na laptopie
 ```
-claude plugin marketplace add <właściciel>/moje-narzedzia
+claude plugin marketplace add lagrup7-max/moje-narzedzia
 claude plugin install rdzen@moje-narzedzia
 claude plugin install oszczedzanie@moje-narzedzia
 claude plugin install prompty@moje-narzedzia
@@ -18,7 +18,7 @@ W `.claude/settings.json` repo projektu:
 ```json
 {
   "extraKnownMarketplaces": {
-    "moje-narzedzia": { "source": { "source": "github", "repo": "<właściciel>/moje-narzedzia" } }
+    "moje-narzedzia": { "source": { "source": "github", "repo": "lagrup7-max/moje-narzedzia" } }
   },
   "enabledPlugins": {
     "rdzen@moje-narzedzia": true,
