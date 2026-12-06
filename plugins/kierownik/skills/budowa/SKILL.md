@@ -1,0 +1,33 @@
+---
+name: budowa
+description: Etap 3 projektu - wykonuje jeden krok z docs/plan.md (gałąź, test, kod, dowód), oznacza go jako zrobiony, aktualizuje STAN i otwiera PR do sprawdzenia przez użytkownika.
+disable-model-invocation: true
+argument-hint: "[numer kroku]"
+---
+
+# /budowa - jeden krok planu na jedno wywołanie
+
+Użytkownik nie programuje. Robisz jeden krok, pokazujesz dowód i mówisz, jak sprawdzić efekt samemu.
+
+## 1. Kontekst (bez pytań)
+Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez planu zaproponuj `/plan-budowy` i zakończ. Krok to numer z argumentu albo pierwszy `[ ]`. Gdy wszystkie mają `[x]`, powiedz, że budowa skończona, i zaproponuj kontrolę i wdrożenie. Paczkę stacku (skille techniczne projektu) czytaj tylko wtedy, gdy dotyczy kroku.
+
+## 2. Praca
+1. Gałąź `budowa/krok-N` od aktualnego `main` (albo kontynuuj istniejącą). Na `main` nic nie zapisuj.
+2. Zacznij od sprawdzenia: test albo prosty skrypt, który odtwarza „Jak sprawdzisz” z planu. Uruchom go i zobacz, że nie przechodzi.
+3. Pisz kod małymi częściami. Po każdej działającej części zrób commit.
+4. Przy błędzie postępuj według `jakosc:szukanie-bledu`: najpierw przyczyna, potem jedna zmiana naraz. Zanim powiesz „gotowe”, postępuj według `jakosc:sprawdz-przed-gotowe`: uruchom sprawdzenie i pokaż wynik.
+5. Gdy krok okaże się większy niż w planie (np. potrzebuje nowej usługi albo kosztu), zatrzymaj się i zapytaj. Nie rozszerzaj zakresu po cichu.
+6. Klucze, hasła i dane logowania tylko w zmiennych środowiskowych albo w ustawieniach usługi, nigdy w repo. Gdy trzeba założyć konto albo coś kupić, zrobi to użytkownik.
+
+## 3. Koniec kroku
+1. `docs/plan.md`: zmień `[ ]` na `[x]` i dopisz „Dowód: <wynik testu / adres podglądu>”.
+2. `docs/STAN.md`: Faza „etap 3 budowa - krok N z M”, Następny krok „/budowa (krok N+1: <cel>)” albo „kontrola” po ostatnim kroku, Ostatnia zmiana.
+3. Usuń `docs/przekaz.md`, jeśli był. Commit, push gałęzi, PR do `main`. W opisie PR: co działa, **Jak sprawdzisz**, dowód. Merge robi użytkownik na GitHub. Ty robisz go tylko po jego wyraźnym „tak” w czacie. Autor git: nigdy prawdziwy e-mail, tylko adres noreply z GitHub albo `noreply@local`.
+4. Brak GitHub albo remote: commit lokalnie i napisz to w odpowiedzi.
+
+## Przerwa w połowie kroku
+Gdy kończy się kontekst albo limit: commit tego, co działa, a w `docs/przekaz.md` zapisz, co zrobione, co nie i które pliki. Zaproponuj `/end`.
+
+## Zakończenie
+3 linijki: co działa, jak sprawdzisz (link albo kroki), następny krok.

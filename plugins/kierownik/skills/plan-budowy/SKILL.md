@@ -1,0 +1,32 @@
+---
+name: plan-budowy
+description: Etap 2 projektu - z docs/pomysl.md układa plan budowy w krokach pionowych (każdy do kliknięcia i sprawdzenia przez użytkownika), po akceptacji zapisuje docs/plan.md i STAN.
+disable-model-invocation: true
+argument-hint: "[uwagi do planu]"
+---
+
+# /plan-budowy - od decyzji „budujemy” do listy kroków
+
+Użytkownik nie programuje i decyduje. Ty planujesz, rekomendujesz i tłumaczysz prostym językiem.
+
+## 1. Kontekst (bez pytań)
+Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.md`, jeśli już jest (wtedy popraw go zamiast pisać od nowa). Gdy nie ma `docs/pomysl.md` albo werdykt to nie „budować”, zaproponuj `/pomysl` i zakończ.
+
+## 2. Kroki pionowe
+- Podziel najmniejszą wersję na **kroki pionowe**. Każdy krok daje coś widocznego, co da się kliknąć, np. „można się zalogować”. Nie dziel na warstwy techniczne, np. „baza danych”. Zwykle wychodzi 4-10 kroków.
+- **Krok 1 = szkielet:** pusta aplikacja w wybranym stacku, która się uruchamia i jest wdrożona pod publicznym adresem. Wdrażasz od pierwszego dnia, żeby na końcu nie było niespodzianek.
+- Każdy krok ma: cel (1 zdanie), **Jak sprawdzisz** (czynność dla nie-programisty, np. „otwórz adres, wpisz X, widzisz Y”), rozmiar (mały/średni/duży) i klasę pracy (mechaniczna → Haiku, typowa → Sonnet, trudna → Opus).
+- Ryzyka i pytania otwarte wpisz tylko wtedy, gdy zmieniają kolejność kroków albo wybór stacku.
+
+## 3. Przegląd i akceptacja
+1. Gdy pracujesz na modelu słabszym niż Opus i masz subagenta, daj plan do przeglądu subagentowi na Opus (`model: opus`). Ma sprawdzić: czy każdy krok jest pionowy i sprawdzalny oraz czy czegoś nie brakuje do najmniejszej wersji. Uwzględnij uwagi. Bez subagenta pomiń ten punkt.
+2. Pokaż plan jako numerowaną listę, jeden wiersz na krok: cel + jak sprawdzisz. Zapytaj o akceptację. Niczego nie zapisuj przed „tak”.
+
+## 4. Zapis (po akceptacji)
+1. `docs/plan.md`: dla każdego kroku `- [ ] N. <cel>` i pod spodem wcięte „Jak sprawdzisz:”, rozmiar i klasa. Na końcu sekcja „Ryzyka”, jeśli są.
+2. `docs/decyzje.md`: `RRRR-MM-DD - plan zaakceptowany (N kroków) - <najważniejszy wybór>`.
+3. `docs/STAN.md`: Faza „etap 2 zamknięty - plan”, Następny krok „/budowa (krok 1: szkielet)”, Ostatnia zmiana. Do 60 linii.
+4. Usuń `docs/przekaz.md`, jeśli był. Commit `etap 2: plan - N kroków`. Push tylko na gałąź roboczą, na `main` zapytaj. Gdy git nie ma autora, nigdy nie wpisuj prawdziwego e-maila: użyj adresu noreply z GitHub (`gh api user`) albo `noreply@local`.
+
+## Zakończenie
+3 linijki: liczba kroków, co powstanie w kroku 1, następny krok (`/budowa`).

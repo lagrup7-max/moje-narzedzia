@@ -14,6 +14,8 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `/kopia-narzedzi` (zapas) | rdzen | Kopia skilli i hooków w `.claude/` projektu, aktywna tylko w chmurze. Zapas na wypadek, gdyby pluginy z konta nie działały (od 06.12 nieużywana; Action tylko ręcznie). | pluginy z konta w chmurze nie działają | L (kopia działa w C) | na komendę + samo |
 | `/pomysl` | kierownik | Etap 0: przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, daje 2-3 stacki; zapisuje docs/pomysl.md, decyzje, STAN. | nowy projekt, zaraz po `/nowy-projekt` | L C X | na komendę |
 | `/co-dalej` | kierownik | Etap projektu i następny krok w 3-5 linijkach, z docs/STAN.md. | „gdzie jesteśmy?”, po przerwie | L C X | na komendę |
+| `/plan-budowy` | kierownik | Etap 2: z docs/pomysl.md układa 4-10 kroków pionowych (każdy z „Jak sprawdzisz”), krok 1 = szkielet wdrożony; po akceptacji docs/plan.md i STAN. | po `/pomysl` z werdyktem „budować” | L C X | na komendę |
+| `/budowa` | kierownik | Etap 3: jeden krok planu na wywołanie - gałąź, test, kod, dowód, [x] w planie, STAN, PR do sprawdzenia. | po `/plan-budowy`, potem krok po kroku | L C X | na komendę |
 | `szukanie-bledu` | jakosc | Przy błędzie: najpierw przyczyna, jedna zmiana naraz; po 3 nieudanych poprawkach stop i pytanie o podejście. | samo, przy każdym błędzie | L C X | globalnie, samo |
 | `sprawdz-przed-gotowe` | jakosc | Zanim padnie „działa/gotowe”, commit lub PR: uruchomienie sprawdzenia i dowód w odpowiedzi. | samo, przed „gotowe” | L C X | globalnie, samo |
 | `/work-smart` + hook | oszczedzanie | Dobór modelu, trybu i doradcy przy dużych zadaniach, szacunek kosztu. Hook podpowiada przy sygnałach i dużym kontekście. | uruchamia się samo przy dużych zadaniach (partie, wiele plików, transkrypcje, subagenci): proponuje wsad w jednym wywołaniu, tańszy model, osobną sesję | L C (bez `uruchom.ps1`) X | globalnie, samo |
@@ -23,7 +25,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia, cache; przyciski otwierają panele Etap, Wyjaśnij (Haiku, słowa do nauki), Postęp, Narzędzia; End zapisuje stan. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
-- `kierownik`: skille etapów plan, budowa, kontrola, wdrożenie (etap 0 gotowy: `/pomysl`, `/co-dalej`).
+- `kierownik`: skille etapów kontrola i wdrożenie (gotowe: `/pomysl`, `/plan-budowy`, `/budowa`, `/co-dalej`).
 - `stack-react-supabase`: skille techniczne ze startera, dokładane po wyborze stacku.
 - synchronizacja skilli dla Codex (`~/.agents/skills`).
 
