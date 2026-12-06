@@ -1,7 +1,7 @@
 {
   "name": "rdzen",
-  "version": "0.1.2",
-  "description": "Pamięć projektu (docs/STAN.md wczytywany sam przy starcie, /end) i strażnik jednego źródła narzędzi.",
+  "version": "0.2.0",
+  "description": "Pamięć projektu (docs/STAN.md wczytywany sam przy starcie, /end) strażnik jednego źródła narzędzi, kopia narzędzi do chmury (/kopia-narzedzi) i /nowy-projekt.",
   "author": {
     "name": "Sebastian"
   }

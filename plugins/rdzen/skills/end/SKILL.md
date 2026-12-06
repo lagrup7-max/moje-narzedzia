@@ -26,7 +26,7 @@ Cel: następna sesja (po `/clear`, na telefonie, w chmurze albo w Codex) zaczyna
    ## Uwaga użytkownika
    <argument komendy, jeśli podany>
    ```
-3. Zaktualizuj `docs/STAN.md`: sekcje „Faza”, „Następny krok” i „Ostatnia zmiana”. Plik ma mieścić się na jednym ekranie (do 60 linii). Szczegóły trzymaj w artefaktach etapu, nie w STAN. Jeśli STAN.md nie istnieje, utwórz go ze wzoru `templates/STAN.md` z folderu pluginu `rdzen`.
+3. Zaktualizuj `docs/STAN.md`: sekcje „Faza”, „Następny krok” i „Ostatnia zmiana”. Plik ma mieścić się na jednym ekranie (do 60 linii). Szczegóły trzymaj w artefaktach etapu, nie w STAN. Jeśli STAN.md nie istnieje, utwórz go ze wzoru `STAN-wzor.md` z folderu tego skilla.
 4. Zapisz zmiany: `git add docs/przekaz.md docs/STAN.md` + pliki pracy, `git commit -m "end: <etap> — <następny krok>"`. Push zrób tylko na gałąź roboczą, nie na `main`; na `main` zapytaj.
 5. Odpowiedz 2 liniami: co zapisano + „Możesz zrobić /clear albo otworzyć nową sesję — stan wczyta się sam”.
 

@@ -19,6 +19,11 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/aktualizuj.py\" || python \"${CLAUDE_PLUGIN_ROOT}/scripts/aktualizuj.py\"",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/kopia.py\" --auto || python \"${CLAUDE_PLUGIN_ROOT}/scripts/kopia.py\" --auto",
+            "timeout": 30
           }
         ]
       }

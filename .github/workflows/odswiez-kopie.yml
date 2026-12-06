@@ -1,0 +1,55 @@
+# Po każdej zmianie narzędzi odświeża kopię w repo projektów z tematem (topic) "moje-narzedzia".
+# Wymaga sekretu PROJEKTY_TOKEN (fine-grained token: właściciel = Twoje konto, repozytoria = wszystkie
+# albo wybrane projekty, uprawnienia Contents: Read and write, Metadata: Read). Opis: docs/KOPIA-W-PROJEKTACH.md
+name: Odśwież kopię narzędzi w projektach
+
+on:
+  push:
+    branches: [main]
+    paths: ["plugins/**", "kopia.json"]
+  workflow_dispatch:
+
+concurrency:
+  group: odswiez-kopie
+  cancel-in-progress: false
+
+jobs:
+  odswiez:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Sprawdź sekret
+        env:
+          GH_TOKEN: ${{ secrets.PROJEKTY_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Brak sekretu PROJEKTY_TOKEN — kopie nie zostaną odświeżone (instrukcja: docs/KOPIA-W-PROJEKTACH.md)."
+            echo "BRAK_TOKENU=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Odśwież projekty
+        if: env.BRAK_TOKENU != '1'
+        env:
+          GH_TOKEN: ${{ secrets.PROJEKTY_TOKEN }}
+        run: |
+          set -u
+          git config --global user.name "moje-narzedzia bot"
+          git config --global user.email "moje-narzedzia@users.noreply.github.com"
+          WLASCICIEL="${GITHUB_REPOSITORY_OWNER}"
+          REPOS=$(gh repo list "$WLASCICIEL" --topic moje-narzedzia --limit 200 --json nameWithOwner --jq '.[].nameWithOwner')
+          if [ -z "$REPOS" ]; then echo "Brak repo z tematem moje-narzedzia."; exit 0; fi
+          BLEDY=0
+          for R in $REPOS; do
+            echo "::group::$R"
+            DIR="$RUNNER_TEMP/$(echo "$R" | tr '/' '_')"
+            if git clone --quiet --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${R}.git" "$DIR"; then
+              python3 plugins/rdzen/scripts/kopia.py zastosuj --projekt "$DIR" --zrodlo "$GITHUB_WORKSPACE" --ci --commit --push || BLEDY=$((BLEDY+1))
+            else
+              echo "::error::Nie udało się sklonować $R"; BLEDY=$((BLEDY+1))
+            fi
+            echo "::endgroup::"
+          done
+          if [ "$BLEDY" -gt 0 ]; then echo "::error::Błędy w $BLEDY repo"; exit 1; fi
