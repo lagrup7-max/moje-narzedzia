@@ -49,8 +49,6 @@ export const register: Register = on => {
       name: 'postep',
       description: 'Pokaż panel postępu zadań w tle (odśwież przyciskiem)',
     })
-    void $.ui.open({ id: PANE, title: TITLE })
-    void odswiez($)
 
     return next(e)
   })
