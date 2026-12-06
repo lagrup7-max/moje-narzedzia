@@ -42,7 +42,10 @@ def zbuduj(katalog):
     if not czesci:
         return ""
     czesci.append("Zasada: kontynuuj od „Następny krok”. Po zakończeniu etapu zaktualizuj docs/STAN.md, "
-                  "usuń docs/przekaz.md (jeśli był) i zrób commit. Przerwa w połowie etapu = /przekaz.")
+                  "usuń docs/przekaz.md (jeśli był) i zrób commit. Przerwa = /end. "
+                  "Jeśli użytkownik pisze ogólnie (np. „działamy dalej”, „cześć”), zacznij od zajawki prostym językiem: "
+                  "na jakim etapie jesteśmy, co zrobiono ostatnio, decyzje do podjęcia przez użytkownika, proponowany następny krok "
+                  "i jedno pytanie „ruszamy?”. Bez nazw komend, chyba że użytkownik musi coś wpisać.")
     return "\n\n".join(czesci)
 
 

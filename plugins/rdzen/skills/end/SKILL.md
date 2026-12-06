@@ -1,11 +1,11 @@
 ---
-name: przekaz
+name: end
 description: Zapisuje w repo stan pracy w połowie etapu (docs/przekaz.md + docs/STAN.md + commit), żeby nowa sesja, także w chmurze lub w ChatGPT/Codex, kontynuowała bez wklejania promptów.
 disable-model-invocation: true
 argument-hint: "[krótka uwaga do następnej sesji]"
 ---
 
-# /przekaz — przerwa w połowie etapu
+# /end — zapis stanu przed przerwą
 
 Cel: następna sesja (po `/clear`, na telefonie, w chmurze albo w Codex) zaczyna dokładnie tu, czytając tylko 2 krótkie pliki. Hook `rdzen` wczyta je sam przy starcie.
 
@@ -27,7 +27,7 @@ Cel: następna sesja (po `/clear`, na telefonie, w chmurze albo w Codex) zaczyna
    <argument komendy, jeśli podany>
    ```
 3. Zaktualizuj `docs/STAN.md`: sekcje „Faza”, „Następny krok” i „Ostatnia zmiana”. Plik ma mieścić się na jednym ekranie (do 60 linii). Szczegóły trzymaj w artefaktach etapu, nie w STAN. Jeśli STAN.md nie istnieje, utwórz go ze wzoru `templates/STAN.md` z folderu pluginu `rdzen`.
-4. Zapisz zmiany: `git add docs/przekaz.md docs/STAN.md` + pliki pracy, `git commit -m "przekaz: <etap> — <następny krok>"`. Push zrób tylko na gałąź roboczą, nie na `main`; na `main` zapytaj.
+4. Zapisz zmiany: `git add docs/przekaz.md docs/STAN.md` + pliki pracy, `git commit -m "end: <etap> — <następny krok>"`. Push zrób tylko na gałąź roboczą, nie na `main`; na `main` zapytaj.
 5. Odpowiedz 2 liniami: co zapisano + „Możesz zrobić /clear albo otworzyć nową sesję — stan wczyta się sam”.
 
 ## Zasady

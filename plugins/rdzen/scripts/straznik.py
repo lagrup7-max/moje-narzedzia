@@ -20,7 +20,7 @@ def ocen(sciezka):
     if any(o in p for o in OBSZARY):
         return ("Strażnik narzędzi: zmieniono narzędzie poza jednym źródłem prawdy "
                 f"({sciezka}). Na koniec tej zmiany zapytaj użytkownika jednym pytaniem: "
-                "dopisać je do repo moje-narzedzia (D:\\Claude\\moje-narzedzia + KATALOG.md, "
+                "dopisać je do repo moje-narzedzia (D:\\Claude\\moje-narzedzia + wiersz w KATALOG.md, "
                 "potem commit i push), czy zostawić tylko w tym projekcie? Nie pytaj ponownie o ten sam plik.")
     return ""
 

@@ -1,6 +1,6 @@
 # moje-narzedzia
 
-Prywatny katalog pluginów Claude Code: jedno źródło prawdy o moich narzędziach. Lista: [KATALOG.md](KATALOG.md). Zasady: [ZASADY.md](ZASADY.md).
+Prywatny katalog pluginów Claude Code: jedno źródło prawdy o moich narzędziach. Lista: [KATALOG.md](plugins/rdzen/skills/narzedzia/KATALOG.md) (w Claude: `/narzedzia`). Zasady: [ZASADY.md](ZASADY.md).
 
 ## Instalacja na laptopie
 ```
