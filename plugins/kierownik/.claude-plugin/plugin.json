@@ -1,7 +1,7 @@
 {
   "name": "kierownik",
-  "version": "0.2.2",
-  "description": "Prowadzenie projektu: /pomysl (etap 0: czy budować, stack), /plan-budowy (etap 2: kroki do sprawdzenia), /budowa (etap 3: jeden krok, dowód, PR) i /co-dalej (etap i następny krok).",
+  "version": "0.3.0",
+  "description": "Prowadzenie projektu od pomysłu do wydania: /pomysl (0), /plan-budowy (2), /budowa (3, krok po kroku z PR), /kontrola (4, niezależny przegląd), /wdrozenie (5, wydanie wersji) i /co-dalej.",
   "author": {
     "name": "Sebastian"
   }

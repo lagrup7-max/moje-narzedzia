@@ -10,7 +10,7 @@ argument-hint: "[uwagi do planu]"
 Użytkownik nie programuje i decyduje. Ty planujesz, rekomendujesz i tłumaczysz prostym językiem.
 
 ## 1. Kontekst (bez pytań)
-Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.md`, jeśli już jest (wtedy popraw go zamiast pisać od nowa). Gdy nie ma `docs/pomysl.md` albo werdykt to nie „budować”, zaproponuj `/pomysl` i zakończ.
+Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.md`, jeśli już jest (wtedy popraw go zamiast pisać od nowa). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku). Gdy nie ma `docs/pomysl.md` albo werdykt to nie „budować”, zaproponuj `/pomysl` i zakończ.
 
 ## 2. Kroki pionowe
 - Podziel najmniejszą wersję na **kroki pionowe**. Każdy krok daje coś widocznego, co da się kliknąć, np. „można się zalogować”. Nie dziel na warstwy techniczne, np. „baza danych”. Zwykle wychodzi 4-10 kroków.

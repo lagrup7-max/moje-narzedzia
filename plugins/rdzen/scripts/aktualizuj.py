@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPO = Path(os.environ.get("MOJE_NARZEDZIA", "D:/Claude/moje-narzedzia"))
 ZNACZNIK = Path.home() / ".claude" / "hooks" / "moje_narzedzia_aktualizacja.json"
-PLUGINY = ("rdzen", "kierownik", "jakosc", "oszczedzanie", "prompty", "powiadomienia", "panel-postepu", "pasek-kierownika")
+PLUGINY = ("rdzen", "kierownik", "jakosc", "stack-strona-statyczna", "oszczedzanie", "prompty", "powiadomienia", "panel-postepu", "pasek-kierownika")
 CO_ILE_S = 1800
 
 

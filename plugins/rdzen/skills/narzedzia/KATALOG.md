@@ -1,6 +1,6 @@
 # KATALOG narzędzi
 
-Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty.
+Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty, stack-strona-statyczna.
 
 | Narzędzie | Plugin | Co robi | Kiedy użyć | Gdzie | Zakres |
 |---|---|---|---|---|---|
@@ -16,6 +16,9 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `/co-dalej` | kierownik | Etap projektu i następny krok w 3-5 linijkach, z docs/STAN.md. | „gdzie jesteśmy?”, po przerwie | L C X | na komendę |
 | `/plan-budowy` | kierownik | Etap 2: z docs/pomysl.md układa 4-10 kroków pionowych (każdy z „Jak sprawdzisz”), krok 1 = szkielet wdrożony; po akceptacji docs/plan.md i STAN. | po `/pomysl` z werdyktem „budować” | L C X | na komendę |
 | `/budowa` | kierownik | Etap 3: jeden krok planu na wywołanie - gałąź, test, kod, dowód, [x] w planie, STAN, PR do sprawdzenia. | po `/plan-budowy`, potem krok po kroku | L C X | na komendę |
+| `/kontrola` | kierownik | Etap 4: niezależny przegląd (dowody, wszystkie testy, bezpieczeństwo, test całości dla Ciebie); poprawki jako nowe kroki planu; docs/kontrola.md. | wszystkie kroki budowy zrobione; nowa sesja na Opusie | L C X | na komendę |
+| `/wdrozenie` | kierownik | Etap 5: wydanie wersji (znacznik, adres z dowodem, INSTRUKCJA i UTRZYMANIE, sprzątanie za zgodą); `podglad` = bez zmian. | po kontroli OK | L C X | na komendę |
+| paczka strona statyczna | stack-strona-statyczna | Zasady dla strony HTML/JS na GitHub Pages: repo publiczne + prywatne, czynności dla laptopa, wersje plików, telefon, klucze, testy. | sama, gdy CLAUDE.md projektu ma `Paczka stacku: stack-strona-statyczna` | L C X | sama (wyjątek) |
 | `szukanie-bledu` | jakosc | Przy błędzie: najpierw przyczyna, jedna zmiana naraz; po 3 nieudanych poprawkach stop i pytanie o podejście. | samo, przy każdym błędzie | L C X | globalnie, samo |
 | `sprawdz-przed-gotowe` | jakosc | Zanim padnie „działa/gotowe”, commit lub PR: uruchomienie sprawdzenia i dowód w odpowiedzi. | samo, przed „gotowe” | L C X | globalnie, samo |
 | `/work-smart` + hook | oszczedzanie | Dobór modelu, trybu i doradcy przy dużych zadaniach, szacunek kosztu. Hook podpowiada przy sygnałach i dużym kontekście. | uruchamia się samo przy dużych zadaniach (partie, wiele plików, transkrypcje, subagenci): proponuje wsad w jednym wywołaniu, tańszy model, osobną sesję | L C (bez `uruchom.ps1`) X | globalnie, samo |
@@ -25,8 +28,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia, cache; przyciski otwierają panele Etap, Wyjaśnij (Haiku, słowa do nauki), Postęp, Narzędzia; End zapisuje stan. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
-- `kierownik`: skille etapów kontrola i wdrożenie (gotowe: `/pomysl`, `/plan-budowy`, `/budowa`, `/co-dalej`).
-- `stack-react-supabase`: skille techniczne ze startera, dokładane po wyborze stacku.
+- `stack-react-supabase`: paczka stacku ze startera (gotowa: `stack-strona-statyczna`).
 - synchronizacja skilli dla Codex (`~/.agents/skills`).
 
 ## Archiwum (nie przenoszone)

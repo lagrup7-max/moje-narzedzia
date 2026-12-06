@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /co-dalej - gdzie jesteśmy i co teraz
 
-Etapy (numer do odpowiedzi): **1 pomysł** (etap 0, `/pomysl`) → **2 plan** (`/plan-budowy`) → **3 budowa** (`/budowa`, krok po kroku) → **4 kontrola** → **5 wdrożenie** → potem utrzymanie.
+Etapy (numer do odpowiedzi): **1 pomysł** (etap 0, `/pomysl`) → **2 plan** (`/plan-budowy`) → **3 budowa** (`/budowa`, krok po kroku) → **4 kontrola** (`/kontrola`, nowa sesja na Opusie) → **5 wdrożenie** (`/wdrozenie`) → potem utrzymanie.
 
 1. Przeczytaj tylko `docs/STAN.md` i `docs/przekaz.md` (jeśli jest). Nie czytaj kodu ani historii.
 2. Brak STAN.md albo Faza pusta → etap 0: zaproponuj `/pomysl`.
