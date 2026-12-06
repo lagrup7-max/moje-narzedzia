@@ -290,6 +290,9 @@ def zatwierdz(projekt, zmienione, info, push=False, push_w_tle=False):
     if not (projekt / ".git").exists():
         return "brak repo git — bez commita"
     sciezki = sorted(set(zmienione))
+    # Push wysłałby całą gałąź: jeśli użytkownik ma własne niewysłane commity, nie publikujemy ich bez pytania.
+    kod, ile, _ = git(projekt, "rev-list", "--count", "@{u}..HEAD")
+    wlasne = int(ile) if kod == 0 and ile.isdigit() else 0
     git(projekt, "add", "-A", "--", *sciezki)
     kod, _, _ = git(projekt, "diff", "--cached", "--quiet", "--", *sciezki)
     if kod == 0:
@@ -301,7 +304,10 @@ def zatwierdz(projekt, zmienione, info, push=False, push_w_tle=False):
         return f"commit nieudany: {(err or out)[:200]}"
     wynik = "commit zrobiony"
     kod, upstream, _ = git(projekt, "rev-parse", "--abbrev-ref", "@{u}")
-    if push and kod == 0:
+    if push and kod == 0 and wlasne:
+        wynik += (f", push pominięty: na gałęzi są {wlasne} Twoje niewysłane commity "
+                  "(zapytaj użytkownika, czy wysłać wszystko razem)")
+    elif push and kod == 0:
         if push_w_tle:
             flagi = 0x08000000 | 0x00000008 if os.name == "nt" else 0
             subprocess.Popen(["git", "-C", str(projekt), "push", "--quiet"], stdout=subprocess.DEVNULL,

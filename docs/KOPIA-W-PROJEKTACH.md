@@ -1,6 +1,6 @@
 # Kopia narzędzi w projektach (chmura) — jak działa i jak naprawiać
 
-Stan na 2026-12-06 (rdzen 0.2.0). Decyzje i ich historia: `D:\Claude\Claude-Code\PROJEKTY\007srodowisko-d\DECYZJE-I-FRAMEWORKI.md`.
+Stan na 2026-12-06 (rdzen 0.2.1). Decyzje i ich historia: `D:\Claude\Claude-Code\PROJEKTY\007srodowisko-d\DECYZJE-I-FRAMEWORKI.md`.
 
 ## 1. Problem i rozwiązanie w 5 zdaniach
 1. Sesja w chmurze Anthropic widzi tylko klon repo projektu. Nie widzi `~/.claude` ani pluginów zainstalowanych na laptopie.
@@ -33,7 +33,8 @@ Stan na 2026-12-06 (rdzen 0.2.0). Decyzje i ich historia: `D:\Claude\Claude-Code
 5. Dopisuje `.claude/settings.local.json` do `.gitignore`.
 6. Bez `--ci` ustawia `skillOverrides` na laptopie. Skille usunięte z planu dostają override z powrotem.
 7. Zapisuje `wersja.json`: `skrot`, `zrodlo_commit`, `zrodlo_data` (czas commita źródła), `skille`, `pliki`, `zaktualizowano`.
-8. `--commit`: commit **tylko plików kopii** (`git commit --only -- <ścieżki>`), więc Twoje niezacommitowane zmiany zostają nietknięte. Gdy pliki są identyczne z HEAD, nie ma commita. `--push`: push, gdy gałąź ma upstream.
+8. `--commit`: commit **tylko plików kopii** (`git commit --only -- <ścieżki>`), więc Twoje niezacommitowane zmiany zostają nietknięte. Gdy pliki są identyczne z HEAD, nie ma commita. `--push`: push, gdy gałąź ma upstream **i** nie ma na niej Twoich niewysłanych commitów (inaczej push pominięty z komunikatem — kopia nie publikuje cudzej pracy bez pytania).
+9. Kopią bezpieczeństwa `settings.json` i innych zmienionych plików jest **commit** (`git show <commit> -- .claude/settings.json` pokazuje różnicę, `git revert <commit>` cofa). Dlatego skrypt nie robi plików `.bak`.
 
 Hook w projekcie (wygenerowany):
 ```

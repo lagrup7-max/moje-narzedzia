@@ -11,4 +11,4 @@ Rozmowa po polsku, zwięźle, prostym językiem (użytkownik nie programuje). De
 
 ## Narzędzia
 - Laptop: pluginy z `moje-narzedzia`. Chmura: kopia w `.claude/skills/` i `.claude/narzedzia/` (wygenerowana, nie edytuj — zmiany tylko w repo moje-narzedzia).
-- Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu.
+- Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu. Jedyny wyjątek: automatyczny commit kopii narzędzi (tylko pliki kopii, push tylko gdy na gałęzi nie ma Twoich niewysłanych commitów).
