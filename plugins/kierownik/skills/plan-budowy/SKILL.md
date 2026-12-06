@@ -17,6 +17,7 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.m
 - **Krok 1 = szkielet:** pusta aplikacja w wybranym stacku, która się uruchamia i jest wdrożona pod publicznym adresem. Wdrażasz od pierwszego dnia, żeby na końcu nie było niespodzianek.
 - Każdy krok ma: cel (1 zdanie), **Jak sprawdzisz** (czynność dla nie-programisty, np. „otwórz adres, wpisz X, widzisz Y”), rozmiar (mały/średni/duży) i klasę pracy (mechaniczna → Haiku, typowa → Sonnet, trudna → Opus).
 - Ryzyka i pytania otwarte wpisz tylko wtedy, gdy zmieniają kolejność kroków albo wybór stacku. Niepewne ryzyko sprawdź testem we wczesnym kroku, zamiast od razu zakładać nowe konta, organizacje czy usługi.
+- Dane, które aplikacja zapisuje na żywo (np. plik listy), trzymaj poza plikami zmienianymi przez PR-y kroków (osobne repo albo gałąź) - inaczej scalanie PR nadpisuje zmiany z telefonu.
 - Sprawdź, czego sesja w chmurze nie zrobi: zakładanie repo publicznych, włączanie GitHub Pages i innych ustawień repo, otwieranie adresu wdrożonej strony (sieć bywa zablokowana). Każdą taką czynność wpisz do kroku jako „[ty]” z dokładnym kliknięciem albo poleceniem do wklejenia na laptopie. Dla pustego repo dopisz „[ty] gałąź `main` z pierwszym commitem”, bo bez niej nie ma PR.
 
 ## 3. Przegląd i akceptacja
