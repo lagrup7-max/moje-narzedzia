@@ -1,0 +1,8 @@
+{
+  "name": "kierownik",
+  "version": "0.1.0",
+  "description": "Etap 0 projektu: /pomysl (przepytanie o pomysł, czy budować, wybór stacku, decyzje do docs/) i /co-dalej (gdzie jesteśmy i jaki następny krok).",
+  "author": {
+    "name": "Sebastian"
+  }
+}

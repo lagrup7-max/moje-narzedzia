@@ -12,6 +12,8 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `STAN-wzor.md` (w skillu `/end`) | rdzen | Wzór pliku stanu (1 ekran). | nowy projekt | L C X | wzór |
 | `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, git, prywatne repo GitHub (`--kopia` = zapasowa kopia narzędzi). | nowy pomysł / aplikacja | L | na komendę |
 | `/kopia-narzedzi` (zapas) | rdzen | Kopia skilli i hooków w `.claude/` projektu, aktywna tylko w chmurze. Zapas na wypadek, gdyby pluginy z konta nie działały (od 06.12 nieużywana; Action tylko ręcznie). | pluginy z konta w chmurze nie działają | L (kopia działa w C) | na komendę + samo |
+| `/pomysl` | kierownik | Etap 0: przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, daje 2-3 stacki; zapisuje docs/pomysl.md, decyzje, STAN. | nowy projekt, zaraz po `/nowy-projekt` | L C X | na komendę |
+| `/co-dalej` | kierownik | Etap projektu i następny krok w 3-5 linijkach, z docs/STAN.md. | „gdzie jesteśmy?”, po przerwie | L C X | na komendę |
 | `/work-smart` + hook | oszczedzanie | Dobór modelu, trybu i doradcy przy dużych zadaniach, szacunek kosztu. Hook podpowiada przy sygnałach i dużym kontekście. | uruchamia się samo przy dużych zadaniach (partie, wiele plików, transkrypcje, subagenci): proponuje wsad w jednym wywołaniu, tańszy model, osobną sesję | L C (bez `uruchom.ps1`) X | globalnie, samo |
 | `/prompt` | prompty | Ocena i budowa promptu: 10 kryteriów albo pełny ROCKETS. Tryby popraw / zrób / oceń. | ważny prompt, prompt dla innego modelu | L C X | na komendę |
 | toast Windows | powiadomienia | Powiadomienie na laptopie przy końcu pracy, pytaniu i zgodzie. | samo | L | tylko laptop |
@@ -19,7 +21,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia, cache; przyciski otwierają panele Etap, Wyjaśnij (Haiku, słowa do nauki), Postęp, Narzędzia; End zapisuje stan. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
-- `kierownik`: etap 0 (przepytanie, ocena pomysłu, 2–3 stacki do wyboru, decyzje [ty]) i prowadzenie przez etapy.
+- `kierownik`: skille etapów plan, budowa, kontrola, wdrożenie (etap 0 gotowy: `/pomysl`, `/co-dalej`).
 - `jakosc`: systematic-debugging, verification-before-completion (zapożyczone z superpowers).
 - `stack-react-supabase`: skille techniczne ze startera, dokładane po wyborze stacku.
 - synchronizacja skilli dla Codex (`~/.agents/skills`).

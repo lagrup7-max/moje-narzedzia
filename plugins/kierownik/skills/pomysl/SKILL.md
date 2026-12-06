@@ -1,0 +1,33 @@
+---
+name: pomysl
+description: Etap 0 projektu - przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, przedstawia 2-3 stacki, zapisuje docs/pomysl.md, decyzje i STAN.
+disable-model-invocation: true
+argument-hint: "[pomysł w jednym zdaniu]"
+---
+
+# /pomysl - od pomysłu do decyzji „budujemy, w tym stacku”
+
+Użytkownik nie programuje i decyduje. Ty analizujesz, rekomendujesz i tłumaczysz prostym językiem.
+
+## 1. Kontekst (bez pytań)
+Przeczytaj, jeśli są: `docs/STAN.md`, `docs/decyzje.md`, `docs/pomysl.md` (gdy jest - kontynuuj od miejsca, w którym skończono). Pomysł z argumentu albo z opisu w CLAUDE.md.
+
+## 2. Przepytanie (grill)
+- Jedno pytanie naraz. Do każdego dopisz „Moja rekomendacja: …” i krótko dlaczego. Pytania z opcjami zadawaj narzędziem z przyciskami, jeśli jest.
+- Kolejność: problem i dla kogo → najmniejsza użyteczna wersja (3-5 funkcji) → czego NIE robimy → gdzie działa (telefon, przeglądarka, komputer) i kto się loguje → dane i integracje → budżet (miesięczny koszt, czas) → termin.
+- Pomiń pytanie, gdy odpowiedź już padła albo nie zmieni wyniku. Zwykle wystarcza 5-8 pytań.
+
+## 3. Czy budować (go/kill)
+Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, automatyzacja bez kodu). Werdykt: **budować / gotowe narzędzie / odłożyć**, z 2-3 powodami. Gdy niepewne fakty (ceny, limity) - sprawdź w sieci, nie zgaduj. Decyzja należy do użytkownika.
+
+## 4. Stack (tylko przy „budować”)
+2-3 opcje, rekomendacja pierwsza. Dla każdej jednym zdaniem: plus, minus, koszt miesięczny, czy Claude w chmurze zbuduje i wdroży to bez laptopa. Preferuj proste i tanie w utrzymaniu. Nie zakładaj technologii z góry.
+
+## 5. Zapis (po decyzjach użytkownika)
+1. `docs/pomysl.md` (1-2 ekrany): cel, dla kogo, najmniejsza wersja, czego nie robimy, werdykt, wybrany stack i dlaczego, otwarte pytania.
+2. `docs/decyzje.md`: każda decyzja użytkownika jako `RRRR-MM-DD - decyzja - dlaczego`, najnowsze na górze.
+3. `docs/STAN.md`: Cel, Faza „etap 0 zamknięty”, Stack, Gdzie pracować, Następny krok „plan budowy” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
+4. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 0: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj.
+
+## Zakończenie
+3 linijki: werdykt, stack, następny krok. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.
