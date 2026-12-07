@@ -490,13 +490,14 @@ export const register: Register = on => {
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
     // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
+    // mniejsza czcionka = niższa ramka; dopisek w pełnym kolorze, żeby mały tekst był czytelny
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm">
-          <Text color={k}>●</Text>
-          <Text weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text color="subtle" tabular>{opis}</Text> : null}
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+          <Text color={k} size="footnote">●</Text>
+          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
+          {opis ? <Text size="footnote" tabular>{opis}</Text> : null}
         </Box>
       )
     }
@@ -537,9 +538,9 @@ export const register: Register = on => {
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm">
-              <Text color={cacheKolor}>●</Text>
-              <Text color={cacheKolor} tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+              <Text color={cacheKolor} size="footnote">●</Text>
+              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
