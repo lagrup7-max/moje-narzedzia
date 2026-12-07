@@ -8,6 +8,10 @@
    żeby kolejna sesja miała nowe wersje. Najczęściej raz na 30 min.
 W chmurze kopii nie ma -> nic nie robi (tam pluginy instalują się świeżo z GitHub przy każdej sesji).
 Każdy błąd = brak wyjścia.
+
+Ręcznie (komenda /aktualizuj):
+  --raport  tylko tabela wersji: GitHub (origin/main) / kopia na D / zainstalowane; nic nie zmienia poza `git fetch`
+  --teraz   od razu, bez limitu 30 min: pull, aktualizacja katalogu i pluginów (czeka na koniec), linki Codex, raport
 """
 import json
 import os
@@ -47,12 +51,105 @@ def w_tle(polecenia):
                      creationflags=flagi, start_new_session=(os.name != "nt"))
 
 
+def wersja_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split(".")[:3])
+    except ValueError:
+        return (0, 0, 0)
+
+
+def zainstalowane():
+    try:
+        p = Path.home() / ".claude" / "plugins" / "installed_plugins.json"
+        dane = json.loads(p.read_text(encoding="utf-8")).get("plugins") or {}
+    except Exception:
+        return {}
+    wynik = {}
+    for klucz, wpisy in dane.items():
+        nazwa, _, katalog = klucz.partition("@")
+        if katalog == "moje-narzedzia":
+            wersje = [w.get("version", "") for w in (wpisy if isinstance(wpisy, list) else [wpisy])]
+            wynik[nazwa] = max(wersje, key=wersja_tuple) if wersje else ""
+    return wynik
+
+
+def wersja_z(ref, plugin):
+    if ref is None:
+        p = REPO / "plugins" / plugin / ".claude-plugin" / "plugin.json"
+        try:
+            return json.loads(p.read_text(encoding="utf-8")).get("version", "")
+        except Exception:
+            return ""
+    kod, out = git("show", f"{ref}:plugins/{plugin}/.claude-plugin/plugin.json")
+    try:
+        return json.loads(out).get("version", "") if kod == 0 else ""
+    except Exception:
+        return ""
+
+
+def raport():
+    """Tabela wersji; zwraca liczbę pluginów, gdzie instalacja jest starsza niż GitHub."""
+    git("fetch", "--quiet", "origin", timeout=30)
+    _, galaz = git("rev-parse", "--abbrev-ref", "HEAD")
+    inst = zainstalowane()
+    print(f"| plugin | GitHub (origin/main) | kopia na D ({galaz}) | zainstalowane |")
+    print("|---|---|---|---|")
+    stare = 0
+    for p in pluginy():
+        gh, d, i = wersja_z("origin/main", p), wersja_z(None, p), inst.get(p, "-")
+        znak = ""
+        if gh and i != "-" and wersja_tuple(i) < wersja_tuple(gh):
+            znak, stare = " (starsza)", stare + 1
+        print(f"| {p} | {gh or '-'} | {d or '-'} | {i}{znak} |")
+    print(f"Starszych instalacji: {stare}")
+    return stare
+
+
+def teraz():
+    """/aktualizuj na laptopie: wszystko od razu, z czekaniem na wynik."""
+    _, brudne = git("status", "--porcelain")
+    if brudne:
+        print("Kopia na D ma niewysłane zmiany - pomijam pobranie (najpierw commit i push).")
+    else:
+        kod, _ = git("pull", "--ff-only", "--quiet", timeout=60)
+        print("Pobranie z GitHub: " + ("OK" if kod == 0 else "nieudane (kopia nie jest na main albo rozjechana)"))
+    for polecenie in (["claude", "plugin", "marketplace", "update", "moje-narzedzia"],
+                      *[["claude", "plugin", "update", f"{p}@moje-narzedzia"] for p in pluginy()]):
+        try:
+            r = subprocess.run(polecenie, capture_output=True, text=True, timeout=180, encoding="utf-8",
+                               errors="replace", shell=(os.name == "nt"))
+            print(f"{' '.join(polecenie[1:])}: {'OK' if r.returncode == 0 else 'błąd ' + (r.stderr or r.stdout)[-200:]}")
+        except Exception as e:
+            print(f"{' '.join(polecenie[1:])}: {e}")
+    subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("codex_skills.py")), "zastosuj"],
+                   capture_output=True, timeout=60)
+    print("Linki skilli Codex: odświeżone")
+    _, po = git("rev-parse", "HEAD")
+    try:
+        stan = json.loads(ZNACZNIK.read_text(encoding="utf-8")) if ZNACZNIK.exists() else {}
+    except Exception:
+        stan = {}
+    stan.update(czas=time.time(), zainstalowany=po)
+    ZNACZNIK.parent.mkdir(parents=True, exist_ok=True)
+    ZNACZNIK.write_text(json.dumps(stan), encoding="utf-8")
+    raport()
+    print("Nowe wersje działają od następnej sesji (albo po /clear).")
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
     if not (REPO / ".git").exists():
+        if len(sys.argv) > 1:
+            print(f"Brak kopii repo w {REPO} (np. chmura) - tu aktualizuje „Check for updates” na claude.ai.")
+        return
+    if "--raport" in sys.argv:
+        raport()
+        return
+    if "--teraz" in sys.argv:
+        teraz()
         return
     try:
         stan = json.loads(ZNACZNIK.read_text(encoding="utf-8")) if ZNACZNIK.exists() else {}

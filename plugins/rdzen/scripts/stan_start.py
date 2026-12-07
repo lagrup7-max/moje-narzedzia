@@ -5,6 +5,7 @@ Limit długości chroni kontekst. STAN w limicie wchodzi w całości. Dłuższy 
 najpierw wchodzą najważniejsze części (nagłówek z Celem i Fazą, Następny krok, Decyzje, Ślepe uliczki,
 Ostatnia zmiana), potem reszta (np. tabela Statusy) w miarę miejsca, w pierwotnej kolejności;
 pominięte sekcje są wymienione z nazwy razem ze ścieżką pełnego pliku.
+Na końcu jedna linia z wersjami zainstalowanych pluginów moje-narzedzia (do porównania z CHANGELOG).
 Brak plików = brak wyjścia. Każdy błąd = brak wyjścia (hook nigdy nie blokuje startu).
 Test: python stan_start.py --test <katalog_projektu>
 """
@@ -87,6 +88,34 @@ def stan_w_limicie(tekst, sciezka):
                    f"{'; '.join(uwagi)}; pełny plik: {sciezka}]"
 
 
+def wersje_narzedzi():
+    """„rdzen 0.4.0, kierownik 0.4.0, …” z ~/.claude/plugins/installed_plugins.json; awaryjnie wersja samego rdzenia."""
+    wersje = {}
+    try:
+        p = Path.home() / ".claude" / "plugins" / "installed_plugins.json"
+        dane = json.loads(p.read_text(encoding="utf-8"))
+        for klucz, wpisy in (dane.get("plugins") or {}).items():
+            nazwa, _, katalog = klucz.partition("@")
+            if katalog != "moje-narzedzia":
+                continue
+            for w in wpisy if isinstance(wpisy, list) else [wpisy]:
+                v = str(w.get("version", ""))
+                if v and tuple(map(int, (v.split(".") + ["0"])[:3])) > tuple(
+                        map(int, (wersje.get(nazwa, "0.0.0").split(".") + ["0"])[:3])):
+                    wersje[nazwa] = v
+    except Exception:
+        pass
+    if not wersje:
+        try:
+            pj = Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
+            wersje["rdzen"] = json.loads(pj.read_text(encoding="utf-8"))["version"]
+        except Exception:
+            return ""
+    kolejnosc = ["rdzen", "kierownik", "jakosc"]
+    nazwy = sorted(wersje, key=lambda n: (kolejnosc.index(n) if n in kolejnosc else 9, n))
+    return ", ".join(f"{n} {wersje[n]}" for n in nazwy)
+
+
 def zbuduj(katalog):
     root = Path(katalog)
     czesci = []
@@ -109,6 +138,10 @@ def zbuduj(katalog):
                   "na jakim etapie jesteśmy, co zrobiono ostatnio, decyzje do podjęcia przez użytkownika, proponowany następny krok "
                   "i jedno pytanie „ruszamy?”. Bez nazw komend, chyba że użytkownik musi coś wpisać: "
                   "gdy „Następny krok” zawiera komendę (np. /pomysl, /budowa), podaj ją dosłownie.")
+    wersje = wersje_narzedzi()
+    if wersje:
+        czesci.append(f"Narzędzia: {wersje}. W zajawce podaj tę linię jako ostatnią; gdy użytkownik zgłasza brak "
+                      "nowej funkcji albo CHANGELOG (plugin rdzen) ma nowsze wersje - poleć /aktualizuj.")
     return "\n\n".join(czesci)
 
 
