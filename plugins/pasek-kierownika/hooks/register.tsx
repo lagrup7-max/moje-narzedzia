@@ -1,7 +1,7 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (obramowane pigułki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
-// linia 3 (odstęp rzędów = 1 kratka: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
+// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
+// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
@@ -527,7 +527,7 @@ export const register: Register = on => {
           {nag?.galaz ? <Text color={ZIELONY}>{` ⎇ ${nag.galaz}`}</Text> : null}
           <Text color="subtle">{` ${szczegoly}`}</Text>
         </Text>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={0.45}>
           {l ? (
             [
               chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, PROG_END, 80),
@@ -544,7 +544,7 @@ export const register: Register = on => {
             </Box>
           ) : null}
         </Box>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1}>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
           <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
           <Button key="narzedzia" label="Narzędzia" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
           <Button key="postep" label="Postęp" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
