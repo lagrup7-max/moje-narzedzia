@@ -20,12 +20,12 @@ Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez
 5. Gdy krok okaże się większy niż w planie (np. potrzebuje nowej usługi albo kosztu), zatrzymaj się i zapytaj. Nie rozszerzaj zakresu po cichu.
 6. Każdy krok podbija numer wersji widoczny w aplikacji (np. w stopce), żeby użytkownik wiedział, którą wersję widzi. PR-y nie zmieniają plików z danymi, które aplikacja zapisuje na żywo.
 7. Instrukcje do cudzych stron (GitHub, ustawienia kont) pisz po nazwach pól i „wpisz X w wyszukiwarkę”, nie po położeniu przycisków - formularze się zmieniają.
-8. Klucze, hasła i dane logowania tylko w zmiennych środowiskowych albo w ustawieniach usługi, nigdy w repo. Gdy trzeba założyć konto albo coś kupić, zrobi to użytkownik.
+8. Klucze, hasła i dane logowania tylko w zmiennych środowiskowych albo w ustawieniach usługi, nigdy w repo. Gdy krok wymaga klucza z terminem ważności, zaproponuj długi termin (np. rok) i wpisz datę wygaśnięcia do `docs/STAN.md` - bez niej aplikacja przestanie działać bez ostrzeżenia. Gdy trzeba założyć konto albo coś kupić, zrobi to użytkownik.
 
 ## 3. Koniec kroku
 1. `docs/plan.md`: zmień `[ ]` na `[x]` i dopisz „Dowód: <wynik testu / adres podglądu>”. Gdy nie możesz sam otworzyć adresu albo zmienić ustawienia (np. GitHub Pages z chmury), podaj użytkownikowi jedno polecenie do wklejenia na laptopie (np. `curl -s -o NUL -w "%{http_code}" <adres>`) albo dokładne kliknięcia. Jego wynik wpisz jako „Dowód (od użytkownika)”.
 2. `docs/STAN.md`: Faza „etap 3 budowa - krok N z M”, Następny krok „/budowa (krok N+1: <cel>)” albo „kontrola” po ostatnim kroku, Ostatnia zmiana.
-3. Usuń `docs/przekaz.md`, jeśli był. Commit, push gałęzi, PR do `main`. W opisie PR: co działa, **Jak sprawdzisz**, dowód. Merge robi użytkownik na GitHub. Ty robisz go tylko po jego wyraźnym „tak” w czacie. Autor git: nigdy prawdziwy e-mail, tylko adres noreply z GitHub albo `noreply@local`.
+3. Usuń `docs/przekaz.md`, jeśli był. Commit, push gałęzi, PR do `main`. W opisie PR: co działa, **Jak sprawdzisz**, dowód. Merge robi użytkownik na GitHub. Ty robisz go tylko po jego wyraźnym „tak” w czacie. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Autor git: nigdy prawdziwy e-mail, tylko adres noreply z GitHub albo `noreply@local`.
 4. Brak GitHub albo remote: commit lokalnie i napisz to w odpowiedzi.
 
 ## Przerwa w połowie kroku

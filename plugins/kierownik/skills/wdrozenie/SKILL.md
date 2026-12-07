@@ -17,13 +17,13 @@ Przeczytaj `docs/STAN.md`, `docs/kontrola.md`, `docs/plan.md`, `docs/pomysl.md`.
 1. **Wersja:** numer z argumentu albo `1.0` (kolejne: `1.1` drobne, `2.0` duże zmiany). Numer widoczny w aplikacji (np. stopka) i w `docs/STAN.md`.
 2. **Adres na żywo:** otwórz adres i sprawdź, że pokazuje nową wersję. Gdy sesja nie sięga adresu, podaj użytkownikowi jedno polecenie do wklejenia na laptopie albo poproś o zrzut ekranu ze stopką wersji. Bez dowodu nie idź dalej.
 3. `docs/INSTRUKCJA.md` (1 ekran, dla użytkownika): adres, do czego służy, jak używać (3-6 czynności), jak dodać ikonę na telefonie (osobno iPhone i Android, po nazwach opcji), co zrobić, gdy coś nie działa.
-4. `docs/UTRZYMANIE.md` (1 ekran): koszt miesięczny, gdzie są dane i jak zrobić ich kopię, jak wrócić do poprzedniej wersji (znacznik git), co wygasa (klucze, domeny, okresy próbne) i kiedy, kto ma dostęp.
+4. `docs/UTRZYMANIE.md` (1 ekran): koszt miesięczny, gdzie są dane i jak zrobić ich kopię, jak wrócić do poprzedniej wersji (znacznik git), co wygasa (klucze, domeny, okresy próbne) i kiedy - datę ustal albo zapytaj o nią użytkownika; gdy zostało mniej niż 30 dni, oznacz ją jako PILNE na górze pliku i w odpowiedzi końcowej - kto ma dostęp.
 5. **Sprzątanie (tylko za zgodą, pokaż listę):** scalone gałęzie, pozycje testowe w danych, otwarte stare PR. Usuwasz dopiero po „tak”.
 
 ## 3. Zapis
 1. `docs/STAN.md`: Faza „wydane v<numer> - utrzymanie”, Następny krok „nowe funkcje: `/plan-budowy` z listą życzeń” albo „nic - używaj”, Ostatnia zmiana.
 2. `docs/decyzje.md`: `RRRR-MM-DD - wydana wersja <numer>`.
-3. Commit `etap 5: wydanie v<numer>` na gałęzi `wydanie-v<numer>`, PR do `main`. Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa. Autor git: nigdy prawdziwy e-mail.
+3. Commit `etap 5: wydanie v<numer>` na gałęzi `wydanie-v<numer>`, PR do `main`. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa. Autor git: nigdy prawdziwy e-mail.
 
 ## Zakończenie
 3 linijki: wydana wersja i adres, gdzie instrukcja, co zostało do decyzji (sprzątanie, wygasające rzeczy z datami).

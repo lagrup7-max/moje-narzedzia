@@ -29,7 +29,7 @@ Sesja w chmurze może sama dodać drugie repo do pracy (dostęp aplikacji GitHub
 ## Dane i klucze
 - Dane zapisywane na żywo (np. `dane/lista.json`) leżą poza plikami zmienianymi przez PR-y. Najlepiej w osobnym repo, a co najmniej w pliku, którego PR-y nigdy nie dotykają. Inaczej scalenie PR nadpisze zmiany z telefonu.
 - Zapis przez API GitHub: zawsze z `sha` ostatniej wersji pliku. Przy konflikcie (409/422) pobierz plik od nowa, nałóż zmianę i zapisz ponownie. Polskie znaki: kodowanie base64 z UTF-8, nie samo `btoa`.
-- Klucz: GitHub → Settings → Developer settings → Fine-grained tokens. Wybierz „Only select repositories” i repo z danymi, potem „Add permissions”, w wyszukiwarce wpisz `Contents` i wybierz „Read and write”. Instrukcje podawaj po nazwach pól, nie po położeniu przycisków. Klucz trzymasz tylko w pamięci przeglądarki (localStorage), nigdy w repo.
+- Klucz: GitHub → Settings → Developer settings → Fine-grained tokens. W polu „Expiration” wybierz długi termin (np. „Custom” i data za rok) - domyślny termin bywa krótki, a po nim aplikacja przestaje zapisywać. Wybierz „Only select repositories” i repo z danymi, potem „Add permissions”, w wyszukiwarce wpisz `Contents` i wybierz „Read and write”. Instrukcje podawaj po nazwach pól, nie po położeniu przycisków. Klucz trzymasz tylko w pamięci przeglądarki (localStorage), nigdy w repo. Datę wygaśnięcia zapisz w `docs/STAN.md` (i w UTRZYMANIE przy wydaniu).
 - Klucz fine-grained widzi tylko repo swojego właściciela. Druga osoba potrzebuje klucza do repo, do którego ma dostęp (sprawdź testem we wczesnym kroku).
 - Tekst od użytkownika wstawiaj przez `textContent`, nie `innerHTML`.
 

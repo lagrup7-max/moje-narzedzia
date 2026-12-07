@@ -16,7 +16,7 @@ Model: gdy pracujesz na modelu słabszym niż Opus, zaproponuj nową sesję na O
 ## 2. Sprawdzenia
 1. **Dowody:** każdy krok `[x]` ma dowód. STAN i decyzje zgadzają się z kodem (np. nie ma funkcji, której nie ma w planie, ani funkcji z planu, której brakuje w kodzie).
 2. **Wszystkie testy razem**, na aktualnym `main`. Podaj wynik liczbowo.
-3. **Bezpieczeństwo:** szukaj w repo i historii git kluczy, haseł, tokenów i danych osobowych. Repo publiczne zawiera tylko to, co ma być publiczne. Klucze mają tylko potrzebne uprawnienia. Dane wpisywane przez użytkownika nie trafiają do strony jako kod (np. przez `innerHTML`).
+3. **Bezpieczeństwo:** szukaj w repo i historii git kluczy, haseł, tokenów i danych osobowych. Repo publiczne zawiera tylko to, co ma być publiczne. Klucze mają tylko potrzebne uprawnienia i znaną datę wygaśnięcia (mniej niż 30 dni = znalezisko ważne). Dane wpisywane przez użytkownika nie trafiają do strony jako kod (np. przez `innerHTML`).
 4. **Codzienne użycie:** brak internetu, odświeżenie strony, dwa urządzenia naraz, polskie znaki, pusta lista albo bardzo długi wpis. Sprawdź to w kodzie albo testem, nie zgaduj.
 5. **Test całości dla użytkownika:** lista 5-10 czynności „zrób po kolei na telefonie/komputerze” przez całą aplikację, każda z oczekiwanym wynikiem. Poproś o wykonanie i o odpowiedź „wszystko OK” albo numer czynności, która nie zadziałała.
 
@@ -24,7 +24,7 @@ Model: gdy pracujesz na modelu słabszym niż Opus, zaproponuj nową sesję na O
 1. `docs/kontrola.md`: data, wynik **OK / do poprawy**, tabela znalezisk (co, gdzie, waga: krytyczne/ważne/drobne, jak sprawdzić), wynik testu całości od użytkownika.
 2. Każde znalezisko krytyczne albo ważne dopisz do `docs/plan.md` jako nowy krok `[ ]` z „Jak sprawdzisz”. Drobne zostaw w kontroli jako „do decyzji”.
 3. `docs/STAN.md`: Faza „etap 4 - kontrola: <wynik>”, Następny krok `/budowa (poprawka N)` albo `/wdrozenie`.
-4. Commit `etap 4: kontrola - <wynik>` na gałęzi `kontrola`, PR do `main`. Merge robi użytkownik. Autor git: nigdy prawdziwy e-mail.
+4. Commit `etap 4: kontrola - <wynik>` na gałęzi `kontrola`, PR do `main`. Merge robi użytkownik. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Autor git: nigdy prawdziwy e-mail.
 
 ## Zakończenie
 3 linijki: wynik, liczba znalezisk według wagi, następny krok. Wynik „OK” podaj tylko z wynikiem testów i potwierdzeniem testu całości od użytkownika.
