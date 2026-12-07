@@ -8,7 +8,7 @@ Wynik: linie „OK: …”, „UWAGA: …”, „BLOKADA: …”. Kod wyjścia 1
   budowa    - docs/plan.md scalony na main (origin/main albo main), z co najmniej jednym krokiem
   kontrola  - plan na main, wszystkie kroki [x], każdy [x] ma „Dowód”
   wdrozenie - jak kontrola + docs/kontrola.md z wynikiem OK
-  stan      - docs/STAN.md najwyżej 60 linii i 4000 znaków (sprawdzane też przy każdym etapie)
+  stan      - docs/STAN.md najwyżej 60 linii i 4000 znaków (BLOKADA tylko tu; przy innych etapach UWAGA)
 Test: python3 etap.py --test
 Tylko biblioteka standardowa; działa na Windows i Linux.
 """
@@ -59,7 +59,7 @@ def kroki(plan):
     return wynik
 
 
-def sprawdz_stan(root, wyn):
+def sprawdz_stan(root, wyn, poziom="BLOKADA"):
     t = czytaj(root / "docs" / "STAN.md")
     if t is None:
         t = czytaj(root / "STAN.md")
@@ -68,7 +68,7 @@ def sprawdz_stan(root, wyn):
         return
     linie, znaki = len(t.splitlines()), len(t)
     if linie > MAX_LINII or znaki > MAX_ZNAKOW:
-        wyn.append(("BLOKADA", f"STAN za długi: {linie} linii, {znaki} znaków (limit {MAX_LINII} i {MAX_ZNAKOW}) - "
+        wyn.append((poziom, f"STAN za długi: {linie} linii, {znaki} znaków (limit {MAX_LINII} i {MAX_ZNAKOW}) - "
                                "przenieś szczegóły do artefaktów, inaczej hook utnie ważne sekcje"))
     else:
         wyn.append(("OK", f"STAN {linie} linii, {znaki} znaków"))
@@ -140,7 +140,7 @@ def sprawdz(etap, root):
             sprawdz_kroki_zamkniete(k, wyn)
         if etap == "wdrozenie":
             sprawdz_kontrole(root, wyn)
-    sprawdz_stan(root, wyn)
+    sprawdz_stan(root, wyn, "BLOKADA" if etap == "stan" else "UWAGA")
     return wyn
 
 
@@ -184,6 +184,7 @@ def test():
         ("wdrozenie OK", "wdrozenie", {"docs/plan.md": plan_ok, "docs/kontrola.md": "Wynik: **OK**\n"}, True, 0),
         ("wdrozenie do poprawy", "wdrozenie",
          {"docs/plan.md": plan_ok, "docs/kontrola.md": "Wynik: do poprawy\n"}, True, 1),
+        ("budowa, długi STAN tylko UWAGA", "budowa", {"docs/plan.md": plan_otw, "docs/STAN.md": "x\n" * 61}, True, 0),
         ("stan za długi", "stan", {"docs/STAN.md": "x\n" * 61}, False, 1),
         ("stan OK", "stan", {"docs/STAN.md": stan}, False, 0),
     ]

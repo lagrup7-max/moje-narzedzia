@@ -28,7 +28,7 @@ Z PowerShell (scaffold potrzebuje Git Bash w PATH; raport zostaje lokalnie):
 $env:PATH = "C:\Program Files\Git\usr\bin;" + $env:PATH
 claude plugin eval plugins\kierownik --scaffold --trust-plugin --no-publish --runs 1 --allow-tools Edit Agent
 ```
-To samo dla `plugins\jakosc`. Na Windows runner nie pozwala na Bash (brak piaskownicy), więc testy nie uruchamiają `etap.py` - bramkę sprawdza jej własny test w Action. Pełny pomiar: bez `--runs 1` (3 przebiegi na przypadek, z porównaniem bez pluginu).
+To samo dla `plugins\jakosc`. Na Windows runner nie pozwala na Bash (brak piaskownicy), więc testy nie uruchamiają `etap.py` - bramkę sprawdza jej własny test w Action. Próg: każdy przypadek 100% (domyślne `--threshold 1.0`, kod wyjścia 1 = nie wydawaj). Pełny pomiar: bez `--runs 1` (3 przebiegi na przypadek, z porównaniem bez pluginu).
 
 ## Aktualizacja
 Edycja tylko tutaj → zwiększ `version` w `plugin.json` → wiersz w [CHANGELOG](plugins/rdzen/CHANGELOG.md) → commit i push (Action „Kontrola repo” sprawdza spójność; lokalnie: `python -I scripts/kontrola_repo.py --baza origin/main`) → `/aktualizuj`. Nowy plugin: wpis w `.claude-plugin/marketplace.json` (z niego czyta auto-aktualizacja), wiersz w KATALOG.md, dodanie na koncie claude.ai.
