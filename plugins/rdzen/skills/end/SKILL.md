@@ -14,7 +14,7 @@ Cel: następna sesja (po `/clear`, na telefonie, w chmurze albo w Codex) zaczyna
 2. Zapisz `docs/przekaz.md` (nadpisz, maks. 40 linii), według wzoru:
    ```
    # Przekaz — <RRRR-MM-DD GG:MM>, <narzędzie: Claude/Codex>
-   Etap: <nazwa etapu> · Zadanie: <ścieżka artefaktu, np. docs/active/<zadanie>/>
+   Etap: <numer i nazwa etapu> · Artefakt: <np. docs/plan.md, krok 3>
    ## Zrobione w tej sesji
    - …
    ## Następny krok (pierwsza czynność nowej sesji)
@@ -27,10 +27,11 @@ Cel: następna sesja (po `/clear`, na telefonie, w chmurze albo w Codex) zaczyna
    <argument komendy, jeśli podany>
    ```
 3. Zaktualizuj `docs/STAN.md`: sekcje „Faza”, „Następny krok” i „Ostatnia zmiana”. Plik ma mieścić się na jednym ekranie: do 60 linii i 4000 znaków (dłuższy hook przytnie przy starcie, zaczynając od mniej ważnych sekcji). Szczegóły trzymaj w artefaktach etapu, nie w STAN; komórki tabeli „Statusy” po kilka słów. Jeśli STAN.md nie istnieje, utwórz go ze wzoru `STAN-wzor.md` z folderu tego skilla.
-4. Zapisz zmiany: `git add docs/przekaz.md docs/STAN.md` + pliki pracy, `git commit -m "end: <etap> — <następny krok>"`. Push zrób tylko na gałąź roboczą, nie na `main`; na `main` zapytaj.
-5. Odpowiedz 2 liniami: co zapisano + „Możesz zrobić /clear albo otworzyć nową sesję — stan wczyta się sam”.
+4. Zapisz zmiany: `git add docs/przekaz.md docs/STAN.md` + pliki pracy, `git commit -m "end: <etap> — <następny krok>"`. Pliki pracy pushuj tylko na gałąź roboczą; na `main` zapytaj.
+5. Gdy pracujesz na gałęzi innej niż `main` i repo ma remote (zwykle w chmurze), nowa sesja startuje z `main` i przekazu nie zobaczy. Dlatego (stała zgoda użytkownika 07.12.2026) zanieś na `main` **tylko** `docs/STAN.md` i `docs/przekaz.md`: `git checkout main && git pull --ff-only`, `git checkout <gałąź> -- docs/STAN.md docs/przekaz.md`, `git commit -m "end: stan i przekaz"` (bez innych plików), `git push origin main`, `git checkout <gałąź>`. Gdy push na `main` zostanie odrzucony, wróć na gałąź i napisz: „żeby nowa sesja to zobaczyła, scal PR (link)”.
+6. Odpowiedz 2 liniami: co zapisano (i czy trafiło na `main`) + „Możesz zrobić /clear albo otworzyć nową sesję — stan wczyta się sam”.
 
 ## Zasady
 - Bez transkrypcji i dzienników: historia jest w git i w historii sesji.
 - Bez danych prywatnych i sekretów w przekazie.
-- Po wznowieniu i zakończeniu etapu następna sesja usuwa `docs/przekaz.md` w tym samym commicie, w którym aktualizuje STAN.
+- Po wznowieniu i zakończeniu etapu następna sesja usuwa `docs/przekaz.md` w tym samym commicie, w którym aktualizuje STAN. Gdy przekaz leży na `main`, usunięcie też zanieś na `main` tak jak w kroku 5 (inaczej każda kolejna sesja wczyta stary przekaz).

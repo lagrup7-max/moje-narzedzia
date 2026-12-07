@@ -11,4 +11,4 @@ Rozmowa po polsku, zwięźle, prostym językiem (użytkownik nie programuje). De
 
 ## Narzędzia
 - Pluginy z `moje-narzedzia`: na laptopie instalowane lokalnie, w chmurze dodane na koncie claude.ai (Plugins). Zmiany narzędzi tylko w repo moje-narzedzia.
-- Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu.
+- Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu. Wyjątek (stała zgoda): `/end` i koniec etapu mogą commitować na `main` same pliki `docs/STAN.md` i `docs/przekaz.md` (także usunięcie przekazu), żeby nowa sesja je widziała.

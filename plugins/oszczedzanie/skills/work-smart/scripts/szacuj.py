@@ -7,7 +7,7 @@ Uzycie:
 
 --minimalny/--optymalny/--ekstra: model wykonawcy w danym wariancie (opus|sonnet|haiku).
 --synteza-slow: jesli jest etap scalania (jeden agent czyta wyniki wszystkich jednostek), podaj szacowana liczbe slow wejscia.
-Parametry z ../kalibracja.json. Wynik: tabela + liczby do pytania uzytkownika. Wartosci przyblizone.
+Parametry z kalibracja.json: kopia w repo D:/Claude/moje-narzedzia (gdy jest), inaczej ../kalibracja.json. Wynik: tabela + liczby do pytania uzytkownika. Wartosci przyblizone.
 """
 import argparse
 import glob
@@ -36,7 +36,9 @@ def main():
     ap.add_argument("--szybko", action="store_true", help="licz tylko pliki tekstowe (bez PDF/DOCX)")
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    k = json.loads((HERE.parent / "kalibracja.json").read_text(encoding="utf-8"))
+    repo = Path("D:/Claude/moje-narzedzia/plugins/oszczedzanie/skills/work-smart/kalibracja.json")
+    plik = repo if repo.is_file() else HERE.parent / "kalibracja.json"
+    k = json.loads(plik.read_text(encoding="utf-8"))
     tps, mb, mw, wy = k["tokeny_na_slowo"], k["mnoznik_bez_wsadu"], k["mnoznik_z_wsadem"], k["tokeny_wyjscia_na_jednostke"]
     okno, waga, minj = k["okno_5h_opus_tokeny"], k["waga_modelu"], k["minuty_na_jednostke"]
 

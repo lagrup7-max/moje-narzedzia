@@ -1,6 +1,6 @@
 ---
 name: wdrozenie
-description: Etap 5 projektu - wydaje sprawdzoną wersję do używania (znacznik wersji, adres na żywo z dowodem, instrukcja dla użytkownika, opis utrzymania, sprzątanie za zgodą).
+description: Etap 6 projektu (wydanie) - wydaje sprawdzoną wersję do używania (znacznik wersji, adres na żywo z dowodem, instrukcja dla użytkownika, opis utrzymania, sprzątanie za zgodą).
 disable-model-invocation: true
 argument-hint: "[podglad] [numer wersji, np. 1.0]"
 ---
@@ -23,7 +23,7 @@ Przeczytaj `docs/STAN.md`, `docs/kontrola.md`, `docs/plan.md`, `docs/pomysl.md`.
 ## 3. Zapis
 1. `docs/STAN.md`: Faza „wydane v<numer> - utrzymanie”, Następny krok „nowe funkcje: `/plan-budowy` z listą życzeń” albo „nic - używaj”, Ostatnia zmiana.
 2. `docs/decyzje.md`: `RRRR-MM-DD - wydana wersja <numer>`.
-3. Commit `etap 5: wydanie v<numer>` na gałęzi `wydanie-v<numer>`, PR do `main`. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa. Autor git: nigdy prawdziwy e-mail.
+3. Commit `etap 6: wydanie v<numer>` na gałęzi `wydanie-v<numer>`, PR do `main`. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa. Autor git: nigdy prawdziwy e-mail.
 
 ## Zakończenie
 3 linijki: wydana wersja i adres, gdzie instrukcja, co zostało do decyzji (sprzątanie, wygasające rzeczy z datami).

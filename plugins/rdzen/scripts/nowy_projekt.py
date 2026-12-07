@@ -75,10 +75,25 @@ def main():
             cel = folder / rel
             cel.parent.mkdir(parents=True, exist_ok=True)
             cel.write_text(wstaw(f.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
-    stan = WZOR_STAN.read_text(encoding="utf-8").replace("<nazwa projektu>", nazwa)
-    stan = stan.replace("<jedno zdanie: co powstaje i dla kogo>", a.opis)
-    stan = stan.replace("<etap 0 pomysł | specyfikacja | plan | budowa | kontrola | wdrożenie | utrzymanie>", "etap 0 pomysł")
-    stan = stan.replace("<RRRR-MM-DD, narzędzie (Claude/Codex), jedno zdanie>", f"{data}, Claude: projekt założony z szablonu.")
+    # Wypełnia wszystkie pola wzoru, żeby zajawka nowej sesji od razu wskazała /pomysl.
+    pola = {
+        "<nazwa projektu>": nazwa,
+        "<jedno zdanie: co powstaje i dla kogo>": a.opis,
+        "<etap 1 pomysł | 2 projekt | 3 plan | 4 budowa | 5 kontrola | 6 wydanie | 7 rozwój>":
+            "etap 1 pomysł - jeszcze nie zaczęty",
+        "<wybrany w etapie 1 albo „jeszcze nie wybrany”>": "jeszcze nie wybrany (wybór w /pomysl)",
+        "<chmura | lokalnie — powód>": "chmura (claude.ai/code, także z telefonu)",
+        "<pierwsza czynność następnej sesji>": "Wpisz /pomysl i opisz pomysł jednym zdaniem.",
+        "<ostatnie 3–5 decyzji użytkownika z datą>": "brak",
+        "<co nie zadziałało i dlaczego>": "brak",
+        "<RRRR-MM-DD, narzędzie (Claude/Codex), jedno zdanie>": f"{data}, Claude: projekt założony z szablonu.",
+    }
+    stan = WZOR_STAN.read_text(encoding="utf-8")
+    for k, v in pola.items():
+        stan = stan.replace(k, v)
+    zostalo = re.findall(r"<(?!!--)[^>\n]*>", re.sub(r"<!--.*?-->", "", stan))
+    if zostalo:
+        print(f"Uwaga: niewypełnione pola w STAN.md (wzór się zmienił?): {', '.join(zostalo)}")
     (folder / "docs" / "STAN.md").write_text(stan, encoding="utf-8", newline="\n")
     print(f"Folder: {folder}")
 

@@ -1,6 +1,6 @@
 ---
 name: plan-budowy
-description: Etap 2 projektu - z docs/pomysl.md układa plan budowy w krokach pionowych (każdy do kliknięcia i sprawdzenia przez użytkownika), po akceptacji zapisuje docs/plan.md i STAN.
+description: Etap 3 projektu (plan) - z docs/pomysl.md układa plan budowy w krokach pionowych (każdy do kliknięcia i sprawdzenia przez użytkownika), po akceptacji zapisuje docs/plan.md i STAN.
 disable-model-invocation: true
 argument-hint: "[uwagi do planu]"
 ---
@@ -15,7 +15,7 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.m
 ## 2. Kroki pionowe
 - Podziel najmniejszą wersję na **kroki pionowe**. Każdy krok daje coś widocznego, co da się kliknąć, np. „można się zalogować”. Nie dziel na warstwy techniczne, np. „baza danych”. Zwykle wychodzi 4-10 kroków.
 - **Krok 1 = szkielet:** pusta aplikacja w wybranym stacku, która się uruchamia i jest wdrożona pod publicznym adresem. Wdrażasz od pierwszego dnia, żeby na końcu nie było niespodzianek.
-- Każdy krok ma: cel (1 zdanie), **Jak sprawdzisz** (czynność dla nie-programisty, np. „otwórz adres, wpisz X, widzisz Y”), rozmiar (mały/średni/duży) i klasę pracy (mechaniczna → Haiku, typowa → Sonnet, trudna → Opus).
+- Każdy krok ma: cel (1 zdanie), **Jak sprawdzisz** (czynność dla nie-programisty, np. „otwórz adres, wpisz X, widzisz Y”), rozmiar (mały/średni/duży) i klasę pracy: Opus (domyślnie; zawsze przy danych, logowaniu, bezpieczeństwie, architekturze, płatnościach) albo Sonnet (typowy krok, gdy wynik będzie równie dobry). W razie wątpliwości Opus. Haiku nie pisze kodu.
 - Ryzyka i pytania otwarte wpisz tylko wtedy, gdy zmieniają kolejność kroków albo wybór stacku. Niepewne ryzyko sprawdź testem we wczesnym kroku, zamiast od razu zakładać nowe konta, organizacje czy usługi.
 - Dane, które aplikacja zapisuje na żywo (np. plik listy), trzymaj poza plikami zmienianymi przez PR-y kroków (osobne repo albo gałąź) - inaczej scalanie PR nadpisuje zmiany z telefonu.
 - Sprawdź, czego sesja w chmurze nie zrobi: zakładanie repo publicznych, włączanie GitHub Pages i innych ustawień repo, otwieranie adresu wdrożonej strony (sieć bywa zablokowana). Każdą taką czynność wpisz do kroku jako „[ty]” z dokładnym kliknięciem albo poleceniem do wklejenia na laptopie. Dla pustego repo dopisz „[ty] gałąź `main` z pierwszym commitem”, bo bez niej nie ma PR.
@@ -27,8 +27,8 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.m
 ## 4. Zapis (po akceptacji)
 1. `docs/plan.md`: dla każdego kroku `- [ ] N. <cel>` i pod spodem wcięte „Jak sprawdzisz:”, rozmiar i klasa. Na końcu sekcja „Ryzyka”, jeśli są.
 2. `docs/decyzje.md`: `RRRR-MM-DD - plan zaakceptowany (N kroków) - <najważniejszy wybór>`.
-3. `docs/STAN.md`: Faza „etap 2 zamknięty - plan”, Następny krok „/budowa (krok 1: szkielet)”, Ostatnia zmiana. Do 60 linii.
-4. Usuń `docs/przekaz.md`, jeśli był. Commit `etap 2: plan - N kroków`. Push tylko na gałąź roboczą, na `main` zapytaj. Gdy git nie ma autora, nigdy nie wpisuj prawdziwego e-maila: użyj adresu noreply z GitHub (`gh api user`) albo `noreply@local`.
+3. `docs/STAN.md`: Faza „etap 3 plan - zamknięty”, Następny krok „/budowa (krok 1: szkielet)”, Ostatnia zmiana. Do 60 linii.
+4. Usuń `docs/przekaz.md`, jeśli był. Commit `etap 3: plan - N kroków`. Push tylko na gałąź roboczą, na `main` zapytaj. Gdy git nie ma autora, nigdy nie wpisuj prawdziwego e-maila: użyj adresu noreply z GitHub (`gh api user`) albo `noreply@local`.
 
 ## Zakończenie
-3 linijki: liczba kroków, co powstanie w kroku 1 (z czynnościami „[ty]”), następny krok (`/budowa`). Dopisz: `/budowa` w nowej sesji widzi plan dopiero po scaleniu PR planu; bez scalania kontynuuj w tej sesji.
+3 linijki: liczba kroków, co powstanie w kroku 1 (z czynnościami „[ty]”), następny krok (`/budowa`). Dopisz: „Przed `/budowa` scal PR planu (link) - budowa startuje tylko z planu na `main`.”

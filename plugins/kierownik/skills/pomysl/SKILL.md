@@ -1,6 +1,6 @@
 ---
 name: pomysl
-description: Etap 0 projektu - przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, przedstawia 2-3 stacki, zapisuje docs/pomysl.md, decyzje i STAN.
+description: Etap 1 projektu (pomysł) - przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, przedstawia 2-3 stacki, zapisuje docs/pomysl.md, decyzje i STAN.
 disable-model-invocation: true
 argument-hint: "[pomysł w jednym zdaniu]"
 ---
@@ -28,9 +28,9 @@ Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, aut
 ## 5. Zapis (po decyzjach użytkownika)
 1. `docs/pomysl.md` (1-2 ekrany): cel, dla kogo, najmniejsza wersja, czego nie robimy, werdykt, wybrany stack i dlaczego, otwarte pytania.
 2. `docs/decyzje.md`: każda decyzja użytkownika jako `RRRR-MM-DD - decyzja - dlaczego`, najnowsze na górze.
-3. `docs/STAN.md`: Cel, Faza „etap 0 zamknięty”, Stack, Gdzie pracować, Następny krok „plan budowy” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
+3. `docs/STAN.md`: Cel, Faza „etap 1 pomysł - zamknięty”, Stack, Gdzie pracować, Następny krok „plan budowy” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
 4. Gdy dla wybranego stacku jest paczka w katalogu moje-narzedzia (dziś: `stack-strona-statyczna` = strona HTML/JS na GitHub Pages), dopisz do CLAUDE.md projektu linię `Paczka stacku: <nazwa>`.
-5. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 0: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj. Gdy git nie ma autora: nigdy prawdziwy e-mail - użyj adresu noreply GitHub (`gh api user`) albo `noreply@local`.
+5. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 1: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj. Gdy git nie ma autora: nigdy prawdziwy e-mail - użyj adresu noreply GitHub (`gh api user`) albo `noreply@local`.
 
 ## Zakończenie
 3 linijki: werdykt, stack, następny krok. Napisz wprost, że plan można zrobić od razu w tej sesji, bez scalania PR. Nie subskrybuj PR i nie obserwuj go po zakończeniu etapu. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.

@@ -18,8 +18,20 @@ from pathlib import Path
 
 REPO = Path(os.environ.get("MOJE_NARZEDZIA", "D:/Claude/moje-narzedzia"))
 ZNACZNIK = Path.home() / ".claude" / "hooks" / "moje_narzedzia_aktualizacja.json"
-PLUGINY = ("rdzen", "kierownik", "jakosc", "stack-strona-statyczna", "oszczedzanie", "prompty", "powiadomienia", "panel-postepu", "pasek-kierownika")
 CO_ILE_S = 1800
+
+
+def pluginy():
+    """Lista pluginów z .claude-plugin/marketplace.json (jedno miejsce do dopisania nowego pluginu)."""
+    try:
+        dane = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        nazwy = [p["name"] for p in dane.get("plugins", []) if p.get("name")]
+        if nazwy:
+            return nazwy
+    except Exception:
+        pass
+    return ["rdzen", "kierownik", "jakosc", "stack-strona-statyczna", "oszczedzanie", "prompty",
+            "powiadomienia", "panel-postepu", "pasek-kierownika"]
 
 
 def git(*args, timeout=8):
@@ -61,7 +73,7 @@ def main():
         _, po = git("rev-parse", "HEAD")
         if po and po != stan.get("zainstalowany"):
             w_tle(["claude plugin marketplace update moje-narzedzia"]
-                  + [f"claude plugin update {p}@moje-narzedzia" for p in PLUGINY])
+                  + [f"claude plugin update {p}@moje-narzedzia" for p in pluginy()])
             stan["zainstalowany"] = po
             # linki skilli dla Codex (~/.agents/skills); wynik połykamy, żeby nie zepsuć JSON hooka
             subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("codex_skills.py")), "zastosuj"],

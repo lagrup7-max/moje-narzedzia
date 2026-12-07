@@ -3,7 +3,7 @@ name: work-smart
 description: Mądra, oszczędna praca przy zadaniach L/XL — zanim ruszysz, sprawdź prostszą drogę, dobierz tryb, model, effort i doradcę, oszacuj koszt i zapytaj, gdzie to robić; potem próbka, kontrola, raport. Użyj przy źródłach ≥ 10 tys. słów, ≥ 10 plikach, partii ≥ 5 jednostek, pracy w tle, przed każdym subagentem lub claude -p, gdy grozi limit, albo na /work-smart ($work-smart w Codex). Nie używaj przy S/M.
 ---
 
-# /work-smart — najtańsza droga do POPRAWNEGO wyniku
+# /work-smart — najlepszy wynik bez marnowania tokenów
 
 Rdzeń zasad (klasy S/M/L/XL, progi) jest w tabeli poniżej. Ścieżki `<skill>/…` oznaczają folder tego skilla (podany jako „Base directory”). Ten skill uruchamiasz tylko przy L/XL. Szczegóły wykonania (polecenia skryptów, tryby, wznawianie, kalibracja) są w `<skill>/references/wykonanie.md` — czytaj je dopiero w kroku 5.
 
@@ -29,6 +29,7 @@ Lekcje: 46 notatek zrobionych 10× Opus naraz zużyło ~9,5 mln tokenów (Opus d
 7. Jakie jest kryterium „gotowe” i jak je tanio sprawdzić (testy, liczby, schemat, losowe próbki)?
 
 ## 3. Plan
+- **Jakość przed oszczędnością** (decyzja użytkownika 07.12.2026, nadrzędna): domyślnie Opus · medium. Tańszy model tylko wtedy, gdy wynik będzie równie dobry i da się go tanio sprawdzić - nigdy na siłę dla tokenów. W razie wątpliwości Opus. Tabela niżej mówi, gdzie tańszy model *wolno* rozważyć, nie gdzie trzeba.
 - Role (np. wyciąg → notatki → scalenie → kontrola), dla każdej model i effort:
 
 | Praca | Model · effort |
@@ -38,7 +39,7 @@ Lekcje: 46 notatek zrobionych 10× Opus naraz zużyło ~9,5 mln tokenów (Opus d
 | Dłuższe rozumowanie, wiele źródeł, debugowanie | Sonnet · high |
 | Synteza, niejednoznaczne oceny, architektura, kontrola jakości, tekst „na zewnątrz” | Opus · medium/high |
 
-  Tańszy model dostaje tylko pracę, której wynik da się tanio sprawdzić. Role krytyczne (scalanie, QA) w wariancie optymalnym zostają na Opusie. Ceny: Sonnet ≈ 0,5× Opus, Haiku ≈ 0,025× Opus.
+  Tańszy model dostaje tylko pracę, której wynik da się tanio sprawdzić i będzie równie dobry. Role krytyczne (scalanie, QA) w wariancie optymalnym zostają na Opusie. Ceny: Sonnet ≈ 0,5× Opus, Haiku ≈ 0,025× Opus.
 - Tryb: jedno wywołanie (`wywolaj.py`) > skrypt w terminalu (`uruchom.ps1`, > ~20 jednostek) > subagenci `Agent` (≤ ~20, tylko gdy potrzebne są narzędzia).
 - Doradca: Haiku → Sonnet, Sonnet → Opus, Opus bez doradcy (skrypty ustawiają to same, `--doradca auto`). Doradca czyta cały kontekst wykonawcy, więc przy prostej, mechanicznej pracy daj `--doradca brak`. Haiku jako subagent `Agent` dostałby doradcę Opus (ustawienie globalne), więc Haiku uruchamiaj przez `claude -p`.
 - Effort sesji: domyślnie medium. Sesja nie zmieni sama swojego effortu ani modelu — gdy zadanie potrzebuje wyższego, napisz to w karcie („zalecany effort: high — zmień w menu przed startem”).
@@ -63,8 +64,8 @@ Przeczytaj `references/wykonanie.md`. Przy XL najpierw próbka 2–3 jednostek; 
 Poprawka na tym samym modelu (1×) → doradca → wyższy model przejmuje → pytanie do użytkownika. Twarde sygnały: ten sam krok nie wyszedł 2×, sprzeczne źródła, decyzja poza zleceniem, działanie nieodwracalne, kontrola nie przeszła. Po 2 nieudanych kontrolach jednostka Haiku przechodzi do Sonneta z doradcą Opusem (nie: Haiku + doradca Opus — taka porada kosztuje mniej więcej tyle, co cała praca Sonneta).
 
 ## 7. Raport
-- Jedna linia: „Wykonał Sonnet 5.5 · medium · doradca 1× · kontrola 3/3 OK”. Gdy wynik pochodzi z tańszego modelu, zawsze napisz, kto wykonał i czy wynik sprawdzono. Zmiana na tańszy model nie wymaga zgody, tylko tej informacji.
-- Szacunek vs wynik; pomiar dopisz do `<skill>/kalibracja.json` (sekcja `pomiary`).
+- Jedna linia: „Wykonał Sonnet 5.5 · medium · doradca 1× · kontrola 3/3 OK”. Gdy wynik pochodzi z tańszego modelu, zawsze napisz, kto wykonał i czy wynik sprawdzono. Zmiana na tańszy model nie wymaga zgody, tylko tej informacji - i tylko przy wyniku równie dobrym jak na Opusie.
+- Szacunek vs wynik; pomiar dopisz do kalibracji (sekcja `pomiary`): na laptopie `D:/Claude/moje-narzedzia/plugins/oszczedzanie/skills/work-smart/kalibracja.json` (źródło w repo; kopia w folderze skilla znika przy aktualizacji pluginu), gdy tego pliku nie ma - `<skill>/kalibracja.json` i napisz, że pomiar nie trafi do repo.
 - Przy niepewnym wyniku zaproponuj „Powtórz na Opusie”. Jeśli Haiku radził się więcej niż 2×, przy podobnych zadaniach rekomenduj Sonneta.
 - Gdy użytkownik nadpisze wybór („tu zawsze najwyższy model”), obowiązuje to do końca zadania; zapis w CLAUDE.md projektu tylko na jego prośbę.
 

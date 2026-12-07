@@ -50,4 +50,4 @@ powershell -File <skill>/scripts/uruchom.ps1 -Lista jednostki.txt -Polecenie pol
 - Postęp zapisuj w pliku stanu projektu (STAN.md); przy limicie 5 h > ~85% zaplanuj wznowienie według globalnego CLAUDE.md.
 
 ## Rozliczenie i kalibracja
-Zbierz faktyczne zużycie (`subagent_tokens` z powiadomień, log `wywolaj.py` albo `podsumowanie.json`), porównaj z szacunkiem i dopisz pomiar do `kalibracja.json` (sekcja `pomiary`; przy odchyleniu > 30% skoryguj mnożniki). Pokaż użytkownikowi krótko: szacunek vs wynik. Przypomnij o `/usage` (klawisze `d`/`w`) — to polecenie interfejsu, wpisuje je użytkownik.
+Zbierz faktyczne zużycie (`subagent_tokens` z powiadomień, log `wywolaj.py` albo `podsumowanie.json`), porównaj z szacunkiem i dopisz pomiar do `kalibracja.json` w repo (`D:/Claude/moje-narzedzia/plugins/oszczedzanie/skills/work-smart/`, gdy jest; inaczej w folderze skilla) (sekcja `pomiary`; przy odchyleniu > 30% skoryguj mnożniki). Pokaż użytkownikowi krótko: szacunek vs wynik. Przypomnij o `/usage` (klawisze `d`/`w`) — to polecenie interfejsu, wpisuje je użytkownik.

@@ -1,6 +1,6 @@
 ---
 name: budowa
-description: Etap 3 projektu - wykonuje jeden krok z docs/plan.md (gałąź, test, kod, dowód), oznacza go jako zrobiony, aktualizuje STAN i otwiera PR do sprawdzenia przez użytkownika.
+description: Etap 4 projektu (budowa) - wykonuje jeden krok z docs/plan.md (gałąź, test, kod, dowód), oznacza go jako zrobiony, aktualizuje STAN i otwiera PR do sprawdzenia przez użytkownika.
 disable-model-invocation: true
 argument-hint: "[numer kroku]"
 ---
@@ -10,7 +10,8 @@ argument-hint: "[numer kroku]"
 Użytkownik nie programuje. Robisz jeden krok, pokazujesz dowód i mówisz, jak sprawdzić efekt samemu.
 
 ## 1. Kontekst (bez pytań)
-Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez planu zaproponuj `/plan-budowy` i zakończ. Krok to numer z argumentu albo pierwszy `[ ]`. Gdy wszystkie mają `[x]`, powiedz, że budowa skończona, i zaproponuj kontrolę i wdrożenie. Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku).
+Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez planu (ani w folderze, ani na żadnej gałęzi) zaproponuj `/plan-budowy` i zakończ.
+**Plan musi być na `main`** (każdy krok to gałąź od `main`, więc bez scalonego planu krok nie widzi `docs/plan.md` ani `docs/pomysl.md`). Sprawdź gałąź główną, nie folder: gdy jest remote, `git fetch origin main` i `git show origin/main:docs/plan.md`; bez remote `git show main:docs/plan.md`. Gdy polecenie się nie udaje (planu nie ma na `main`), znajdź PR planu (`gh pr list --state open`, jeśli działa) i napisz tylko: „Plan nie jest jeszcze scalony. Scal PR planu (link) - jedno kliknięcie „Merge” na GitHub - i wpisz `/budowa` ponownie.” Potem zakończ, bez pracy nad krokiem. Krok to numer z argumentu albo pierwszy `[ ]`. Gdy wszystkie mają `[x]`, powiedz, że budowa skończona, i zaproponuj kontrolę i wdrożenie. Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku).
 
 ## 2. Praca
 1. Gałąź `budowa/krok-N` od aktualnego `main` (albo kontynuuj istniejącą). Na `main` nic nie zapisuj. Każdy krok dostaje własny PR, nie dopisuj go do PR pomysłu ani planu. Gdy repo nie ma `main` (puste), zatrzymaj się i poproś użytkownika o zgodę na pierwszy commit na `main`.
@@ -24,7 +25,7 @@ Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez
 
 ## 3. Koniec kroku
 1. `docs/plan.md`: zmień `[ ]` na `[x]` i dopisz „Dowód: <wynik testu / adres podglądu>”. Gdy nie możesz sam otworzyć adresu albo zmienić ustawienia (np. GitHub Pages z chmury), podaj użytkownikowi jedno polecenie do wklejenia na laptopie (np. `curl -s -o NUL -w "%{http_code}" <adres>`) albo dokładne kliknięcia. Jego wynik wpisz jako „Dowód (od użytkownika)”.
-2. `docs/STAN.md`: Faza „etap 3 budowa - krok N z M”, Następny krok „/budowa (krok N+1: <cel>)” albo „kontrola” po ostatnim kroku, Ostatnia zmiana.
+2. `docs/STAN.md`: Faza „etap 4 budowa - krok N z M”, Następny krok „/budowa (krok N+1: <cel>)” albo „kontrola” po ostatnim kroku, Ostatnia zmiana.
 3. Usuń `docs/przekaz.md`, jeśli był. Commit, push gałęzi, PR do `main`. W opisie PR: co działa, **Jak sprawdzisz**, dowód. Merge robi użytkownik na GitHub. Ty robisz go tylko po jego wyraźnym „tak” w czacie. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Autor git: nigdy prawdziwy e-mail, tylko adres noreply z GitHub albo `noreply@local`.
 4. Brak GitHub albo remote: commit lokalnie i napisz to w odpowiedzi.
 
@@ -32,4 +33,4 @@ Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez
 Gdy kończy się kontekst albo limit: commit tego, co działa, a w `docs/przekaz.md` zapisz, co zrobione, co nie i które pliki. Zaproponuj `/end`.
 
 ## Zakończenie
-3 linijki: co działa, jak sprawdzisz (link albo kroki), następny krok. Dodaj, jak zobaczyć nową wersję (szczegóły dla telefonu: paczka stacku). Gdy następny krok ma klasę Opus, zaproponuj nową sesję na Opusie - zmiana modelu w trakcie rozmowy każe wczytać ją całą od nowa.
+3 linijki: co działa, jak sprawdzisz (link albo kroki), następny krok. Dodaj, jak zobaczyć nową wersję (szczegóły dla telefonu: paczka stacku). Model: domyślnie Opus (effort medium) - jakość przed oszczędnością. Gdy następny krok ma klasę Opus, a pracujesz na słabszym modelu, zaproponuj nową sesję na Opusie - zmiana modelu w trakcie rozmowy każe wczytać ją całą od nowa.

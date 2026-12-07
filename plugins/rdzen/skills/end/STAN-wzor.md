@@ -1,9 +1,9 @@
 # STAN — <nazwa projektu>
-<!-- Jeden ekran: do 60 linii i 4000 znaków. Wczytywany automatycznie przy starcie każdej sesji. Szczegóły w docs/active/ i docs/decyzje.md. -->
+<!-- Jeden ekran: do 60 linii i 4000 znaków. Wczytywany automatycznie przy starcie każdej sesji. Szczegóły w artefaktach etapów (docs/pomysl.md, docs/plan.md, docs/kontrola.md) i docs/decyzje.md. -->
 
 **Cel:** <jedno zdanie: co powstaje i dla kogo>
-**Faza:** <etap 0 pomysł | specyfikacja | plan | budowa | kontrola | wdrożenie | utrzymanie>
-**Stack:** <wybrany w etapie 0 albo „jeszcze nie wybrany”>
+**Faza:** <etap 1 pomysł | 2 projekt | 3 plan | 4 budowa | 5 kontrola | 6 wydanie | 7 rozwój>
+**Stack:** <wybrany w etapie 1 albo „jeszcze nie wybrany”>
 **Gdzie pracować:** <chmura | lokalnie — powód>
 
 ## Następny krok
@@ -12,7 +12,6 @@
 ## Statusy
 | Element | Status | Artefakt |
 |---|---|---|
-| <np. specyfikacja> | <gotowe / w toku / czeka na decyzję> | <docs/active/…> |
 
 ## Decyzje [ty] (pełna lista: docs/decyzje.md)
 - <ostatnie 3–5 decyzji użytkownika z datą>
