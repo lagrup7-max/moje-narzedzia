@@ -1,7 +1,8 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) | ostatnia odpowiedź · model · trafienia cache · odliczanie cache
-// linia 2: paski ctx / 5h / tydzień z resetem | Etapy · Narzędzia · Postęp · Wyjaśnij · Koniec (świeci od 40%) · Wyczyść · Działamy
+// linia 2: paski ctx / 5h / tydzień z resetem | Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
+// End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
@@ -11,6 +12,14 @@ const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
 const MODEL_TANI = 'claude-haiku-5-5'
 const PROG_END = 40
+// /clear kasuje tylko rozmowę (pliki zostają), więc pytanie brzmi: czy coś z rozmowy nie trafiło jeszcze do pliku stanu.
+const PYTANIE_END =
+  'End? Czy mogę zamknąć tę sesję, wpisując od razu /clear, tak żeby nic się nie straciło? ' +
+  '/clear kasuje tylko rozmowę - pliki zostają. Sprawdź więc, czy w tej rozmowie są decyzje, ustalenia, ' +
+  'następne kroki albo otwarte sprawy, których nie ma jeszcze w docs/STAN.md lub docs/przekaz.md ' +
+  '(także praca wykonana po ostatnim /end; gdy projekt nie ma pliku stanu, oceń, czy coś warto zapisać). ' +
+  'Odpowiedz w 1-2 linijkach: „najpierw /end, potem /clear” albo „możesz od razu /clear” ' +
+  'i co dokładnie by przepadło. Niczego nie zapisuj ani nie zmieniaj.'
 const NIEBIESKI = '#4c6ef5'
 const ZIELONY = '#3fb950'
 const K_HISTORIA = 'historia-wyjasnien'
@@ -547,7 +556,8 @@ export const register: Register = on => {
             <Button key="narzedzia" label="Narzędzia" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
             <Button key="postep" label="Postęp" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
             <Button key="wyjasnij" label="Wyjaśnij" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
-            <Button key="end" label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
+            <Button key="end-pytanie" label="End?" onPress={() => { void dziennik($, 'klik end-pytanie'); void wyslij($, PYTANIE_END) }} />
+            <Button key="end"label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
             <Button key="wyczysc" label="Wyczyść" onPress={() => wpisz($, '/clear')} />
             <Button key="dzialamy" label="Działamy" onPress={() => wyslij($, 'Działamy dalej')} />
           </Box>

@@ -14,6 +14,6 @@
     { "name": "prompty", "source": "./plugins/prompty", "description": "/prompt na żądanie: ocena i budowa promptu (10 kryteriów + struktura ROCKETS)." },
     { "name": "powiadomienia", "source": "./plugins/powiadomienia", "description": "Tylko Windows: toast przy końcu pracy, pytaniu i prośbie o zgodę." },
     { "name": "panel-postepu", "source": "./plugins/panel-postepu", "description": "Tylko aplikacja desktopowa: panel Postęp z pracą w tle obok rozmowy." },
-    { "name": "pasek-kierownika", "source": "./plugins/pasek-kierownika", "description": "Tylko aplikacja desktopowa: pasek nad polem wpisywania (kontekst, limity, cache) z przyciskami Etapy, Narzędzia, Postęp, Wyjaśnij, Koniec, Wyczyść i Działamy." }
+    { "name": "pasek-kierownika", "source": "./plugins/pasek-kierownika", "description": "Tylko aplikacja desktopowa: pasek nad polem wpisywania (kontekst, limity, cache) z przyciskami Etapy, Narzędzia, Postęp, Wyjaśnij, End?, Koniec, Wyczyść i Działamy." }
   ]
 }
