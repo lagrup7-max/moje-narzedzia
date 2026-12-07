@@ -1,6 +1,6 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (mała czcionka): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
+// linia 2 (obramowane pigułki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
 // linia 3: Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
@@ -489,14 +489,14 @@ export const register: Register = on => {
     const pora = ctx >= PROG_END
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
-    // licznik: kropka w kolorze progu, „Nazwa (NN%)” i dopisek; mała czcionka, bez ramki (mniej zawijania przy kilku sesjach obok siebie)
+    // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs">
-          <Text color={k} size="footnote">●</Text>
-          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text size="footnote" color="subtle" tabular>{opis}</Text> : null}
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm">
+          <Text color={k}>●</Text>
+          <Text weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
+          {opis ? <Text color="subtle" tabular>{opis}</Text> : null}
         </Box>
       )
     }
@@ -526,7 +526,7 @@ export const register: Register = on => {
           {nag?.galaz ? <Text color={ZIELONY}>{`⎇ ${nag.galaz}`}</Text> : null}
           <Text color="subtle">{szczegoly}</Text>
         </Box>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="md" rowGap="xs">
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
           {l ? (
             [
               chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, PROG_END, 80),
@@ -534,12 +534,12 @@ export const register: Register = on => {
               chip('tydz', 'Tydzień', l.tydzPct, reset(l.tydzReset), 75, 90),
             ]
           ) : (
-            <Text color="subtle" size="footnote">liczniki pojawią się po pierwszej odpowiedzi</Text>
+            <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs">
-              <Text color={cacheKolor} size="footnote">●</Text>
-              <Text color={cacheKolor} size="footnote" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm">
+              <Text color={cacheKolor}>●</Text>
+              <Text color={cacheKolor} tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
