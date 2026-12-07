@@ -3,10 +3,10 @@
   "owner": { "name": "Sebastian" },
   "metadata": {
     "description": "Jedno źródło prawdy: wszystkie moje narzędzia Claude Code (lokalnie i w chmurze).",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "plugins": [
-    { "name": "rdzen", "source": "./plugins/rdzen", "description": "Pamięć projektu (STAN.md wczytywany sam, /end), strażnik jednego źródła narzędzi, /nowy-projekt, zapasowa kopia narzędzi do chmury." },
+    { "name": "rdzen", "source": "./plugins/rdzen", "description": "Pamięć projektu (STAN.md wczytywany sam, /end), strażnik jednego źródła narzędzi, /nowy-projekt, /aktualizuj, wersje narzędzi w zajawce, CHANGELOG." },
     { "name": "kierownik", "source": "./plugins/kierownik", "description": "Prowadzenie projektu: /pomysl (etap 1), /plan-budowy (3), /budowa (4, krok po kroku z PR), /kontrola (5), /wdrozenie (6) i /co-dalej." },
     { "name": "stack-strona-statyczna", "source": "./plugins/stack-strona-statyczna", "description": "Paczka stacku: strona statyczna na GitHub Pages (wiedza z pilotażu); wczytuje się, gdy CLAUDE.md projektu ją wskazuje." },
     { "name": "jakosc", "source": "./plugins/jakosc", "description": "Szukanie błędu krok po kroku i sprawdzenie przed słowem gotowe (z obra/superpowers, MIT); włączają się same." },

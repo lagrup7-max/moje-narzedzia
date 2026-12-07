@@ -20,7 +20,15 @@ Przed GitHubem (test lokalny): `claude plugin marketplace add D:\Claude\moje-nar
 ## W projekcie (także w chmurze)
 Chmura Anthropic pomija katalog pluginów wpisany w `.claude/settings.json` projektu, ale **wczytuje katalog dodany na koncie**: claude.ai → Plugins → Add → Add marketplace → Add from a repository → `lagrup7-max/moje-narzedzia` (Sync automatically). Lista pluginów dodanych na koncie: [KATALOG.md](plugins/rdzen/skills/narzedzia/KATALOG.md) (sprawdzone 2026-12-06: skille i hooki działają w sesji w chmurze).
 - Nowy projekt: `/nowy-projekt <nazwa> [opis]` (bez kopii w repo).
-- Zapas, gdyby pluginy z konta nie działały: kopia narzędzi w repo (`/kopia-narzedzi`, [kopia.json](kopia.json), [docs/KOPIA-W-PROJEKTACH.md](docs/KOPIA-W-PROJEKTACH.md)). Nie łącz obu naraz — narzędzia się dublują.
+- Zapas, gdyby pluginy z konta nie działały: dawna kopia narzędzi w repo jest w znaczniku git `zapas-kopia` (przywrócenie: `git checkout zapas-kopia -- plugins/rdzen/scripts/kopia.py kopia.json docs/KOPIA-W-PROJEKTACH.md plugins/rdzen/skills/kopia-narzedzi .github/workflows/odswiez-kopie.yml`).
+
+## Testy zachowania skilli (przed wydaniem kierownik i jakosc)
+Z PowerShell (scaffold potrzebuje Git Bash w PATH; raport zostaje lokalnie):
+```
+$env:PATH = "C:\Program Files\Git\usr\bin;" + $env:PATH
+claude plugin eval plugins\kierownik --scaffold --trust-plugin --no-publish --runs 1 --allow-tools Edit Agent
+```
+To samo dla `plugins\jakosc`. Na Windows runner nie pozwala na Bash (brak piaskownicy), więc testy nie uruchamiają `etap.py` - bramkę sprawdza jej własny test w Action. Próg: każdy przypadek 100% (domyślne `--threshold 1.0`, kod wyjścia 1 = nie wydawaj). Pełny pomiar: bez `--runs 1` (3 przebiegi na przypadek, z porównaniem bez pluginu).
 
 ## Aktualizacja
-Edycja tylko tutaj → zwiększ `version` w `plugin.json` → commit i push → `claude plugin marketplace update moje-narzedzia`. Nowy plugin: wpis w `.claude-plugin/marketplace.json` (z niego czyta auto-aktualizacja), wiersz w KATALOG.md, dodanie na koncie claude.ai.
+Edycja tylko tutaj → zwiększ `version` w `plugin.json` → wiersz w [CHANGELOG](plugins/rdzen/CHANGELOG.md) → commit i push (Action „Kontrola repo” sprawdza spójność; lokalnie: `python -I scripts/kontrola_repo.py --baza origin/main`) → `/aktualizuj`. Nowy plugin: wpis w `.claude-plugin/marketplace.json` (z niego czyta auto-aktualizacja), wiersz w KATALOG.md, dodanie na koncie claude.ai.

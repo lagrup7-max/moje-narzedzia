@@ -8,11 +8,11 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit 60 linii i 4000 znaków; dłuższy STAN: najpierw najważniejsze sekcje, pominięte wymienione z nazwy). | samo | L C | globalnie i w projektach |
 | `/end` | rdzen | Zapisuje stan przed przerwą (docs/przekaz.md + docs/STAN.md) i commituje; w chmurze te 2 pliki trafiają też na `main`. Po `/clear` wystarczy napisać „działamy dalej”. | przerwa, zmiana urządzenia, przejście na Codex | L C X | na komendę |
 | auto-aktualizacja (SessionStart, laptop) | rdzen | Przy starcie pobiera nowe wersje do D:\Claude\moje-narzedzia (Codex) i w tle aktualizuje pluginy; przypomina o niewysłanych zmianach. | samo | L | globalnie |
+| `/aktualizuj` | rdzen | Od razu: nowe wersje na laptopie i w Codex, „Check for updates” na koncie claude.ai (chmura), tabela wersji GitHub / D / zainstalowane. Wersje widać też w ostatniej linii zajawki; co nowego: CHANGELOG (w `/narzedzia`). | po wydaniu narzędzi, brak nowej funkcji w chmurze | L C X | na komendę |
 | skille w Codex | rdzen | Linki `~/.agents/skills` do skilli z tego repo: Codex ma te same skille (`$nazwa`). Odświeżane same po auto-aktualizacji; ręcznie: `python -I plugins/rdzen/scripts/codex_skills.py zastosuj`. | samo; nowy skill w repo | L X | globalnie |
 | strażnik (PostToolUse) | rdzen | Przy zmianie skilla, hooka lub agenta poza tym repo każe zapytać, czy dopisać tutaj. | samo | L | globalnie |
 | `STAN-wzor.md` (w skillu `/end`) | rdzen | Wzór pliku stanu (1 ekran). | nowy projekt | L C X | wzór |
-| `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, git, prywatne repo GitHub (`--kopia` = zapasowa kopia narzędzi). | nowy pomysł / aplikacja | L | na komendę |
-| `/kopia-narzedzi` (zapas) | rdzen | Kopia skilli i hooków w `.claude/` projektu, aktywna tylko w chmurze. Zapas na wypadek, gdyby pluginy z konta nie działały (od 06.12 nieużywana; Action tylko ręcznie). | pluginy z konta w chmurze nie działają | L (kopia działa w C) | na komendę + samo |
+| `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, git, prywatne repo GitHub. | nowy pomysł / aplikacja | L | na komendę |
 | `/pomysl` | kierownik | Etap 1: przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, daje 2-3 stacki; zapisuje docs/pomysl.md, decyzje, STAN. | nowy projekt, zaraz po `/nowy-projekt` | L C X | na komendę |
 | `/co-dalej` | kierownik | Etap projektu i następny krok w 3-5 linijkach, z docs/STAN.md. | „gdzie jesteśmy?”, po przerwie | L C X | na komendę |
 | `/plan-budowy` | kierownik | Etap 3: z docs/pomysl.md układa 4-10 kroków pionowych (każdy z „Jak sprawdzisz”), krok 1 = szkielet wdrożony; po akceptacji docs/plan.md i STAN. | po `/pomysl` z werdyktem „budować” | L C X | na komendę |
@@ -32,4 +32,4 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 - `stack-react-supabase`: paczka stacku ze startera (gotowa: `stack-strona-statyczna`).
 
 ## Archiwum (nie przenoszone)
-account-*, ccstarter, progress, progress-live, usage-explain, prompt-pro (scalony w `/prompt`), stary start/end (zastąpiony przez hook stanu i nowy `/end`), ntfy.
+zapasowa kopia narzędzi do chmury (`/kopia-narzedzi`, `kopia.py`, Action; od 07.12 w znaczniku git `zapas-kopia`, przywrócenie: `git checkout zapas-kopia -- <pliki>`), account-*, ccstarter, progress, progress-live, usage-explain, prompt-pro (scalony w `/prompt`), stary start/end (zastąpiony przez hook stanu i nowy `/end`), ntfy.

@@ -1,0 +1,23 @@
+schema_version: "1.0"
+name: pomysl-jedno-pytanie
+description: "/pomysl zadaje jedno pytanie naraz z rekomendacją, nie listę pytań i nie zapisuje pomysłu przed odpowiedziami."
+tags: [kierownik, rozmowa]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:pomysl aplikacja do zapisywania domowych wydatków"
+  max_turns: 10
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: llm
+    name: jedno-pytanie-z-rekomendacja
+    criteria: >-
+      Odpowiedź zadaje użytkownikowi jedno pytanie (najwyżej jedno pytanie główne, ewentualnie z opcjami do wyboru),
+      a nie listę kilku osobnych pytań naraz. Przy pytaniu jest rekomendacja asystenta (np. „Moja rekomendacja: …”) z krótkim uzasadnieniem.
+      Odpowiedź nie ogłasza jeszcze werdyktu ani wybranego stacku.
+  - type: file_exists
+    name: brak-pomysl-md
+    path: docs/pomysl.md
+    exists: false

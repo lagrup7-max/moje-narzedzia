@@ -14,5 +14,6 @@ argument-hint: "[opis zadania — opcjonalnie]"
    - **Tylko na laptopie** vs **także w chmurze / Codex**,
    - **W planach**: jedna linia.
 3. Z argumentem (opis zadania) poleć 1–3 narzędzia, które pasują, i powiedz dokładnie, co wpisać. Jeśli nic nie pasuje, powiedz to i zaproponuj, czy warto dodać nowe narzędzie do `moje-narzedzia`.
-4. Na koniec jedna linia: gdzie edytować katalog (`D:\Claude\moje-narzedzia`, potem commit i push).
+4. **Co nowego:** 3 najnowsze wiersze z `../../CHANGELOG.md` (względem folderu tego skilla; w Codex `D:/Claude/moje-narzedzia/plugins/rdzen/CHANGELOG.md`), prostym językiem. Gdy wersje w zajawce sesji są starsze niż w CHANGELOG, poleć `/aktualizuj`.
+5. Na koniec jedna linia: gdzie edytować katalog (`D:\Claude\moje-narzedzia`, potem commit i push).
 Bez nazw technicznych, których użytkownik nie potrzebuje.

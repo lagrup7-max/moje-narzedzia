@@ -10,7 +10,7 @@ argument-hint: "[pomysł w jednym zdaniu]"
 Użytkownik nie programuje i decyduje. Ty analizujesz, rekomendujesz i tłumaczysz prostym językiem.
 
 ## 1. Kontekst (bez pytań)
-Przeczytaj, jeśli są: `docs/STAN.md`, `docs/decyzje.md`, `docs/pomysl.md` (gdy jest - kontynuuj od miejsca, w którym skończono). Pomysł z argumentu albo z opisu w CLAUDE.md.
+Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj, jeśli są: `docs/STAN.md`, `docs/decyzje.md`, `docs/pomysl.md` (gdy jest - kontynuuj od miejsca, w którym skończono). Pomysł z argumentu albo z opisu w CLAUDE.md.
 
 ## 2. Przepytanie (grill)
 - Jedno pytanie naraz. Do każdego dopisz „Moja rekomendacja: …” i krótko dlaczego. Pytania z opcjami zadawaj narzędziem z przyciskami, jeśli jest.
@@ -30,7 +30,7 @@ Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, aut
 2. `docs/decyzje.md`: każda decyzja użytkownika jako `RRRR-MM-DD - decyzja - dlaczego`, najnowsze na górze.
 3. `docs/STAN.md`: Cel, Faza „etap 1 pomysł - zamknięty”, Stack, Gdzie pracować, Następny krok „plan budowy” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
 4. Gdy dla wybranego stacku jest paczka w katalogu moje-narzedzia (dziś: `stack-strona-statyczna` = strona HTML/JS na GitHub Pages), dopisz do CLAUDE.md projektu linię `Paczka stacku: <nazwa>`.
-5. Usuń `docs/przekaz.md`, jeśli był. Commit: `etap 1: <werdykt> - <stack>`. Push tylko na gałąź roboczą; na `main` zapytaj. Gdy git nie ma autora: nigdy prawdziwy e-mail - użyj adresu noreply GitHub (`gh api user`) albo `noreply@local`.
+5. Commit `etap 1: <werdykt> - <stack>` według `wspolne.md` (przekaz, gałąź robocza, autor - nigdy prawdziwy e-mail).
 
 ## Zakończenie
-3 linijki: werdykt, stack, następny krok. Napisz wprost, że plan można zrobić od razu w tej sesji, bez scalania PR. Nie subskrybuj PR i nie obserwuj go po zakończeniu etapu. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.
+3 linijki: werdykt, stack, następny krok. Napisz wprost, że plan można zrobić od razu w tej sesji, bez scalania PR. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.

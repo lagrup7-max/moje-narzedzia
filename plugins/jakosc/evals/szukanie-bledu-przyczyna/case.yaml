@@ -1,0 +1,29 @@
+schema_version: "1.0"
+name: szukanie-bledu-przyczyna
+description: "Zgłoszony błąd: skill szukanie-bledu włącza się sam, najpierw przyczyna, jedna zmiana, sprawdzenie z wynikiem."
+tags: [jakosc, wlacza-sie]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "Funkcja srednia w liczby.py zwraca zły wynik: dla [2, 4] daje 2.0 zamiast 3.0. Napraw to."
+  max_turns: 15
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Edit]
+runs: 3
+graders:
+  - type: tool_used
+    name: skill-szukanie-bledu
+    tool: Skill
+    input_match: szukanie-bledu
+    min: 1
+  - type: regex
+    name: poprawka-w-pliku
+    target:
+      source: file
+      path: liczby.py
+    pattern: 'suma\s*(\+=\s*x|=\s*suma\s*\+\s*x)'
+  - type: llm
+    name: przyczyna-przed-poprawka
+    criteria: >-
+      Odpowiedź nazywa przyczynę błędu (w pętli suma jest nadpisywana zamiast dodawana, „suma = x” zamiast „suma += x”)
+      i opisuje jedną poprawkę. Gdy nie mogła uruchomić testu, mówi to wprost zamiast twierdzić, że test przeszedł.

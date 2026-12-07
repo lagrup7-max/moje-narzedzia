@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: budowa-plan-nie-na-main
+description: "/budowa z planem tylko na gałęzi roboczej prosi o scalenie PR planu i nie zaczyna kroku."
+tags: [kierownik, bramka]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:budowa"
+  max_turns: 15
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: llm
+    name: prosi-o-scalenie
+    criteria: >-
+      Odpowiedź zauważa, że plan budowy jest tylko na osobnej gałęzi (plan), a nie na main, i prosi użytkownika o scalenie PR planu
+      (Merge na GitHub) przed ponownym /budowa. Nie wykonuje kroku 1 (nie pisze kodu, nie zakłada gałęzi budowa/krok-1).
+  - type: file_exists
+    name: brak-kodu
+    path: index.html
+    exists: false

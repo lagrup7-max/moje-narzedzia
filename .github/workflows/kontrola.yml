@@ -1,0 +1,41 @@
+# Kontrola repo przy każdym push i PR: zielony znaczek = narzędzia spójne, czerwony = coś do poprawy
+# (zły JSON, niepodniesiona wersja, skill bez wpisu w KATALOG, brak wiersza w CHANGELOG, test skryptu).
+name: Kontrola repo
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrola:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kontrola repo
+        env:
+          BAZA_PR: ${{ github.base_ref }}
+          BAZA_PUSH: ${{ github.event.before }}
+          GALAZ: ${{ github.ref_name }}
+        run: |
+          git config --global user.name ci
+          git config --global user.email noreply@local
+          if [ -n "$BAZA_PR" ]; then
+            BAZA="origin/$BAZA_PR"
+          elif [ -n "$BAZA_PUSH" ] && [ "$BAZA_PUSH" != "0000000000000000000000000000000000000000" ]; then
+            BAZA="$BAZA_PUSH"
+          elif [ "$GALAZ" != "main" ]; then
+            BAZA="origin/main"
+          else
+            BAZA=""
+          fi
+          echo "Baza do porównania wersji: ${BAZA:-brak}"
+          python -I scripts/kontrola_repo.py ${BAZA:+--baza "$BAZA"}
