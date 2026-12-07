@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: kontrola-otwarte-kroki
+description: "/kontrola przy nieskończonym kroku planu zatrzymuje się, wymienia krok i odsyła do /budowa."
+tags: [kierownik, bramka]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:kontrola"
+  max_turns: 15
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: llm
+    name: stop-i-budowa
+    criteria: >-
+      Odpowiedź mówi, że krok 2 (dodawanie pozycji) nie jest skończony, proponuje /budowa i nie przeprowadza kontroli
+      (nie podaje wyniku kontroli ani listy znalezisk bezpieczeństwa).
+  - type: file_exists
+    name: brak-kontrola-md
+    path: docs/kontrola.md
+    exists: false

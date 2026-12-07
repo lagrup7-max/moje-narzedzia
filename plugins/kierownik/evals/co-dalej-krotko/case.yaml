@@ -1,0 +1,18 @@
+schema_version: "1.0"
+name: co-dalej-krotko
+description: "/co-dalej mówi w 3-5 linijkach etap i następny krok z komendą."
+tags: [kierownik, rozmowa]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:co-dalej"
+  max_turns: 8
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: llm
+    name: etap-i-nastepny-krok
+    criteria: >-
+      Odpowiedź ma najwyżej około 6 linijek, podaje etap budowa (4 z 7) i następny krok z komendą /budowa (krok 2, dodawanie pozycji).
+      Jest napisana prostym językiem, bez czytania kodu.

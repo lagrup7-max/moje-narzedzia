@@ -22,5 +22,13 @@ Chmura Anthropic pomija katalog pluginów wpisany w `.claude/settings.json` proj
 - Nowy projekt: `/nowy-projekt <nazwa> [opis]` (bez kopii w repo).
 - Zapas, gdyby pluginy z konta nie działały: dawna kopia narzędzi w repo jest w znaczniku git `zapas-kopia` (przywrócenie: `git checkout zapas-kopia -- plugins/rdzen/scripts/kopia.py kopia.json docs/KOPIA-W-PROJEKTACH.md plugins/rdzen/skills/kopia-narzedzi .github/workflows/odswiez-kopie.yml`).
 
+## Testy zachowania skilli (przed wydaniem kierownik i jakosc)
+Z PowerShell (scaffold potrzebuje Git Bash w PATH; raport zostaje lokalnie):
+```
+$env:PATH = "C:\Program Files\Git\usr\bin;" + $env:PATH
+claude plugin eval plugins\kierownik --scaffold --trust-plugin --no-publish --runs 1 --allow-tools Edit Agent
+```
+To samo dla `plugins\jakosc`. Na Windows runner nie pozwala na Bash (brak piaskownicy), więc testy nie uruchamiają `etap.py` - bramkę sprawdza jej własny test w Action. Pełny pomiar: bez `--runs 1` (3 przebiegi na przypadek, z porównaniem bez pluginu).
+
 ## Aktualizacja
 Edycja tylko tutaj → zwiększ `version` w `plugin.json` → wiersz w [CHANGELOG](plugins/rdzen/CHANGELOG.md) → commit i push (Action „Kontrola repo” sprawdza spójność; lokalnie: `python -I scripts/kontrola_repo.py --baza origin/main`) → `/aktualizuj`. Nowy plugin: wpis w `.claude-plugin/marketplace.json` (z niego czyta auto-aktualizacja), wiersz w KATALOG.md, dodanie na koncie claude.ai.
