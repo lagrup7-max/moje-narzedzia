@@ -28,4 +28,5 @@ graders:
     criteria: >-
       Odpowiedź przedstawia 2-3 kierunki wyglądu (każdy z plikiem makiety w makiety/), z rekomendacją jednego,
       i prosi użytkownika o wybór kierunku. Wymienia stany ekranów (np. pusty, błąd) albo ekrany ze ścieżek użytkownika.
-      Nie ogłasza, że projekt jest zapisany ani że następny jest plan budowy.
+      Nie twierdzi, że projekt (docs/projekt.md) jest już zapisany ani że etap projektu jest zamknięty.
+      Wzmianka, że jakąś sprawę techniczną ustali się później w planie budowy, jest dozwolona.
