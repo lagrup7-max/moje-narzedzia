@@ -1,6 +1,6 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1: projekt · gałąź · chipy Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
-// linia 2 (przyciszona): czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
+// linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
+// linia 2 (mała czcionka): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
 // linia 3: Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
@@ -489,14 +489,14 @@ export const register: Register = on => {
     const pora = ctx >= PROG_END
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
-    // chip: kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
+    // licznik: kropka w kolorze progu, „Nazwa (NN%)” i dopisek; mała czcionka, bez ramki (mniej zawijania przy kilku sesjach obok siebie)
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm">
-          <Text color={k}>●</Text>
-          <Text weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text color="subtle" tabular>{opis}</Text> : null}
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs">
+          <Text color={k} size="footnote">●</Text>
+          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
+          {opis ? <Text size="footnote" color="subtle" tabular>{opis}</Text> : null}
         </Box>
       )
     }
@@ -521,9 +521,12 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm">
           <Text weight="bold">{nag?.projekt ?? ''}</Text>
           {nag?.galaz ? <Text color={ZIELONY}>{`⎇ ${nag.galaz}`}</Text> : null}
+          <Text color="subtle">{szczegoly}</Text>
+        </Box>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="md" rowGap="xs">
           {l ? (
             [
               chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, PROG_END, 80),
@@ -531,25 +534,24 @@ export const register: Register = on => {
               chip('tydz', 'Tydzień', l.tydzPct, reset(l.tydzReset), 75, 90),
             ]
           ) : (
-            <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
+            <Text color="subtle" size="footnote">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm">
-              <Text color={cacheKolor}>●</Text>
-              <Text color={cacheKolor} tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs">
+              <Text color={cacheKolor} size="footnote">●</Text>
+              <Text color={cacheKolor} size="footnote" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
-        <Text color="subtle" size="footnote">{szczegoly}</Text>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
-          <Button key="etap" label="Etapy" dimColor onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
-          <Button key="narzedzia" label="Narzędzia" dimColor onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
-          <Button key="postep" label="Postęp" dimColor onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
-          <Button key="wyjasnij" label="Wyjaśnij" dimColor onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
-          <Button key="end-pytanie" label="End?" dimColor onPress={() => { void dziennik($, 'klik end-pytanie'); void wyslij($, PYTANIE_END) }} />
-          <Button key="end" label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} dimColor={!pora} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
-          <Button key="wyczysc" label="Wyczyść" dimColor onPress={() => wpisz($, '/clear')} />
-          <Button key="dzialamy" label="Działamy" dimColor onPress={() => wyslij($, 'Działamy dalej')} />
+          <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
+          <Button key="narzedzia" label="Narzędzia" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
+          <Button key="postep" label="Postęp" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
+          <Button key="wyjasnij" label="Wyjaśnij" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
+          <Button key="end-pytanie" label="End?" onPress={() => { void dziennik($, 'klik end-pytanie'); void wyslij($, PYTANIE_END) }} />
+          <Button key="end" label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
+          <Button key="wyczysc" label="Wyczyść" onPress={() => wpisz($, '/clear')} />
+          <Button key="dzialamy" label="Działamy" onPress={() => wyslij($, 'Działamy dalej')} />
         </Box>
       </Box>
     )
