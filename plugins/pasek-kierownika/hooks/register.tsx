@@ -490,24 +490,17 @@ export const register: Register = on => {
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
     // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
+    // wysokość jak przyciski: mała czcionka + odstęp „xs” w pionie (wybrane z testu A-F w 0.3.8, wariant C)
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
-          <Text color={k}>●</Text>
-          <Text weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text color="subtle" tabular>{opis}</Text> : null}
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+          <Text color={k} size="footnote">●</Text>
+          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
+          {opis ? <Text size="footnote" color="subtle" tabular>{opis}</Text> : null}
         </Box>
       )
     }
-    // TYMCZASOWE (0.3.8): test wysokości - przycisk-wzór i pigułki A-F; usunąć po wyborze wariantu
-    type Odstep = number | 'xs' | 'sm'
-    const wzor = (lit: string, maly: boolean, py: Odstep) => (
-      <Box key={`wzor-${lit}`} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={py}>
-        <Text color={NIEBIESKI} size={maly ? 'footnote' : undefined}>●</Text>
-        <Text weight="semibold" size={maly ? 'footnote' : undefined}>{`${lit}: Sesja (11%)`}</Text>
-      </Box>
-    )
 
     // cache: ile zostało z okna (1 h albo 5 min)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
@@ -545,15 +538,11 @@ export const register: Register = on => {
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
-              <Text color={cacheKolor}>●</Text>
-              <Text color={cacheKolor} weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+              <Text color={cacheKolor} size="footnote">●</Text>
+              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
-        </Box>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
-          <Button key="wzor-etapy" label="Etapy (wzór)" onPress={() => $.ui.toast('Wzór wysokości - podaj literę pigułki, która ma tę samą wysokość')} />
-          {[wzor('A', false, 0), wzor('B', true, 0), wzor('C', true, 'xs'), wzor('D', true, 0.25), wzor('E', true, 0.5), wzor('F', true, 'sm')]}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
           <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
