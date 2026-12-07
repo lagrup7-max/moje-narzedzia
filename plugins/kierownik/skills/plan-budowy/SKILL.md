@@ -28,7 +28,7 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.m
 1. `docs/plan.md`: dla każdego kroku `- [ ] N. <cel>` i pod spodem wcięte „Jak sprawdzisz:”, rozmiar i klasa. Na końcu sekcja „Ryzyka”, jeśli są.
 2. `docs/decyzje.md`: `RRRR-MM-DD - plan zaakceptowany (N kroków) - <najważniejszy wybór>`.
 3. `docs/STAN.md`: Faza „etap 3 plan - zamknięty”, Następny krok „/budowa (krok 1: szkielet)”, Ostatnia zmiana. Do 60 linii.
-4. Usuń `docs/przekaz.md`, jeśli był. Commit `etap 3: plan - N kroków`. Push tylko na gałąź roboczą, na `main` zapytaj. Gdy git nie ma autora, nigdy nie wpisuj prawdziwego e-maila: użyj adresu noreply z GitHub (`gh api user`) albo `noreply@local`.
+4. Usuń `docs/przekaz.md`, jeśli był. Commit `etap 3: plan - N kroków`. Push tylko na gałąź roboczą, na `main` zapytaj. Otwórz PR do `main` (tytuł „Plan budowy - N kroków”; gdy jest już PR tej gałęzi, np. z pomysłem, wystarczy on). Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz, że przed scaleniem trzeba kliknąć „Ready for review”. Gdy git nie ma autora, nigdy nie wpisuj prawdziwego e-maila: użyj adresu noreply z GitHub (`gh api user`) albo `noreply@local`.
 
 ## Zakończenie
 3 linijki: liczba kroków, co powstanie w kroku 1 (z czynnościami „[ty]”), następny krok (`/budowa`). Dopisz: „Przed `/budowa` scal PR planu (link) - budowa startuje tylko z planu na `main`.”
