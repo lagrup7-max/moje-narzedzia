@@ -26,7 +26,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `/prompt` | prompty | Ocena i budowa promptu: 10 kryteriów albo pełny ROCKETS. Tryby popraw / zrób / oceń. | ważny prompt, prompt dla innego modelu | L C X | na komendę |
 | toast Windows | powiadomienia | Powiadomienie na laptopie przy końcu pracy, pytaniu i zgodzie. | samo | L | tylko laptop |
 | panel Postęp | panel-postepu | Panel z pracą w tle obok rozmowy, odświeżany przyciskiem. | długie zadania lokalne | L (aplikacja desktopowa) | tylko laptop |
-| pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia, cache; przyciski Etapy, Narzędzia, Postęp, Wyjaśnij (Haiku, słowa do nauki), Koniec (zapis stanu, świeci od 40%), Wyczyść i Działamy. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
+| pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: % kontekstu, limitu 5 h i tygodnia, odliczanie cache (1 h na planie, 5 min przy płatnym użyciu ponad limit; czas podaje Claude Code, odczyt po każdym kroku); przyciski Etapy, Narzędzia, Postęp, Wyjaśnij (Haiku, słowa do nauki), Koniec (zapis stanu, świeci od 40%), Wyczyść i Działamy. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
 - `stack-react-supabase`: paczka stacku ze startera (gotowa: `stack-strona-statyczna`).

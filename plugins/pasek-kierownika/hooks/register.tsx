@@ -63,6 +63,25 @@ function kolor(pct: number | null, ostrzez: number, alarm: number): string {
 }
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 
+// ---------- cache ----------
+// Czas wygaśnięcia i długość (1 h na planie, 5 min przy płatnym użyciu ponad limit) podaje sam Claude Code
+// ($.session.usage().promptCache). Każde zapytanie modelu przesuwa wygaśnięcie, więc odczyt po każdym kroku.
+// Wyświetlanie: pełne minuty w dół (nigdy nie zawyża), poniżej minuty „<1 min”.
+function odliczanie(ms: number): string {
+  if (ms <= 0) return 'wygasł'
+  if (ms < 60_000) return '<1 min'
+  return `${Math.floor(ms / 60_000)} min`
+}
+type PC = { expiresAt?: number; ttl: '5m' | '1h' } | undefined
+let alarmCache: { cancel: () => void } | undefined
+async function zapiszCache($: EngineInterface, pc: PC) {
+  if (!pc) return
+  await update($, liczniki, l => (l ? { ...l, cacheWygasa: pc.expiresAt ?? null, cacheTtl: pc.ttl === '5m' ? 5 * 60_000 : 60 * 60_000 } : l))
+  alarmCache?.cancel() // przerysuj dokładnie w chwili wygaśnięcia
+  const zostalo = (pc.expiresAt ?? 0) - (await $.clock.now())
+  if (zostalo > 0) alarmCache = $.clock.after(zostalo + 500, () => void update($, tik, n => n + 1))
+}
+
 // ---------- dane ----------
 async function odswiez($: EngineInterface) {
   try {
@@ -85,6 +104,7 @@ async function odswiez($: EngineInterface) {
     }
     const byl = (await read($, liczniki))?.ctxPct ?? 0
     await update($, liczniki, () => l)
+    await zapiszCache($, u.promptCache)
     if (byl < PROG_END && (l.ctxPct ?? 0) >= PROG_END) {
       $.ui.toast(`Kontekst ${Math.round(l.ctxPct ?? 0)}% — czas na End: zapisz stan i zrób /clear`)
     }
@@ -424,7 +444,14 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // cache: po każdej odpowiedzi modelu (koniec tury) i przy każdym kroku z narzędziem w trakcie tury
+  on('session.measure', { changed: 'promptCache' }, async ($, e, next) => {
+    await zapiszCache($, e.promptCache)
+    return next(e)
+  })
+
   on('tool.call', async ($, e, next) => {
+    if (!e.agentId) void $.session.usage().then(u => zapiszCache($, u.promptCache)).catch(() => {})
     if (!e.agentId && ZMIENIA.test(e.tool)) {
       const x = e as unknown as { command?: unknown; file_path?: unknown }
       const co = x.command != null ? `Uruchomił polecenie: ${String(x.command).slice(0, 160)}` : `Zmienił plik: ${String(x.file_path ?? '')}`
@@ -496,10 +523,10 @@ export const register: Register = on => {
             {cachePozostalo != null
               ? [
                   kropka,
-                  <Text key="c" color={cacheCiepla ? ZIELONY : 'warning'}>{cacheCiepla ? 'cache ' : 'cache zimny '}</Text>,
+                  <Text key="c" color={cacheCiepla ? ZIELONY : 'warning'}>{cacheCiepla ? `cache ${l?.cacheTtl === 5 * 60_000 ? '5m' : '1h'} ` : 'cache zimny '}</Text>,
                   <Text key="cp" color={ZIELONY}>{cPelne}</Text>,
                   <Text key="cq" color="inactive">{cPuste}</Text>,
-                  <Text key="ct" color={cacheCiepla ? ZIELONY : 'warning'} tabular>{` ${czas(cachePozostalo)}`}</Text>,
+                  <Text key="ct" color={cacheCiepla ? ZIELONY : 'warning'} tabular>{` ${odliczanie(cachePozostalo)}`}</Text>,
                 ]
               : null}
           </Box>
