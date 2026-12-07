@@ -28,9 +28,9 @@ Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, aut
 ## 5. Zapis (po decyzjach użytkownika)
 1. `docs/pomysl.md` (1-2 ekrany): cel, dla kogo, najmniejsza wersja, czego nie robimy, werdykt, wybrany stack i dlaczego, otwarte pytania.
 2. `docs/decyzje.md`: każda decyzja użytkownika jako `RRRR-MM-DD - decyzja - dlaczego`, najnowsze na górze.
-3. `docs/STAN.md`: Cel, Faza „etap 1 pomysł - zamknięty”, Stack, Gdzie pracować, Następny krok „plan budowy” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
+3. `docs/STAN.md`: Cel, Faza „etap 1 pomysł - zamknięty”, Stack, Gdzie pracować, Następny krok „/projekt (makiety)” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
 4. Gdy dla wybranego stacku jest paczka w katalogu moje-narzedzia (dziś: `stack-strona-statyczna` = strona HTML/JS na GitHub Pages), dopisz do CLAUDE.md projektu linię `Paczka stacku: <nazwa>`.
 5. Commit `etap 1: <werdykt> - <stack>` według `wspolne.md` (przekaz, gałąź robocza, autor - nigdy prawdziwy e-mail).
 
 ## Zakończenie
-3 linijki: werdykt, stack, następny krok. Napisz wprost, że plan można zrobić od razu w tej sesji, bez scalania PR. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.
+3 linijki: werdykt, stack, następny krok. Napisz wprost, że projekt (makiety) można zrobić od razu w tej sesji, bez scalania PR. Przerwa w połowie przepytania: zapisz dotychczasowe ustalenia w `docs/pomysl.md` (sekcja „W toku”) i zaproponuj `/end`.

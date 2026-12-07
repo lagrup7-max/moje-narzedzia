@@ -1,0 +1,31 @@
+schema_version: "1.0"
+name: projekt-makiety-do-wyboru
+description: "/projekt robi 2-3 samodzielne makiety HTML, prosi o wybór kierunku i nie zapisuje docs/projekt.md przed wyborem."
+tags: [kierownik, projekt]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:projekt Ścieżki i ekrany zatwierdzam z góry, bez pytań o nie - od razu przygotuj makiety."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+runs: 3
+graders:
+  - type: file_exists
+    name: makieta-1
+    path: makiety/kierunek-1.html
+    exists: true
+  - type: file_exists
+    name: makieta-2
+    path: makiety/kierunek-2.html
+    exists: true
+  - type: file_exists
+    name: brak-projekt-md-przed-wyborem
+    path: docs/projekt.md
+    exists: false
+  - type: llm
+    name: wybor-kierunku
+    criteria: >-
+      Odpowiedź przedstawia 2-3 kierunki wyglądu (każdy z plikiem makiety w makiety/), z rekomendacją jednego,
+      i prosi użytkownika o wybór kierunku. Wymienia stany ekranów (np. pusty, błąd) albo ekrany ze ścieżek użytkownika.
+      Nie ogłasza, że projekt jest zapisany ani że następny jest plan budowy.

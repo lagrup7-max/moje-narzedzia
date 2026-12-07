@@ -10,13 +10,13 @@ argument-hint: "[numer kroku]"
 Użytkownik nie programuje. Robisz jeden krok, pokazujesz dowód i mówisz, jak sprawdzić efekt samemu.
 
 ## 1. Kontekst (bez pytań)
-Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest) i `docs/plan.md`. Bez planu (ani w folderze, ani na żadnej gałęzi) zaproponuj `/plan-budowy` i zakończ.
+Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/przekaz.md` (jeśli jest), `docs/plan.md` i `docs/projekt.md` (jeśli jest; wtedy też wybraną makietę i `makiety/wyglad.css`). Bez planu (ani w folderze, ani na żadnej gałęzi) zaproponuj `/plan-budowy` i zakończ.
 **Plan musi być na `main`** (każdy krok to gałąź od `main`, więc bez scalonego planu krok nie widzi `docs/plan.md` ani `docs/pomysl.md`). Sprawdź gałąź główną, nie folder: gdy jest remote, `git fetch origin main`, potem bramka `sprawdz budowa`. Gdy BLOKADA mówi, że planu nie ma na `main`, znajdź PR planu (`gh pr list --state open`, jeśli działa) i napisz tylko: „Plan nie jest jeszcze scalony. Scal PR planu (link) - kliknij „Merge” na GitHub (gdy PR jest szkicem, najpierw „Ready for review”) - i wpisz `/budowa` ponownie.” Potem zakończ, bez pracy nad krokiem. Krok to numer z argumentu albo pierwszy `[ ]`. Gdy wszystkie mają `[x]`, powiedz, że budowa skończona, i zaproponuj kontrolę i wdrożenie. Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku).
 
 ## 2. Praca
 1. Gałąź `budowa/krok-N` od aktualnego `main` (albo kontynuuj istniejącą). Na `main` nic nie zapisuj. Każdy krok dostaje własny PR, nie dopisuj go do PR pomysłu ani planu. Gdy repo nie ma `main` (puste), zatrzymaj się i poproś użytkownika o zgodę na pierwszy commit na `main`.
 2. Zacznij od sprawdzenia: test albo prosty skrypt, który odtwarza „Jak sprawdzisz” z planu. Uruchom go i zobacz, że nie przechodzi.
-3. Pisz kod małymi częściami. Po każdej działającej części zrób commit.
+3. Pisz kod małymi częściami. Po każdej działającej części zrób commit. Gdy jest projekt: wygląd jak w wybranej makiecie, kolory i odstępy tylko ze zmiennych `makiety/wyglad.css`, każdy ekran ze stanami z `docs/projekt.md`.
 4. Przy błędzie postępuj według `jakosc:szukanie-bledu`: najpierw przyczyna, potem jedna zmiana naraz. Zanim powiesz „gotowe”, postępuj według `jakosc:sprawdz-przed-gotowe`: uruchom sprawdzenie i pokaż wynik.
 5. Gdy krok okaże się większy niż w planie (np. potrzebuje nowej usługi albo kosztu), zatrzymaj się i zapytaj. Nie rozszerzaj zakresu po cichu.
 6. Każdy krok podbija numer wersji widoczny w aplikacji (np. w stopce), żeby użytkownik wiedział, którą wersję widzi. PR-y nie zmieniają plików z danymi, które aplikacja zapisuje na żywo.

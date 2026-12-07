@@ -2,6 +2,8 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-07 rdzen 0.4.1: KATALOG z etapem 2 `/projekt`
+- 2026-12-07 kierownik 0.5.0: etap 2 `/projekt` - ścieżki, ekrany ze stanami, 2-3 klikalne makiety do wyboru, system wyglądu, lista treści; plan, budowa i kontrola z niego korzystają; bramka `sprawdz projekt`
 - 2026-12-07 pasek-kierownika 0.3.5: liczniki w 2. linii znów w ramkach i normalną czcionką (czytelniej)
 - 2026-12-07 pasek-kierownika 0.3.4: szczegóły sesji w 1. linii, mniejsze liczniki w 2. (mniej zawijania), białe napisy przycisków
 - 2026-12-07 pasek-kierownika 0.3.3: nowy wygląd - chipy Sesja (%), 5h, Tydzień, cache; szczegóły przyciszone w osobnej linii
