@@ -1,12 +1,12 @@
-"""Nowy projekt z szablonu: folder, pliki startowe, git, prywatne repo na GitHub (kopia narzędzi tylko z --kopia).
+"""Nowy projekt z szablonu: folder, pliki startowe, git, prywatne repo na GitHub.
 
 Użycie (Python 3.8+, bez bibliotek, Windows i Linux):
-  python nowy_projekt.py <nazwa> [--opis "jedno zdanie"] [--gdzie DIR] [--bez-numeru] [--bez-github] [--publiczne] [--kopia]
+  python nowy_projekt.py <nazwa> [--opis "jedno zdanie"] [--gdzie DIR] [--bez-numeru] [--bez-github] [--publiczne]
 Folder: <gdzie>/<NNN><nazwa> (NNN = kolejny numer, jak 008test-framework); repo GitHub: <nazwa>.
 --gdzie domyślnie: zmienna MOJE_PROJEKTY, potem D:/Claude/Claude-Code/PROJEKTY (jeśli istnieje), potem bieżący katalog.
 Szablon: ../szablon (CLAUDE.md, AGENTS.md, docs/decyzje.md, gitignore, gitattributes) + wzór STAN z ../skills/end/STAN-wzor.md.
-Narzędzia w chmurze dają pluginy z katalogu moje-narzedzia dodanego na koncie claude.ai (od 2026-12-06),
-więc kopia w repo jest domyślnie pomijana. --kopia (zapas): kopia w .claude/ + temat "moje-narzedzia" dla GitHub Action.
+Narzędzia w chmurze dają pluginy z katalogu moje-narzedzia dodanego na koncie claude.ai (od 2026-12-06).
+Dawna kopia narzędzi w repo (--kopia) jest w znaczniku git `zapas-kopia` repo moje-narzedzia.
 """
 import argparse
 import os
@@ -46,7 +46,6 @@ def main():
     ap.add_argument("--bez-numeru", action="store_true")
     ap.add_argument("--bez-github", action="store_true")
     ap.add_argument("--publiczne", action="store_true")
-    ap.add_argument("--kopia", action="store_true", help="zapas: kopia narzędzi w repo (gdy pluginy z konta nie działają)")
     a = ap.parse_args()
 
     nazwa = re.sub(r"[^a-z0-9-]+", "-", a.nazwa.lower()).strip("-")
@@ -102,17 +101,11 @@ def main():
         raise SystemExit(f"git init nieudany: {out}")
     # Autor commitów zapisany w repo (adres noreply GitHub), żeby żaden model nie wpisał prawdziwego e-maila.
     sys.path.insert(0, str(TU))
-    from kopia import tozsamosc  # ta sama logika tożsamości co przy kopii
+    from wspolne import tozsamosc  # adres noreply GitHub albo noreply@local
     for klucz_wartosc in tozsamosc(folder)[1::2]:
         klucz, wartosc = klucz_wartosc.split("=", 1)
         uruchom("git", "config", klucz, wartosc, cwd=folder)
-    if a.kopia:
-        kod, out = uruchom(sys.executable, str(TU / "kopia.py"), "zastosuj", "--projekt", str(folder), cwd=folder)
-        print(out.splitlines()[0] if out else "kopia: brak wyjścia")
-        if kod:
-            raise SystemExit(f"Kopia narzędzi nieudana: {out[-400:]}")
-    else:
-        print("Narzędzia w chmurze: pluginy z konta claude.ai (bez kopii w repo).")
+    print("Narzędzia w chmurze: pluginy z konta claude.ai.")
     uruchom("git", "add", "-A", cwd=folder)
     kod, out = uruchom("git", "commit", "-q", "-m",
                        f"start: projekt {nazwa} z szablonu moje-narzedzia", cwd=folder)
@@ -134,11 +127,7 @@ def main():
         return
     kod, wlasciciel = uruchom("gh", "api", "user", "--jq", ".login")
     repo = f"{wlasciciel}/{nazwa}" if kod == 0 else nazwa
-    if not a.kopia:
-        print(f"GitHub: {repo} ({widocznosc[2:]}).")
-        return
-    kod, out = uruchom("gh", "repo", "edit", repo, "--add-topic", "moje-narzedzia", cwd=folder)
-    print(f"GitHub: {repo} ({widocznosc[2:]}), temat moje-narzedzia: {'tak' if kod == 0 else 'nie — ' + out[-150:]}")
+    print(f"GitHub: {repo} ({widocznosc[2:]}).")
 
 
 if __name__ == "__main__":
