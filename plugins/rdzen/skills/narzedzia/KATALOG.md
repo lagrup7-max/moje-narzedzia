@@ -8,6 +8,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit długości). | samo | L C | globalnie i w projektach |
 | `/end` | rdzen | Zapisuje stan przed przerwą (docs/przekaz.md + docs/STAN.md) i commituje. Po `/clear` wystarczy napisać „działamy dalej”. | przerwa, zmiana urządzenia, przejście na Codex | L C X | na komendę |
 | auto-aktualizacja (SessionStart, laptop) | rdzen | Przy starcie pobiera nowe wersje do D:\Claude\moje-narzedzia (Codex) i w tle aktualizuje pluginy; przypomina o niewysłanych zmianach. | samo | L | globalnie |
+| skille w Codex | rdzen | Linki `~/.agents/skills` do skilli z tego repo: Codex ma te same skille (`$nazwa`). Odświeżane same po auto-aktualizacji; ręcznie: `python -I plugins/rdzen/scripts/codex_skills.py zastosuj`. | samo; nowy skill w repo | L X | globalnie |
 | strażnik (PostToolUse) | rdzen | Przy zmianie skilla, hooka lub agenta poza tym repo każe zapytać, czy dopisać tutaj. | samo | L | globalnie |
 | `STAN-wzor.md` (w skillu `/end`) | rdzen | Wzór pliku stanu (1 ekran). | nowy projekt | L C X | wzór |
 | `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, git, prywatne repo GitHub (`--kopia` = zapasowa kopia narzędzi). | nowy pomysł / aplikacja | L | na komendę |
@@ -29,7 +30,6 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
 - `stack-react-supabase`: paczka stacku ze startera (gotowa: `stack-strona-statyczna`).
-- synchronizacja skilli dla Codex (`~/.agents/skills`).
 
 ## Archiwum (nie przenoszone)
 account-*, ccstarter, progress, progress-live, usage-explain, prompt-pro (scalony w `/prompt`), stary start/end (zastąpiony przez hook stanu i nowy `/end`), ntfy.

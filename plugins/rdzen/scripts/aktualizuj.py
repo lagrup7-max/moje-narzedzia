@@ -63,6 +63,9 @@ def main():
             w_tle(["claude plugin marketplace update moje-narzedzia"]
                   + [f"claude plugin update {p}@moje-narzedzia" for p in PLUGINY])
             stan["zainstalowany"] = po
+            # linki skilli dla Codex (~/.agents/skills); wynik połykamy, żeby nie zepsuć JSON hooka
+            subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("codex_skills.py")), "zastosuj"],
+                           capture_output=True, timeout=20)
         stan["czas"] = time.time()
         ZNACZNIK.parent.mkdir(parents=True, exist_ok=True)
         ZNACZNIK.write_text(json.dumps(stan), encoding="utf-8")
