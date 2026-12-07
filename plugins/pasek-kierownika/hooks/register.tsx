@@ -1,6 +1,6 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (liczniki jako przyciski, klik = odśwież): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
+// linia 2 (obramowane pigułki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
 // linia 3: Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
@@ -489,19 +489,25 @@ export const register: Register = on => {
     const pora = ctx >= PROG_END
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
-    // licznik: natywny przycisk (ta sama wysokość co Etapy itd.) - kropka w kolorze progu, „Nazwa (NN%)” i dopisek;
-    // procent kolorowy dopiero od progu ostrzeżenia; kliknięcie odświeża liczniki (bez tokenów)
-    const odswiezLiczniki = async () => { await odswiez($); await odswiezNaglowek($) }
+    // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Button key={`licznik-${klucz}`} label={`${nazwa} - odśwież liczniki`} onPress={odswiezLiczniki}>
-          <Text color={k}>● </Text>
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+          <Text color={k}>●</Text>
           <Text weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text color="subtle" tabular>{` ${opis}`}</Text> : null}
-        </Button>
+          {opis ? <Text color="subtle" tabular>{opis}</Text> : null}
+        </Box>
       )
     }
+    // TYMCZASOWE (0.3.8): test wysokości - przycisk-wzór i pigułki A-F; usunąć po wyborze wariantu
+    type Odstep = number | 'xs' | 'sm'
+    const wzor = (lit: string, maly: boolean, py: Odstep) => (
+      <Box key={`wzor-${lit}`} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={py}>
+        <Text color={NIEBIESKI} size={maly ? 'footnote' : undefined}>●</Text>
+        <Text weight="semibold" size={maly ? 'footnote' : undefined}>{`${lit}: Sesja (11%)`}</Text>
+      </Box>
+    )
 
     // cache: ile zostało z okna (1 h albo 5 min)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
@@ -539,11 +545,15 @@ export const register: Register = on => {
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Button key="licznik-cache" label="cache - odśwież liczniki" onPress={odswiezLiczniki}>
-              <Text color={cacheKolor}>● </Text>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+              <Text color={cacheKolor}>●</Text>
               <Text color={cacheKolor} weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
-            </Button>
+            </Box>
           ) : null}
+        </Box>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
+          <Button key="wzor-etapy" label="Etapy (wzór)" onPress={() => $.ui.toast('Wzór wysokości - podaj literę pigułki, która ma tę samą wysokość')} />
+          {[wzor('A', false, 0), wzor('B', true, 0), wzor('C', true, 'xs'), wzor('D', true, 0.25), wzor('E', true, 0.5), wzor('F', true, 'sm')]}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
           <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
