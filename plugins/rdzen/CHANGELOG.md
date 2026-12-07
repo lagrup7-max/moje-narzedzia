@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-07 pasek-kierownika 0.3.3: nowy wygląd - chipy Sesja (%), 5h, Tydzień, cache; szczegóły przyciszone w osobnej linii
 - 2026-12-07 rdzen 0.4.0: wersje narzędzi w zajawce, komenda /aktualizuj, ten CHANGELOG; zapasowa kopia narzędzi do chmury usunięta (znacznik git `zapas-kopia`)
 - 2026-12-07 kierownik 0.4.0: bramki etapów kodem (scripts/etap.py), wspólne zasady git i PR w references/wspolne.md, testy zachowania (evals/)
 - 2026-12-07 jakosc 0.1.1 (bez zmian w kodzie): testy zachowania w evals/
