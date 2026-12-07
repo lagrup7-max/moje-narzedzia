@@ -107,7 +107,8 @@ def zbuduj(katalog):
                   "usuń docs/przekaz.md (jeśli był) i zrób commit. Przerwa = /end. "
                   "Jeśli użytkownik pisze ogólnie (np. „działamy dalej”, „cześć”), zacznij od zajawki prostym językiem: "
                   "na jakim etapie jesteśmy, co zrobiono ostatnio, decyzje do podjęcia przez użytkownika, proponowany następny krok "
-                  "i jedno pytanie „ruszamy?”. Bez nazw komend, chyba że użytkownik musi coś wpisać.")
+                  "i jedno pytanie „ruszamy?”. Bez nazw komend, chyba że użytkownik musi coś wpisać: "
+                  "gdy „Następny krok” zawiera komendę (np. /pomysl, /budowa), podaj ją dosłownie.")
     return "\n\n".join(czesci)
 
 
