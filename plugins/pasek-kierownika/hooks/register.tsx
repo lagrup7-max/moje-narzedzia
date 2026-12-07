@@ -1,6 +1,6 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (obramowane pigułki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
+// linia 2 (liczniki jako przyciski, klik = odśwież): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
 // linia 3: Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
@@ -489,16 +489,17 @@ export const register: Register = on => {
     const pora = ctx >= PROG_END
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
-    // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
-    // mniejsza czcionka = niższa ramka; dopisek w pełnym kolorze, żeby mały tekst był czytelny
+    // licznik: natywny przycisk (ta sama wysokość co Etapy itd.) - kropka w kolorze progu, „Nazwa (NN%)” i dopisek;
+    // procent kolorowy dopiero od progu ostrzeżenia; kliknięcie odświeża liczniki (bez tokenów)
+    const odswiezLiczniki = async () => { await odswiez($); await odswiezNaglowek($) }
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
-          <Text color={k} size="footnote">●</Text>
-          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text size="footnote" tabular>{opis}</Text> : null}
-        </Box>
+        <Button key={`licznik-${klucz}`} label={`${nazwa} - odśwież liczniki`} onPress={odswiezLiczniki}>
+          <Text color={k}>● </Text>
+          <Text weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
+          {opis ? <Text color="subtle" tabular>{` ${opis}`}</Text> : null}
+        </Button>
       )
     }
 
@@ -538,10 +539,10 @@ export const register: Register = on => {
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
-              <Text color={cacheKolor} size="footnote">●</Text>
-              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
-            </Box>
+            <Button key="licznik-cache" label="cache - odśwież liczniki" onPress={odswiezLiczniki}>
+              <Text color={cacheKolor}>● </Text>
+              <Text color={cacheKolor} weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
+            </Button>
           ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">

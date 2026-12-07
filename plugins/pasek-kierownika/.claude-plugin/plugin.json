@@ -1,7 +1,7 @@
 {
   "name": "pasek-kierownika",
-  "version": "0.3.6",
-  "description": "Pasek nad polem wpisywania: chipy Sesja (% kontekstu), 5h, Tydzień i cache (obramowane pigułki w drugiej linii) oraz przyciski Etapy, Narzędzia, Postęp, Wyjaśnij, End? (czy można od razu /clear), Koniec (świeci przy 40%), Wyczyść i Działamy.",
+  "version": "0.3.7",
+  "description": "Pasek nad polem wpisywania: chipy Sesja (% kontekstu), 5h, Tydzień i cache (w drugiej linii, wysokość jak przyciski, klik odświeża) oraz przyciski Etapy, Narzędzia, Postęp, Wyjaśnij, End? (czy można od razu /clear), Koniec (świeci przy 40%), Wyczyść i Działamy.",
   "author": { "name": "Sebastian" },
   "types": "./types/index.d.ts"
 }
