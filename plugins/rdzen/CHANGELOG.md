@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-07 pasek-kierownika 0.3.11: odstęp między rzędami przycisków 1 kratka (przyciski nie nachodzą na siebie)
 - 2026-12-07 pasek-kierownika 0.3.10: 1. linia jednym tekstem (bez przeskoku po nazwie projektu), odstęp w pionie między rzędami przycisków
 - 2026-12-07 pasek-kierownika 0.3.9: pigułki liczników wysokości przycisków (wariant C: mała czcionka + odstęp xs); wiersz testu usunięty
 - 2026-12-07 pasek-kierownika 0.3.8: liczniki znów obramowanymi pigułkami; tymczasowy wiersz testu wysokości (wzór Etapy + pigułki A-F)
