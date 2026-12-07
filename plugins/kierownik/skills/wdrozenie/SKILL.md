@@ -11,7 +11,7 @@ Aplikacja zwykle działa w sieci od kroku 1 (szkielet). Tu ją **wydajesz**: ozn
 Argument `podglad`: pokaż tylko, co zrobisz w każdym punkcie, bez zapisu, znacznika, push i usuwania.
 
 ## 1. Kontekst (bez pytań)
-Przeczytaj `docs/STAN.md`, `docs/kontrola.md`, `docs/plan.md`, `docs/pomysl.md`. Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Bez `docs/kontrola.md` z wynikiem OK i testem całości od użytkownika zaproponuj `/kontrola` i zakończ. Gdy plan ma kroki `[ ]`, zaproponuj `/budowa` i zakończ.
+Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/kontrola.md`, `docs/plan.md`, `docs/pomysl.md`. Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Bramka `sprawdz wdrozenie`: BLOKADA o krokach planu = zaproponuj `/budowa`, o kontroli = `/kontrola`; zakończ. Sprawdź też sam, że `docs/kontrola.md` ma wynik testu całości od użytkownika - bez niego zaproponuj `/kontrola` i zakończ.
 
 ## 2. Wydanie
 1. **Wersja:** numer z argumentu albo `1.0` (kolejne: `1.1` drobne, `2.0` duże zmiany). Numer widoczny w aplikacji (np. stopka) i w `docs/STAN.md`.
@@ -23,7 +23,7 @@ Przeczytaj `docs/STAN.md`, `docs/kontrola.md`, `docs/plan.md`, `docs/pomysl.md`.
 ## 3. Zapis
 1. `docs/STAN.md`: Faza „wydane v<numer> - utrzymanie”, Następny krok „nowe funkcje: `/plan-budowy` z listą życzeń” albo „nic - używaj”, Ostatnia zmiana.
 2. `docs/decyzje.md`: `RRRR-MM-DD - wydana wersja <numer>`.
-3. Commit `etap 6: wydanie v<numer>` na gałęzi `wydanie-v<numer>`, PR do `main`. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa. Autor git: nigdy prawdziwy e-mail.
+3. `sprawdz stan`, potem commit `etap 6: wydanie v<numer>` na gałęzi `wydanie-v<numer>` i PR do `main` według `wspolne.md` (szkic → gotowy, autor - nigdy prawdziwy e-mail). Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa.
 
 ## Zakończenie
 3 linijki: wydana wersja i adres, gdzie instrukcja, co zostało do decyzji (sprzątanie, wygasające rzeczy z datami).

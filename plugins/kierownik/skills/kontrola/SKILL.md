@@ -10,7 +10,7 @@ argument-hint: "[na co zwrócić uwagę]"
 Jesteś niezależnym kontrolerem. Nie poprawiasz kodu, tylko szukasz problemów i opisujesz je. Poprawki zrobi `/budowa`. Użytkownik nie programuje: pisz prosto.
 
 ## 1. Kontekst (bez pytań)
-Przeczytaj `docs/STAN.md`, `docs/plan.md`, `docs/decyzje.md`, `docs/pomysl.md` i `docs/kontrola.md`, jeśli jest (wtedy sprawdź, czy poprzednie uwagi zamknięto). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Gdy w planie jest krok `[ ]`, powiedz, które kroki nie są skończone, zaproponuj `/budowa` i zakończ.
+Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/plan.md`, `docs/decyzje.md`, `docs/pomysl.md` i `docs/kontrola.md`, jeśli jest (wtedy sprawdź, czy poprzednie uwagi zamknięto). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Bramka `sprawdz kontrola`: BLOKADA o krokach nieskończonych (`[ ]`) = powiedz, których, zaproponuj `/budowa` i zakończ. BLOKADA „bez Dowód” nie zatrzymuje - to znalezisko do punktu 2.1.
 Model: kontrola idzie na Opusie. Gdy pracujesz na słabszym modelu, zaproponuj nową sesję na Opusie i zakończ. Nie zmieniaj modelu w trakcie rozmowy, bo każe to wczytać ją od nowa. Wyjście awaryjne: gdy użytkownik napisze, że limit Opusa jest wyczerpany i kontrola nie może czekać, rób ją na Sonnecie z effortem high i zapisz w `docs/kontrola.md` na górze: „Kontrola bez Opusa - powtórzyć na Opusie”; tę samą uwagę wpisz do „Następny krok” w STAN.
 
 ## 2. Sprawdzenia
@@ -24,7 +24,7 @@ Model: kontrola idzie na Opusie. Gdy pracujesz na słabszym modelu, zaproponuj n
 1. `docs/kontrola.md`: data, wynik **OK / do poprawy**, tabela znalezisk (co, gdzie, waga: krytyczne/ważne/drobne, jak sprawdzić), wynik testu całości od użytkownika.
 2. Każde znalezisko krytyczne albo ważne dopisz do `docs/plan.md` jako nowy krok `[ ]` z „Jak sprawdzisz”. Drobne zostaw w kontroli jako „do decyzji”.
 3. `docs/STAN.md`: Faza „etap 5 kontrola: <wynik>”, Następny krok `/budowa (poprawka N)` albo `/wdrozenie`.
-4. Commit `etap 5: kontrola - <wynik>` na gałęzi `kontrola`, PR do `main`. Merge robi użytkownik. Gdy PR powstał jako szkic (draft, np. w chmurze), oznacz go jako gotowy (`gh pr ready <nr>`); gdy nie możesz, napisz użytkownikowi, że przed scaleniem trzeba kliknąć „Ready for review”. Autor git: nigdy prawdziwy e-mail.
+4. `sprawdz stan`, potem commit `etap 5: kontrola - <wynik>` na gałęzi `kontrola` i PR do `main` według `wspolne.md` (merge robi użytkownik, szkic → gotowy, autor - nigdy prawdziwy e-mail).
 
 ## Zakończenie
 3 linijki: wynik, liczba znalezisk według wagi, następny krok. Wynik „OK” podaj tylko z wynikiem testów i potwierdzeniem testu całości od użytkownika.
