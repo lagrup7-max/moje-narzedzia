@@ -9,7 +9,7 @@ argument-hint: "[sprawdz|odlacz] — bez argumentu: wgraj/odśwież"
 
 Chmura nie widzi pluginów z laptopa, więc projekt dostaje ich kopię w `.claude/` (działa tylko w chmurze). Opis: `docs/KOPIA-W-PROJEKTACH.md` w repo moje-narzedzia.
 
-Skrypt: `../../scripts/kopia.py` względem folderu tego skilla (w pluginie `rdzen`).
+Skrypt: `../../scripts/kopia.py` względem folderu tego skilla (w pluginie `rdzen`). Gdy tej ścieżki nie ma (Codex: skill przez link w `~/.agents/skills`), użyj `D:/Claude/moje-narzedzia/plugins/rdzen/scripts/kopia.py`.
 
 1. Bez argumentu: `python3 <skrypt> zastosuj --commit --push` (Windows: `python -I`), w katalogu projektu. Projekt musi być repo git; gdy nie jest, powiedz to i zaproponuj `/nowy-projekt` albo `git init`.
 2. `sprawdz`: `python3 <skrypt> sprawdz` — powiedz, czy kopia jest aktualna.

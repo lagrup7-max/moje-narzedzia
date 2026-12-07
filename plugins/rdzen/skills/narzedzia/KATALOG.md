@@ -5,7 +5,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | Narzędzie | Plugin | Co robi | Kiedy użyć | Gdzie | Zakres |
 |---|---|---|---|---|---|
 | `/narzedzia` | rdzen | Pokazuje ten katalog prostym językiem i poleca narzędzie do Twojego zadania. | „co mam do dyspozycji?” | L C X | na komendę |
-| hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit długości). | samo | L C | globalnie i w projektach |
+| hook stanu (SessionStart) | rdzen | Przy starcie i po `/clear` wczytuje `docs/STAN.md` i `docs/przekaz.md` (limit 60 linii i 4000 znaków; dłuższy STAN: najpierw najważniejsze sekcje, pominięte wymienione z nazwy). | samo | L C | globalnie i w projektach |
 | `/end` | rdzen | Zapisuje stan przed przerwą (docs/przekaz.md + docs/STAN.md) i commituje. Po `/clear` wystarczy napisać „działamy dalej”. | przerwa, zmiana urządzenia, przejście na Codex | L C X | na komendę |
 | auto-aktualizacja (SessionStart, laptop) | rdzen | Przy starcie pobiera nowe wersje do D:\Claude\moje-narzedzia (Codex) i w tle aktualizuje pluginy; przypomina o niewysłanych zmianach. | samo | L | globalnie |
 | skille w Codex | rdzen | Linki `~/.agents/skills` do skilli z tego repo: Codex ma te same skille (`$nazwa`). Odświeżane same po auto-aktualizacji; ręcznie: `python -I plugins/rdzen/scripts/codex_skills.py zastosuj`. | samo; nowy skill w repo | L X | globalnie |

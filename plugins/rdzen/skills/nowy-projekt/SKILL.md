@@ -7,7 +7,7 @@ argument-hint: "<nazwa> [jedno zdanie opisu]"
 
 # /nowy-projekt — projekt gotowy do pracy lokalnie i w chmurze
 
-Skrypt: `../../scripts/nowy_projekt.py` względem folderu tego skilla (plugin `rdzen`). Działa tylko na laptopie.
+Skrypt: `../../scripts/nowy_projekt.py` względem folderu tego skilla (plugin `rdzen`). Gdy tej ścieżki nie ma (Codex czyta skill przez link w `~/.agents/skills`, a `..` prowadzi wtedy obok linku), użyj `D:/Claude/moje-narzedzia/plugins/rdzen/scripts/nowy_projekt.py`. Działa tylko na laptopie.
 
 1. Z argumentu weź nazwę (pierwsze słowo) i opis (reszta). Bez nazwy zapytaj o nią jednym pytaniem.
 2. Uruchom: `python -I <skrypt> <nazwa> --opis "<opis>"` (Linux: `python3`). Opcje: `--bez-github`, `--publiczne` (tylko na wyraźną prośbę), `--gdzie <folder>`, `--bez-numeru`, `--kopia` (zapas: kopia narzędzi w repo, tylko gdy pluginy z konta w chmurze nie działają).
