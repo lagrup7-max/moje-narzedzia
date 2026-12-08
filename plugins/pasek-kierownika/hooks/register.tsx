@@ -1,8 +1,8 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ile % limitu 5h zużyła ta sesja · ostatnia odpowiedź · model · trafienia cache
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
-// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy · Zrób to
-// Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
+// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
+// Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
@@ -21,7 +21,7 @@ const PYTANIE_END =
   '(także praca wykonana po ostatnim /end; gdy projekt nie ma pliku stanu, oceń, czy coś warto zapisać). ' +
   'Odpowiedz w 1-2 linijkach: „najpierw /end, potem /clear” albo „możesz od razu /clear” ' +
   'i co dokładnie by przepadło. Niczego nie zapisuj ani nie zmieniaj.'
-// Zrób to: zgoda na jeden krok z ostatniej odpowiedzi (nie ogólna); logowanie, hasło, płatność i okienka zgody zostają u użytkownika.
+// Do it: zgoda na jeden krok z ostatniej odpowiedzi (nie ogólna); logowanie, hasło, płatność i okienka zgody zostają u użytkownika.
 const ZROB_TO =
   'Zrób to za mnie: zgadzam się, żebyś sam wykonał krok, o który prosisz mnie w ostatniej odpowiedzi ' +
   '(np. wejście na stronę i sprawdzenie czegoś), swoimi narzędziami. Jeśli część wymaga mojego logowania, ' +
@@ -264,12 +264,12 @@ async function uruchom($: EngineInterface, nazwy: string[]) {
 }
 
 
-// Wyczyść: wpisuje /clear w pole (Enter naciska użytkownik - /clear kasuje rozmowę).
+// /clear: wpisuje /clear w pole (Enter naciska użytkownik - /clear kasuje rozmowę).
 async function wpisz($: EngineInterface, tekst: string) {
   const r = await $.prompt.fill({ text: tekst })
   if (!r.isFilled) $.ui.toast(`Wpisz ręcznie: ${tekst}`)
 }
-// Działamy: wysyła potwierdzenie jak wpisane przez użytkownika.
+// Continue: wysyła „Działamy dalej” jak wpisane przez użytkownika.
 async function wyslij($: EngineInterface, tekst: string) {
   try {
     await $.prompt.submit({ text: tekst, asUser: true })
@@ -357,7 +357,7 @@ function rozbierz(tekst: string): Czesci {
 }
 
 
-// ---------- Postęp (własny panel paska, bez wpisu w czacie) ----------
+// ---------- Postęp (tabelka na końcu panelu Progress, bez wpisu w czacie) ----------
 const PANEL_P = 'pasek-kierownika-postep'
 const SKRYPT_P = 'D:/Claude/moje-narzedzia/plugins/panel-postepu/scripts/progress.py'
 const postep = atom({ plugin: 'pasek-kierownika', key: 'postep' } as const, null as Odczyt | null)
@@ -407,6 +407,50 @@ function kolorGrupy(punkty: string[]): string {
   if (/^(nic|żadn)|nic nie|nic nie ma/i.test(t)) return KOLP.szary
   return KOLP.zolty
 }
+// Tabelka Postępu: na końcu panelu Progress (i w starym panelu Postęp, jeśli jest jeszcze otwarty).
+type UI = ReturnType<EngineInterface['ui']['resolve']>
+function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null) {
+  const { Box, Text, Button } = ui
+  const r = o && !o.isError ? rozbierzPostep(o.text) : null
+  const spokoj = r ? /nic nie pracuje/i.test(r.podsumowanie) : false
+  return (
+    <Box key="postep" flexDirection="column" rowGap="md">
+      <Box flexDirection="row" alignItems="center" columnGap="sm">
+        <Text color={KOLP.niebieski} weight="semibold">📈 Postęp</Text>
+        <Text color="subtle" size="caption">{o ? `odczyt ${o.at}` : 'czytam…'}</Text>
+        <Box flexGrow={1} />
+        <Button key="odswiez" label="🔄 Odśwież" onPress={() => odswiezPostep($)} />
+      </Box>
+      {o?.isError && <Text color="error">{o.text}</Text>}
+      {r && r.podsumowanie ? (
+        <Box borderStyle="round" borderColor={spokoj ? KOLP.zielony : KOLP.zolty} paddingX="sm" paddingY="xs">
+          <Text>{`${spokoj ? '😌' : '⚙️'} ${r.podsumowanie}`}</Text>
+        </Box>
+      ) : null}
+      {r?.sekcje.map((sek, n) => (
+        <Box key={`s${n}`} flexDirection="column" rowGap="sm">
+          <Text color={n === 0 ? KOLP.zolty : KOLP.rozowy} weight="semibold">{`${n === 0 ? '📋' : '📌'} ${sek.tytul}`}</Text>
+          {sek.grupy.map((g, m) =>
+            g.punkty.length === 0 ? (
+              <Text key={`g${m}`} color="subtle" size="footnote">{`💾 ${g.tytul}`}</Text>
+            ) : (
+              <Box key={`g${m}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+                <Box flexDirection="row" alignItems="center" columnGap="xs">
+                  <Text color={kolorGrupy(g.punkty)}>●</Text>
+                  <Text weight="semibold">{g.tytul}</Text>
+                </Box>
+                {g.punkty.map((pk, k) => (
+                  <Text key={`p${k}`} color={/^(nic|żadn|w harmonogramie windows nic)/i.test(pk) ? 'subtle' : undefined} size="footnote">{`• ${pk}`}</Text>
+                ))}
+              </Box>
+            ),
+          )}
+        </Box>
+      ))}
+      {!r && o && !o.isError ? <Text>{o.text}</Text> : null}
+    </Box>
+  )
+}
 
 // ---------- Wyjaśnij ----------
 function noweSlowa(tekst: string): string[] {
@@ -419,7 +463,7 @@ function noweSlowa(tekst: string): string[] {
 
 async function wyjasnij($: EngineInterface, dokladnie: boolean) {
   await update($, wyjasnienie, () => ({ kind: 'pisze', tekst: '' }) as Stan)
-  const otwarty = $.ui.open({ id: PANEL_W, title: 'Wyjaśnij', focus: true })
+  const otwarty = $.ui.open({ id: PANEL_W, title: 'Explain', focus: true })
   void otwarty.then(o => dziennik($, `wyjasnij open: ${JSON.stringify(o)}`))
   const znane = lista<string>(await $.store.get(K_SLOWA))
   const bezPowtorek = znane.length ? `\nTe słowa użytkownik już zna, nie tłumacz ich ponownie: ${znane.slice(-80).join(', ')}.` : ''
@@ -603,15 +647,14 @@ export const register: Register = on => {
           ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
-          <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
-          <Button key="narzedzia" label="Narzędzia" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
-          <Button key="postep" label="Postęp" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
-          <Button key="wyjasnij" label="Wyjaśnij" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
+          <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
+          <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
+          <Button key="wyjasnij" label="Explain" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
           <Button key="end-pytanie" label="End?" onPress={() => { void dziennik($, 'klik end-pytanie'); void wyslij($, PYTANIE_END) }} />
-          <Button key="end" label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
-          <Button key="wyczysc" label="Wyczyść" onPress={() => wpisz($, '/clear')} />
-          <Button key="dzialamy" label="Działamy" onPress={() => wyslij($, 'Działamy dalej')} />
-          <Button key="zrob-to" label="Zrób to" onPress={() => wyslij($, ZROB_TO)} />
+          <Button key="end" label={pora ? '/end · zapisz i /clear' : '/end'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
+          <Button key="wyczysc" label="/clear" onPress={() => wpisz($, '/clear')} />
+          <Button key="dzialamy" label="Continue" onPress={() => wyslij($, 'Działamy dalej')} />
+          <Button key="zrob-to" label="Do it" onPress={() => wyslij($, ZROB_TO)} />
         </Box>
       </Box>
     )
@@ -688,58 +731,22 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANEL_P }, async ($, e) => {
-    const { Box, Text, Button } = $.ui.resolve(e)
-    const o = await read($, postep)
-    const r = o && !o.isError ? rozbierzPostep(o.text) : null
-    const spokoj = r ? /nic nie pracuje/i.test(r.podsumowanie) : false
-
-    return (
-      <Box flexDirection="column" padding={1} rowGap="md">
-        <Box flexDirection="row" alignItems="center" columnGap="sm">
-          <Text color={KOLP.niebieski} weight="semibold">📈 Postęp</Text>
-          <Text color="subtle" size="caption">{o ? `odczyt ${o.at}` : 'czytam…'}</Text>
-          <Box flexGrow={1} />
-          <Button key="odswiez" label="🔄 Odśwież" onPress={() => odswiezPostep($)} />
-        </Box>
-        {o?.isError && <Text color="error">{o.text}</Text>}
-        {r && r.podsumowanie ? (
-          <Box borderStyle="round" borderColor={spokoj ? KOLP.zielony : KOLP.zolty} paddingX="sm" paddingY="xs">
-            <Text>{`${spokoj ? '😌' : '⚙️'} ${r.podsumowanie}`}</Text>
-          </Box>
-        ) : null}
-        {r?.sekcje.map((sek, n) => (
-          <Box key={`s${n}`} flexDirection="column" rowGap="sm">
-            <Text color={n === 0 ? KOLP.zolty : KOLP.rozowy} weight="semibold">{`${n === 0 ? '📋' : '📌'} ${sek.tytul}`}</Text>
-            {sek.grupy.map((g, m) =>
-              g.punkty.length === 0 ? (
-                <Text key={`g${m}`} color="subtle" size="footnote">{`💾 ${g.tytul}`}</Text>
-              ) : (
-                <Box key={`g${m}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
-                  <Box flexDirection="row" alignItems="center" columnGap="xs">
-                    <Text color={kolorGrupy(g.punkty)}>●</Text>
-                    <Text weight="semibold">{g.tytul}</Text>
-                  </Box>
-                  {g.punkty.map((pk, k) => (
-                    <Text key={`p${k}`} color={/^(nic|żadn|w harmonogramie windows nic)/i.test(pk) ? 'subtle' : undefined} size="footnote">{`• ${pk}`}</Text>
-                  ))}
-                </Box>
-              ),
-            )}
-          </Box>
-        ))}
-        {!r && o && !o.isError ? <Text>{o.text}</Text> : null}
-      </Box>
-    )
+    const ui = $.ui.resolve(e)
+    const { Box } = ui
+    return <Box flexDirection="column" padding={1}>{widokPostepu($, ui, await read($, postep))}</Box>
   })
 
   on('ui.render', { component: 'Pane', requestId: PANEL_E }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const { Box, Text } = ui
     const et = await read($, etap)
+    const tabelkaPostepu = widokPostepu($, ui, await read($, postep))
     if (!et) {
       return (
         <Box flexDirection="column" padding={1} rowGap="sm">
           <Text weight="semibold" color={KOL.niebieski}>🧭 Etap projektu</Text>
           <Text color="subtle">Ten folder nie ma docs/STAN.md ani STAN.md.</Text>
+          {tabelkaPostepu}
         </Box>
       )
     }
@@ -780,6 +787,7 @@ export const register: Register = on => {
           </Box>
         )}
         <Text color="subtle" size="caption">{`Źródło: ${et.plik} · odświeża się po każdej odpowiedzi`}</Text>
+        {tabelkaPostepu}
       </Box>
     )
   })
@@ -803,7 +811,7 @@ export const register: Register = on => {
       <Box flexDirection="column" padding={1} rowGap="sm">
         {s.kind === 'pisze' && <Text color="subtle">✍️ Piszę prostym językiem…</Text>}
         {s.kind === 'blad' && <Text color="error">{s.tekst}</Text>}
-        {s.kind !== 'pisze' && !w && <Text color="subtle">Kliknij „Wyjaśnij” nad polem wpisywania albo wpisz /wyjasnij.</Text>}
+        {s.kind !== 'pisze' && !w && <Text color="subtle">Kliknij „Explain” nad polem wpisywania albo wpisz /wyjasnij.</Text>}
         {s.kind !== 'pisze' && w && czesci && (
           <Box flexDirection="column" rowGap="sm">
             <Box flexDirection="column">
