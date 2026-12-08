@@ -2,9 +2,10 @@
 
 Użycie (z folderu projektu):
   python3 etap.py sprawdz <etap> [--projekt DIR]
-  etap: plan | budowa | kontrola | wdrozenie | stan
+  etap: projekt | plan | budowa | kontrola | wdrozenie | stan
 Wynik: linie „OK: …”, „UWAGA: …”, „BLOKADA: …”. Kod wyjścia 1, gdy jest choć jedna BLOKADA.
-  plan      - docs/pomysl.md z werdyktem „budować”
+  projekt   - docs/pomysl.md z werdyktem „budować”
+  plan      - jak projekt; brak docs/projekt.md = UWAGA (starsze projekty bez etapu 2)
   budowa    - docs/plan.md scalony na main (origin/main albo main), z co najmniej jednym krokiem
   kontrola  - plan na main, wszystkie kroki [x], każdy [x] ma „Dowód”
   wdrozenie - jak kontrola + docs/kontrola.md z wynikiem OK
@@ -21,7 +22,7 @@ from pathlib import Path
 MAX_LINII = 60
 MAX_ZNAKOW = 4000
 KROK = re.compile(r"^\s*[-*] \[( |x|X)\]\s+(.*)")
-ETAPY = ("plan", "budowa", "kontrola", "wdrozenie", "stan")
+ETAPY = ("projekt", "plan","budowa", "kontrola", "wdrozenie", "stan")
 
 
 def czytaj(p):
@@ -132,8 +133,13 @@ def sprawdz_kontrole(root, wyn):
 def sprawdz(etap, root):
     root = Path(root)
     wyn = []
-    if etap == "plan":
+    if etap in ("projekt", "plan"):
         sprawdz_plan_wejscie(root, wyn)
+        if etap == "plan":
+            if (root / "docs" / "projekt.md").is_file():
+                wyn.append(("OK", "jest docs/projekt.md (makiety i ekrany)"))
+            else:
+                wyn.append(("UWAGA", "brak docs/projekt.md - zaproponuj /projekt (makiety) przed planem; można pominąć"))
     elif etap in ("budowa", "kontrola", "wdrozenie"):
         k = plan_z_main(root, wyn)
         if k is not None and etap in ("kontrola", "wdrozenie"):
@@ -173,6 +179,10 @@ def test():
     przypadki = [
         ("plan bez pomysłu", "plan", {"docs/STAN.md": stan}, True, 1),
         ("plan z werdyktem", "plan", {"docs/pomysl.md": "Werdykt: **budować**\n", "docs/STAN.md": stan}, True, 0),
+        ("projekt bez pomysłu", "projekt", {"docs/STAN.md": stan}, True, 1),
+        ("projekt z werdyktem", "projekt", {"docs/pomysl.md": "Werdykt: budować\n", "docs/STAN.md": stan}, True, 0),
+        ("plan z projektem", "plan", {"docs/pomysl.md": "Werdykt: budować\n", "docs/projekt.md": "# Projekt\n",
+                                      "docs/STAN.md": stan}, True, 0),
         ("plan, gotowe narzędzie", "plan", {"docs/pomysl.md": "Werdykt: gotowe narzędzie\n"}, True, 1),
         ("budowa bez planu", "budowa", {"docs/STAN.md": stan}, True, 1),
         ("budowa, plan nie scalony", "budowa", {"docs/plan.md": plan_otw}, False, 1),
@@ -196,7 +206,12 @@ def test():
             if kod != oczekiwany:
                 zle += 1
                 print(f"ZLE: {nazwa}: kod {kod}, oczekiwany {oczekiwany}: {wyn}")
-    print(f"etap.py test: {len(przypadki) - zle}/{len(przypadki)} OK")
+    with tempfile.TemporaryDirectory() as d:  # plan bez projektu: przechodzi, ale z UWAGA o /projekt
+        wyn = sprawdz("plan", _repo(d, {"docs/pomysl.md": "Werdykt: budować\n", "docs/STAN.md": stan}))
+        if not any(p == "UWAGA" and "/projekt" in t for p, t in wyn):
+            zle += 1
+            print(f"ZLE: plan bez projektu nie daje UWAGA: {wyn}")
+    print(f"etap.py test: {len(przypadki) + 1 - zle}/{len(przypadki) + 1} OK")
     return 1 if zle else 0
 
 

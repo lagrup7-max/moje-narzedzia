@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # /co-dalej - gdzie jesteśmy i co teraz
 
-Etapy (numer do odpowiedzi, z 7): **1 pomysł** (`/pomysl`) → **2 projekt** (makiety; komenda w przygotowaniu - na razie pomijany) → **3 plan** (`/plan-budowy`) → **4 budowa** (`/budowa`, krok po kroku) → **5 kontrola** (`/kontrola`, nowa sesja na Opusie) → **6 wydanie** (`/wdrozenie`) → **7 rozwój** (zmiany po wydaniu).
+Etapy (numer do odpowiedzi, z 7): **1 pomysł** (`/pomysl`) → **2 projekt** (`/projekt`, makiety do wyboru) → **3 plan** (`/plan-budowy`) → **4 budowa** (`/budowa`, krok po kroku) → **5 kontrola** (`/kontrola`, nowa sesja na Opusie) → **6 wydanie** (`/wdrozenie`) → **7 rozwój** (zmiany po wydaniu).
 Etap rozpoznawaj po nazwie w polu Faza, nie po numerze: starsze STAN mają dawną numerację (etap 0 = pomysł, 2 = plan, 3 = budowa, 4 = kontrola, 5 = wdrożenie).
 
 1. Przeczytaj tylko `docs/STAN.md` i `docs/przekaz.md` (jeśli jest). Nie czytaj kodu ani historii.

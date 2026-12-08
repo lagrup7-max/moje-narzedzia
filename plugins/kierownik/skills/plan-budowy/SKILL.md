@@ -10,12 +10,13 @@ argument-hint: "[uwagi do planu]"
 Użytkownik nie programuje i decyduje. Ty planujesz, rekomendujesz i tłumaczysz prostym językiem.
 
 ## 1. Kontekst (bez pytań)
-Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Bramka: `sprawdz plan`; BLOKADA (brak `docs/pomysl.md` albo werdykt inny niż „budować”) = zaproponuj `/pomysl` i zakończ.
-Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/plan.md`, jeśli już jest (wtedy popraw go zamiast pisać od nowa). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku).
+Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Bramka: `sprawdz plan`; BLOKADA (brak `docs/pomysl.md` albo werdykt inny niż „budować”) = zaproponuj `/pomysl` i zakończ. UWAGA „brak docs/projekt.md” = zaproponuj najpierw `/projekt` (makiety oszczędzają przeróbek w budowie); gdy użytkownik woli pominąć, planuj dalej.
+Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md`, `docs/projekt.md` (jeśli jest) oraz `docs/plan.md`, jeśli już jest (wtedy popraw go zamiast pisać od nowa). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku).
 
 ## 2. Kroki pionowe
 - Podziel najmniejszą wersję na **kroki pionowe**. Każdy krok daje coś widocznego, co da się kliknąć, np. „można się zalogować”. Nie dziel na warstwy techniczne, np. „baza danych”. Zwykle wychodzi 4-10 kroków.
 - **Krok 1 = szkielet:** pusta aplikacja w wybranym stacku, która się uruchamia i jest wdrożona pod publicznym adresem. Wdrażasz od pierwszego dnia, żeby na końcu nie było niespodzianek.
+- Gdy jest `docs/projekt.md`: kroki idą za ścieżkami użytkownika, szkielet wnosi system wyglądu (`makiety/wyglad.css`), a „Jak sprawdzisz” porównuje ekran z wybraną makietą. Treści „co dostarczasz Ty” wpisz jako „[ty]” do kroków, które ich potrzebują.
 - Każdy krok ma: cel (1 zdanie), **Jak sprawdzisz** (czynność dla nie-programisty, np. „otwórz adres, wpisz X, widzisz Y”), rozmiar (mały/średni/duży) i klasę pracy: Opus (domyślnie; zawsze przy danych, logowaniu, bezpieczeństwie, architekturze, płatnościach) albo Sonnet (typowy krok, gdy wynik będzie równie dobry). W razie wątpliwości Opus. Haiku nie pisze kodu.
 - Ryzyka i pytania otwarte wpisz tylko wtedy, gdy zmieniają kolejność kroków albo wybór stacku. Niepewne ryzyko sprawdź testem we wczesnym kroku, zamiast od razu zakładać nowe konta, organizacje czy usługi.
 - Dane, które aplikacja zapisuje na żywo (np. plik listy), trzymaj poza plikami zmienianymi przez PR-y kroków (osobne repo albo gałąź) - inaczej scalanie PR nadpisuje zmiany z telefonu.

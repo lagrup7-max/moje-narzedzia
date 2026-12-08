@@ -7,7 +7,7 @@
   },
   "plugins": [
     { "name": "rdzen", "source": "./plugins/rdzen", "description": "Pamięć projektu (STAN.md wczytywany sam, /end), strażnik jednego źródła narzędzi, /nowy-projekt, /aktualizuj, wersje narzędzi w zajawce, CHANGELOG." },
-    { "name": "kierownik", "source": "./plugins/kierownik", "description": "Prowadzenie projektu: /pomysl (etap 1), /plan-budowy (3), /budowa (4, krok po kroku z PR), /kontrola (5), /wdrozenie (6) i /co-dalej." },
+    { "name": "kierownik", "source": "./plugins/kierownik", "description": "Prowadzenie projektu: /pomysl (etap 1), /projekt (2, makiety), /plan-budowy (3), /budowa (4, krok po kroku z PR), /kontrola (5), /wdrozenie (6) i /co-dalej." },
     { "name": "stack-strona-statyczna", "source": "./plugins/stack-strona-statyczna", "description": "Paczka stacku: strona statyczna na GitHub Pages (wiedza z pilotażu); wczytuje się, gdy CLAUDE.md projektu ją wskazuje." },
     { "name": "jakosc", "source": "./plugins/jakosc", "description": "Szukanie błędu krok po kroku i sprawdzenie przed słowem gotowe (z obra/superpowers, MIT); włączają się same." },
     { "name": "oszczedzanie", "source": "./plugins/oszczedzanie", "description": "work-smart: dobór trybu, modelu i doradcy przy dużych zadaniach (jakość przed oszczędnością); podpowiedź przy dużym kontekście." },

@@ -8,6 +8,8 @@ Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na gór
 - 2026-12-07 pasek-kierownika 0.3.9: pigułki liczników wysokości przycisków (wariant C: mała czcionka + odstęp xs); wiersz testu usunięty
 - 2026-12-07 pasek-kierownika 0.3.8: liczniki znów obramowanymi pigułkami; tymczasowy wiersz testu wysokości (wzór Etapy + pigułki A-F)
 - 2026-12-07 pasek-kierownika 0.3.7: liczniki jako przyciski - ta sama wysokość co Etapy itd., kliknięcie odświeża liczniki
+- 2026-12-07 rdzen 0.4.1: KATALOG z etapem 2 `/projekt`
+- 2026-12-07 kierownik 0.5.0: etap 2 `/projekt` - ścieżki, ekrany ze stanami, 2-3 klikalne makiety do wyboru, system wyglądu, lista treści; plan, budowa i kontrola z niego korzystają; bramka `sprawdz projekt`
 - 2026-12-07 pasek-kierownika 0.3.6: niższe ramki liczników (mniejsza czcionka w pigułkach, jaśniejsze dopiski)
 - 2026-12-07 pasek-kierownika 0.3.5: liczniki w 2. linii znów w ramkach i normalną czcionką (czytelniej)
 - 2026-12-07 pasek-kierownika 0.3.4: szczegóły sesji w 1. linii, mniejsze liczniki w 2. (mniej zawijania), białe napisy przycisków

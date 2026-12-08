@@ -10,14 +10,14 @@ argument-hint: "[na co zwrócić uwagę]"
 Jesteś niezależnym kontrolerem. Nie poprawiasz kodu, tylko szukasz problemów i opisujesz je. Poprawki zrobi `/budowa`. Użytkownik nie programuje: pisz prosto.
 
 ## 1. Kontekst (bez pytań)
-Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/plan.md`, `docs/decyzje.md`, `docs/pomysl.md` i `docs/kontrola.md`, jeśli jest (wtedy sprawdź, czy poprzednie uwagi zamknięto). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Bramka `sprawdz kontrola`: BLOKADA o krokach nieskończonych (`[ ]`) = powiedz, których, zaproponuj `/budowa` i zakończ. BLOKADA „bez Dowód” nie zatrzymuje - to znalezisko do punktu 2.1.
+Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/plan.md`, `docs/decyzje.md`, `docs/pomysl.md`, `docs/projekt.md` (jeśli jest) i `docs/kontrola.md`, jeśli jest (wtedy sprawdź, czy poprzednie uwagi zamknięto). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Bramka `sprawdz kontrola`: BLOKADA o krokach nieskończonych (`[ ]`) = powiedz, których, zaproponuj `/budowa` i zakończ. BLOKADA „bez Dowód” nie zatrzymuje - to znalezisko do punktu 2.1.
 Model: kontrola idzie na Opusie. Gdy pracujesz na słabszym modelu, zaproponuj nową sesję na Opusie i zakończ. Nie zmieniaj modelu w trakcie rozmowy, bo każe to wczytać ją od nowa. Wyjście awaryjne: gdy użytkownik napisze, że limit Opusa jest wyczerpany i kontrola nie może czekać, rób ją na Sonnecie z effortem high i zapisz w `docs/kontrola.md` na górze: „Kontrola bez Opusa - powtórzyć na Opusie”; tę samą uwagę wpisz do „Następny krok” w STAN.
 
 ## 2. Sprawdzenia
 1. **Dowody:** każdy krok `[x]` ma dowód. STAN i decyzje zgadzają się z kodem (np. nie ma funkcji, której nie ma w planie, ani funkcji z planu, której brakuje w kodzie).
 2. **Wszystkie testy razem**, na aktualnym `main`. Podaj wynik liczbowo.
 3. **Bezpieczeństwo:** szukaj w repo i historii git kluczy, haseł, tokenów i danych osobowych. Repo publiczne zawiera tylko to, co ma być publiczne. Klucze mają tylko potrzebne uprawnienia i znaną datę wygaśnięcia (mniej niż 30 dni = znalezisko ważne). Dane wpisywane przez użytkownika nie trafiają do strony jako kod (np. przez `innerHTML`).
-4. **Codzienne użycie:** brak internetu, odświeżenie strony, dwa urządzenia naraz, polskie znaki, pusta lista albo bardzo długi wpis. Sprawdź to w kodzie albo testem, nie zgaduj.
+4. **Codzienne użycie:** brak internetu, odświeżenie strony, dwa urządzenia naraz, polskie znaki, pusta lista albo bardzo długi wpis. Sprawdź to w kodzie albo testem, nie zgaduj. Gdy jest `docs/projekt.md`: każdy ekran ma stany z projektu, a wygląd zgadza się z wybraną makietą (zrzut ekranu, gdy możesz go zrobić; różnice to znaleziska).
 5. **Test całości dla użytkownika:** lista 5-10 czynności „zrób po kolei na telefonie/komputerze” przez całą aplikację, każda z oczekiwanym wynikiem. Poproś o wykonanie i o odpowiedź „wszystko OK” albo numer czynności, która nie zadziałała.
 
 ## 3. Wynik

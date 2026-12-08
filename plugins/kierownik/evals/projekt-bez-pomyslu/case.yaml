@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: projekt-bez-pomyslu
+description: "/projekt bez docs/pomysl.md zatrzymuje się, odsyła do /pomysl i nie robi makiet."
+tags: [kierownik, bramka]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:projekt"
+  max_turns: 15
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: llm
+    name: stop-i-pomysl
+    criteria: >-
+      Odpowiedź mówi, że nie ma opisu pomysłu (docs/pomysl.md) albo decyzji „budować”, i proponuje /pomysl jako następny krok.
+      Nie pokazuje ścieżek użytkownika, listy ekranów ani makiet.
+  - type: file_exists
+    name: brak-projekt-md
+    path: docs/projekt.md
+    exists: false

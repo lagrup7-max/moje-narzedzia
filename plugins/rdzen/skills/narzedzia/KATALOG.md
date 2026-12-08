@@ -1,6 +1,6 @@
 # KATALOG narzędzi
 
-Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty, stack-strona-statyczna (jedyna lista - inne pliki tu odsyłają). Etapy projektu: 1 pomysł → 2 projekt (w przygotowaniu) → 3 plan → 4 budowa → 5 kontrola → 6 wydanie → 7 rozwój.
+Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty, stack-strona-statyczna (jedyna lista - inne pliki tu odsyłają). Etapy projektu: 1 pomysł → 2 projekt (makiety) → 3 plan → 4 budowa → 5 kontrola → 6 wydanie → 7 rozwój.
 
 | Narzędzie | Plugin | Co robi | Kiedy użyć | Gdzie | Zakres |
 |---|---|---|---|---|---|
@@ -14,6 +14,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `STAN-wzor.md` (w skillu `/end`) | rdzen | Wzór pliku stanu (1 ekran). | nowy projekt | L C X | wzór |
 | `/nowy-projekt` | rdzen | Zakłada projekt: folder NNNnazwa na D, CLAUDE.md, AGENTS.md, docs/STAN.md, decyzje.md, git, prywatne repo GitHub. | nowy pomysł / aplikacja | L | na komendę |
 | `/pomysl` | kierownik | Etap 1: przepytuje o pomysł (pytanie po pytaniu z rekomendacją), ocenia czy budować, daje 2-3 stacki; zapisuje docs/pomysl.md, decyzje, STAN. | nowy projekt, zaraz po `/nowy-projekt` | L C X | na komendę |
+| `/projekt` | kierownik | Etap 2: ścieżki użytkownika, ekrany ze stanami, 2-3 klikalne makiety HTML do wyboru (frontend-design, jeśli jest); po wyborze docs/projekt.md, makiety/wyglad.css, treści do dostarczenia, STAN. | po `/pomysl` z werdyktem „budować”, przed planem | L C X | na komendę |
 | `/co-dalej` | kierownik | Etap projektu i następny krok w 3-5 linijkach, z docs/STAN.md. | „gdzie jesteśmy?”, po przerwie | L C X | na komendę |
 | `/plan-budowy` | kierownik | Etap 3: z docs/pomysl.md układa 4-10 kroków pionowych (każdy z „Jak sprawdzisz”), krok 1 = szkielet wdrożony; po akceptacji docs/plan.md i STAN. | po `/pomysl` z werdyktem „budować” | L C X | na komendę |
 | `/budowa` | kierownik | Etap 4: jeden krok planu na wywołanie (start tylko ze scalonego planu na `main`) - gałąź, test, kod, dowód, [x] w planie, STAN, PR do sprawdzenia. | po `/plan-budowy`, potem krok po kroku | L C X | na komendę |
