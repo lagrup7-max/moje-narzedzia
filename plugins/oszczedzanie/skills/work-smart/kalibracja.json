@@ -111,6 +111,26 @@
    "wywolania_srednio": 14,
    "minuty_srednio": 3,
    "uwagi": "subagent Agent bez skilla; narzut startu 62 tys.; cache_read 1,39 mln, cache_write 169 tys., wyjscie 23 tys.; jedno wywolanie z wsadem szacunkowo ~4x taniej"
+  },
+  {
+   "data": "2026-12-08",
+   "projekt": "007srodowisko-d",
+   "zadanie": "analiza 19 modow z 15 repo (README wszystkich, kod ok. 9 kandydatow, skan bezpieczenstwa skryptem, 2 testy claude plugin test)",
+   "model": "opus/medium",
+   "tryb": "ta sesja, bez subagentow, skrypty gh api + grep",
+   "szacunek": "Ekstra ~40% okna 5h, ~12% tygodnia",
+   "wynik": "~8% okna 5h (50->58%), ~1% tygodnia (80->81%)",
+   "uwagi": "README pobrane skryptem (27 tys. slow) i czytane w paczkach; kod czytany fragmentami po grep. Szacunek dla pracy w sesji glownej zawyzony ~5x."
+  },
+  {
+   "data": "2026-12-08",
+   "projekt": "007srodowisko-d",
+   "zadanie": "analiza 5 modow z 4 repo (runda 2; 3 repo pominiete jako duplikaty): README ~11 tys. slow, kod fragmentami po grep, skan bezpieczenstwa",
+   "model": "opus/medium",
+   "tryb": "ta sesja, bez subagentow, doradca 1x",
+   "szacunek": "5-7% okna 5h, ~1% tygodnia",
+   "wynik": "~5% okna 5h (64->69%), ~1% tygodnia (81->82%)",
+   "uwagi": "Szacunek trafny po kalibracji z rundy 1. Najwiecej tokenow: README skins (3,5 tys. slow) i terminal-browser - mozna bylo uciac po sekcji instalacji."
   }
  ],
  "_waga_modelu": "15.11 wg cennika API (Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5 0,10/0,50 USD za mln; Haiku x5 powyzej 100 tys. tokenow promptu). Wczesniej sonnet 0.2, haiku 0.07. Wagi limitu abonamentu nieznane - koryguj pomiarami.",

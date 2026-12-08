@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 oszczedzanie 0.1.2: kalibracja work-smart - 2 pomiary z analizy modów (szacunek w sesji głównej był zawyżony ~5x, po kalibracji trafny); działanie bez zmian
 - 2026-12-08 straznik-d 0.1.0: nowy plugin (tylko Windows) - tool.check pyta człowieka o zapis Write/Edit/NotebookEdit poza D:\ i poza ~/.claude, ~/.codex, ~/.agents (ścieżki względne, 8.3, Git Bash, junctiony przez realPath) oraz o rekursywne usuwanie junctiona w PowerShell/Bash; cmd /c rmdir na linku przechodzi; błąd sprawdzenia = pytanie; 16 testów (claude plugin test)
 - 2026-12-08 rdzen 0.4.9: KATALOG - wiersz strażnika D (straznik-d)
 - 2026-12-08 pasek-kierownika 0.3.22: kopia KATALOG z wierszem strażnika D (Tools); działanie bez zmian
