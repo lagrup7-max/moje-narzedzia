@@ -2,6 +2,8 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 rdzen 0.4.2: KATALOG - opis paska kierownika 0.3.13
+- 2026-12-08 pasek-kierownika 0.3.13: Sesja żółta od 25%, pomarańczowa od 35%, czerwona od 40%; cache bez długości okna (tylko minuty); przycisk Zrób to (zgoda, żeby Claude sam wykonał krok, o który prosi)
 - 2026-12-07 pasek-kierownika 0.3.12: większy odstęp między rzędami przycisków, mniejszy między rzędami pigułek
 - 2026-12-07 pasek-kierownika 0.3.11: odstęp między rzędami przycisków 1 kratka (przyciski nie nachodzą na siebie)
 - 2026-12-07 pasek-kierownika 0.3.10: 1. linia jednym tekstem (bez przeskoku po nazwie projektu), odstęp w pionie między rzędami przycisków

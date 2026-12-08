@@ -1,7 +1,7 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
-// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
+// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): Sesja (% kontekstu: żółty od 25%, pomarańczowy od 35%, czerwony od 40%) / 5h / Tydzień z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
+// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy · Zrób to
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
@@ -21,8 +21,18 @@ const PYTANIE_END =
   '(także praca wykonana po ostatnim /end; gdy projekt nie ma pliku stanu, oceń, czy coś warto zapisać). ' +
   'Odpowiedz w 1-2 linijkach: „najpierw /end, potem /clear” albo „możesz od razu /clear” ' +
   'i co dokładnie by przepadło. Niczego nie zapisuj ani nie zmieniaj.'
+// Zrób to: zgoda na jeden krok z ostatniej odpowiedzi (nie ogólna); logowanie, hasło, płatność i okienka zgody zostają u użytkownika.
+const ZROB_TO =
+  'Zrób to za mnie: zgadzam się, żebyś sam wykonał krok, o który prosisz mnie w ostatniej odpowiedzi ' +
+  '(np. wejście na stronę i sprawdzenie czegoś), swoimi narzędziami. Jeśli część wymaga mojego logowania, ' +
+  'hasła, płatności albo zgody w okienku - zrób resztę i powiedz krótko, co zostało dla mnie.'
 const NIEBIESKI = '#4c6ef5'
 const ZIELONY = '#3fb950'
+// Sesja: progi niższe niż przy limitach - cel to sesja do 40% kontekstu (od 40% świeci też Koniec).
+const SESJA_ZOLTY = 25
+const SESJA_POMARANCZ = 35
+const ZOLTY = '#e3b341'
+const POMARANCZ = '#f0883e'
 const K_HISTORIA = 'historia-wyjasnien'
 const K_SLOWA = 'poznane-slowa'
 
@@ -65,6 +75,13 @@ function kolor(pct: number | null, ostrzez: number, alarm: number): string {
   if (pct == null) return 'inactive'
   if (pct >= alarm) return 'error'
   if (pct >= ostrzez) return 'warning'
+  return NIEBIESKI
+}
+function kolorSesji(pct: number | null): string {
+  if (pct == null) return 'inactive'
+  if (pct >= PROG_END) return 'error'
+  if (pct >= SESJA_POMARANCZ) return POMARANCZ
+  if (pct >= SESJA_ZOLTY) return ZOLTY
   return NIEBIESKI
 }
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
@@ -491,8 +508,7 @@ export const register: Register = on => {
 
     // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
     // wysokość jak przyciski: mała czcionka + odstęp „xs” w pionie (wybrane z testu A-F w 0.3.8, wariant C)
-    const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
-      const k = kolor(pct, ostrzez, alarm)
+    const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, k: string) => {
       return (
         <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
           <Text color={k} size="footnote">●</Text>
@@ -502,11 +518,9 @@ export const register: Register = on => {
       )
     }
 
-    // cache: ile zostało z okna (1 h albo 5 min)
+    // cache: tylko ile minut zostało (długość okna 1 h / 5 min nie jest pokazywana)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
-    const cacheCiepla = (cachePozostalo ?? 0) > 0
-    const cacheKolor = cacheCiepla ? ZIELONY : 'warning'
-    const cacheNazwa = cacheCiepla ? `cache ${l?.cacheTtl === 5 * 60_000 ? '5m' : '1h'}` : 'cache zimny'
+    const cacheKolor = (cachePozostalo ?? 0) > 0 ? ZIELONY : 'warning'
 
     // linia 2: szczegóły przyciszone
     const szczegoly = [
@@ -530,9 +544,9 @@ export const register: Register = on => {
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={0.45}>
           {l ? (
             [
-              chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, PROG_END, 80),
-              chip('h5', '5h', l.h5Pct, reset(l.h5Reset), 75, 90),
-              chip('tydz', 'Tydzień', l.tydzPct, reset(l.tydzReset), 75, 90),
+              chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, kolorSesji(l.ctxPct)),
+              chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor(l.h5Pct, 75, 90)),
+              chip('tydz', 'Tydzień', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
             ]
           ) : (
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
@@ -540,7 +554,7 @@ export const register: Register = on => {
           {cachePozostalo != null ? (
             <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
               <Text color={cacheKolor} size="footnote">●</Text>
-              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
+              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`cache (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
@@ -553,6 +567,7 @@ export const register: Register = on => {
           <Button key="end" label={pora ? 'Koniec · zapisz i /clear' : 'Koniec'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
           <Button key="wyczysc" label="Wyczyść" onPress={() => wpisz($, '/clear')} />
           <Button key="dzialamy" label="Działamy" onPress={() => wyslij($, 'Działamy dalej')} />
+          <Button key="zrob-to" label="Zrób to" onPress={() => wyslij($, ZROB_TO)} />
         </Box>
       </Box>
     )
