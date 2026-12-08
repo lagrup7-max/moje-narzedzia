@@ -40,6 +40,9 @@ export type Stan = { kind: 'pusto' | 'pisze' | 'gotowe' | 'blad'; tekst: string 
 
 export type Wpis = { czas: number; projekt: string; tekst: string; dokladnie: boolean }
 
+// Subagenci przy przycisku Progress: aktywne = w pracy (pending/running/waiting), czekaja = id tych, które czekają na zgodę człowieka.
+export type Agenci = { aktywne: number; czekaja: string[] }
+
 declare module 'claude-code' {
   interface PluginState {
     'pasek-kierownika': {
@@ -55,6 +58,7 @@ declare module 'claude-code' {
       ogladany: number
       etap: Etap | null
       postep: Odczyt | null
+      agenci: Agenci
     }
   }
 }

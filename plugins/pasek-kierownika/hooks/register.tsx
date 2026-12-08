@@ -1,13 +1,13 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
 // linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ile % limitu 5h zużyła ta sesja · ostatnia odpowiedź · model · trafienia cache
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
-// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
+// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Stan, Wpis } from '../types'
+import type { Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Stan, Wpis } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -47,6 +47,7 @@ const historia = atom({ plugin: 'pasek-kierownika', key: 'historia' } as const, 
 const ogladany = atom({ plugin: 'pasek-kierownika', key: 'ogladany' } as const, 0)
 const etap = atom({ plugin: 'pasek-kierownika', key: 'etap' } as const, null as Etap | null)
 const h5sesja = atom({ plugin: 'pasek-kierownika', key: 'h5sesja' } as const, null as H5Sesja | null)
+const agenci = atom({ plugin: 'pasek-kierownika', key: 'agenci' } as const, { aktywne: 0, czekaja: [] } as Agenci)
 
 const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -261,6 +262,41 @@ async function uruchom($: EngineInterface, nazwy: string[]) {
     }
   }
   $.ui.toast(`Nie udało się uruchomić /${nazwy[0]} — wpisz ją ręcznie`)
+}
+
+// Przycisk: praca zaczęta wprost w naciśnięciu bywa przerywana, gdy naciśnięcie się kończy (stąd „przycisk nie czeka >10 s”).
+// $.clock.after uruchamia ją w osobnym wywołaniu, które trwa do końca komendy (mechanizm z moda skins, analiza modów rozdz. 7 pkt 8).
+function poKliknieciu($: EngineInterface, praca: () => Promise<unknown>) {
+  $.clock.after(1, () => praca().catch(err => dziennik($, `przycisk: ${String(err).slice(0, 200)}`)))
+}
+
+// ---------- subagenci (licznik przy przycisku Progress, zero tokenów) ----------
+// Lista z silnika ($.agent.list), nie liczenie zdarzeń: odporna na zgubione zdarzenie i przeładowanie moda.
+const W_PRACY = new Set(['pending', 'running', 'waiting'])
+let liczeAgentow = false
+let ponownieAgentow = false
+async function odswiezAgentow($: EngineInterface): Promise<void> {
+  if (liczeAgentow) {
+    ponownieAgentow = true
+    return
+  }
+  liczeAgentow = true
+  try {
+    const wPracy = (await $.agent.list()).filter(a => W_PRACY.has(a.status))
+    const ids = new Set(wPracy.map(a => a.id))
+    await update($, agenci, s => {
+      const czekaja = s.czekaja.filter(id => ids.has(id))
+      return s.aktywne === wPracy.length && czekaja.length === s.czekaja.length ? s : { aktywne: wPracy.length, czekaja }
+    })
+  } catch (err) {
+    await dziennik($, `agenci: ${String(err).slice(0, 200)}`)
+  } finally {
+    liczeAgentow = false
+  }
+  if (ponownieAgentow) {
+    ponownieAgentow = false
+    await odswiezAgentow($)
+  }
 }
 
 
@@ -524,10 +560,12 @@ export const register: Register = on => {
     void odswiez($)
     void odswiezNaglowek($)
     void odswiezEtap($)
-    // zegar: co 15 s przerysuj pasek (cache, „ostatnia”), co minutę odczytaj liczniki (bez tokenów)
+    void odswiezAgentow($)
+    // zegar: co 15 s przerysuj pasek (cache, „ostatnia”) i sprawdź subagentów, co minutę odczytaj liczniki (bez tokenów)
     $.clock.every(15_000, async () => {
       zegar++
       await update($, tik, n => n + 1)
+      void odswiezAgentow($)
       if (zegar % 4 === 0) await odswiez($)
     })
     return next(e)
@@ -538,13 +576,19 @@ export const register: Register = on => {
     return { text: 'Wyjaśniam w panelu bocznym.' }
   })
 
+  // Hooki obserwujące: błąd paska nie może zatrzymać polecenia ani narzędzia. Własna praca w try,
+  // next(e) dokładnie raz; .catch woła next tylko, gdy hook nie zdążył (drugi next uruchomiłby narzędzie ponownie).
   on('prompt.submit', async ($, e, next) => {
-    await update($, polecenie, () => e.text.slice(0, 500))
-    await update($, akcje, () => [])
-    const nag = await read($, naglowek)
-    await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
+    try {
+      await update($, polecenie, () => e.text.slice(0, 500))
+      await update($, akcje, () => [])
+      const nag = await read($, naglowek)
+      await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
+    } catch (err) {
+      void dziennik($, `prompt.submit: ${String(err).slice(0, 200)}`)
+    }
     return next(e)
-  })
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
 
   // cache: po każdej odpowiedzi modelu (koniec tury) i przy każdym kroku z narzędziem w trakcie tury
   on('session.measure', { changed: 'promptCache' }, async ($, e, next) => {
@@ -553,17 +597,46 @@ export const register: Register = on => {
   })
 
   on('tool.call', async ($, e, next) => {
-    if (!e.agentId) void $.session.usage().then(u => zapiszCache($, u.promptCache)).catch(() => {})
-    if (!e.agentId && ZMIENIA.test(e.tool)) {
-      const x = e as unknown as { command?: unknown; file_path?: unknown }
-      const co = x.command != null ? `Uruchomił polecenie: ${String(x.command).slice(0, 160)}` : `Zmienił plik: ${String(x.file_path ?? '')}`
-      await update($, akcje, l => [...l, co].slice(-30))
+    const agent = e.agentId
+    try {
+      if (!agent) void $.session.usage().then(u => zapiszCache($, u.promptCache)).catch(() => {})
+      if (!agent && ZMIENIA.test(e.tool)) {
+        const x = e as unknown as { command?: unknown; file_path?: unknown }
+        const co = x.command != null ? `Uruchomił polecenie: ${String(x.command).slice(0, 160)}` : `Zmienił plik: ${String(x.file_path ?? '')}`
+        await update($, akcje, l => [...l, co].slice(-30))
+      }
+      if (agent) void odswiezAgentow($)
+    } catch (err) {
+      void dziennik($, `tool.call: ${String(err).slice(0, 200)}`)
+    }
+    if (!agent) return next(e)
+    // subagent: po narzędziu (także po decyzji w okienku zgody) zdejmij „czeka na zgodę”
+    const wynik = await next(e)
+    try {
+      await update($, agenci, s => (s.czekaja.includes(agent) ? { ...s, czekaja: s.czekaja.filter(id => id !== agent) } : s))
+    } catch (err) {
+      void dziennik($, `agenci po narzędziu: ${String(err).slice(0, 200)}`)
+    }
+    return wynik
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
+  // Okienko zgody dla subagenta = czeka na człowieka (żółty licznik). Tylko obserwacja: decyzję zostawia silnikowi i Tobie.
+  on('classic.PermissionRequest', async ($, e, next) => {
+    const agent = e.agent_id
+    if (agent) {
+      try {
+        await update($, agenci, s => (s.czekaja.includes(agent) ? s : { ...s, czekaja: [...s.czekaja, agent] }))
+        void odswiezAgentow($)
+      } catch (err) {
+        void dziennik($, `zgoda: ${String(err).slice(0, 200)}`)
+      }
     }
     return next(e)
-  })
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
 
   on('turn.complete', async ($, e, next) => {
     const wynik = await next(e)
+    void odswiezAgentow($)
     if (!e.agentId) {
       await update($, odpowiedz, () => (wynik.text ?? '').slice(0, 3000))
       await odswiezNaglowek($, { ostatnia: await $.clock.now(), trafienia: trafieniaZ(wynik) ?? (await read($, naglowek))?.trafienia ?? null })
@@ -615,6 +688,7 @@ export const register: Register = on => {
     }
 
     // ile % limitu 5h zużyła ta sesja (od jej początku, jak czas sesji)
+    const ag = await read($, agenci)
     const h5s = await read($, h5sesja)
     const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)} z 5h` : null
 
@@ -660,14 +734,17 @@ export const register: Register = on => {
           ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
-          <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
+          <Button key="etap" onPress={async () => { void odswiezEtap($); void odswiezPostep($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }}>
+            Progress
+            {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}
+          </Button>
           <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
           <Button key="wyjasnij" label="Explain" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
-          <Button key="end-pytanie" label="End?" onPress={() => { void dziennik($, 'klik end-pytanie'); void wyslij($, PYTANIE_END) }} />
-          <Button key="end" label={pora ? '/end · zapisz i /clear' : '/end'} variant={pora ? 'primary' : 'secondary'} onPress={() => uruchom($, ['end', 'rdzen:end'])} />
+          <Button key="end-pytanie" label="End?" onPress={() => { void dziennik($, 'klik end-pytanie'); poKliknieciu($, () => wyslij($, PYTANIE_END)) }} />
+          <Button key="end" label={pora ? '/end · zapisz i /clear' : '/end'} variant={pora ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, () => uruchom($, ['end', 'rdzen:end']))} />
           <Button key="wyczysc" label="/clear" onPress={() => wpisz($, '/clear')} />
-          <Button key="dzialamy" label="Continue" onPress={() => wyslij($, 'Działamy dalej')} />
-          <Button key="zrob-to" label="Do it" onPress={() => wyslij($, ZROB_TO)} />
+          <Button key="dzialamy" label="Continue" onPress={() => poKliknieciu($, () => wyslij($, 'Działamy dalej'))} />
+          <Button key="zrob-to" label="Do it" onPress={() => poKliknieciu($, () => wyslij($, ZROB_TO))} />
         </Box>
       </Box>
     )
