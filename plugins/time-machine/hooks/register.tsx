@@ -205,7 +205,7 @@ async function pruneStore ($: Engine) {
  */
 async function startTurn ($: Engine) {
   if (!repo) return
-  if (!turn) turn = { label: '(outside a turn)', prompt: '', outside: true, start: null }
+  if (!turn) turn = { label: '(poza turą)', prompt: '', outside: true, start: null }
   if (turn.start) return
   turn.start = await tree($)
 }
@@ -234,7 +234,7 @@ async function finishTurn ($: Engine): Promise<{ tree: string; head: string | nu
   const here = await current($)
   // The files moved since the cursor without Claude, or this is the first turn
   const from = (here?.tree === start.tree ? here : [...await read($, STATES)].reverse().find(state => state.tree === start.tree)) ??
-    await addState($, start, here ? 'outside' : 'start', here ? 'changes outside Claude' : 'start of the session', here)
+    await addState($, start, here ? 'outside' : 'start', here ? 'zmiany poza Claude' : 'początek sesji', here)
   await addState($, now, 'turn', ended.label, from, ended.prompt)
   await update($, DIRTY, () => false)
   await previewChosen($)
@@ -258,15 +258,15 @@ async function refresh ($: Engine) {
 
 /** Puts the files as they were in state `id`; the person's unsaved changes become a state first. */
 async function goTo ($: Engine, id: number, read0?: { tree: string; head: string | null }): Promise<string> {
-  if (!repo) return 'Time Machine: this folder is not a git repository.'
+  if (!repo) return 'Time Machine: ten folder nie jest repozytorium git.'
   // Mid-turn, Claude works on files it has read: moving them under it would go unnoticed
-  if (turn && !turn.outside) return 'Time Machine: a turn is running. Jump when it ends.'
+  if (turn && !turn.outside) return 'Time Machine: trwa tura. Przejdź, gdy się skończy.'
   // A background agent's tool may be writing right now: the files would move under it
-  if (writing > 0) return 'Time Machine: a tool is still changing files. Jump when it ends.'
+  if (writing > 0) return 'Time Machine: narzędzie wciąż zmienia pliki. Przejdź, gdy skończy.'
   // A background agent's changes since the turn ended become a state of their own first
   const landed = turn?.outside && turn.start ? await finishTurn($) : undefined
   const target = (await read($, STATES)).find(state => state.id === id)
-  if (!target) return `Time Machine: there is no #${id}. /${COMMAND} lists them.`
+  if (!target) return `Time Machine: nie ma #${id}. /${COMMAND} pokazuje listę.`
 
   // Closing that turn, or undo and redo, have just read the tree: no second walk
   const now = landed ?? read0 ?? await refresh($)
@@ -276,12 +276,12 @@ async function goTo ($: Engine, id: number, read0?: { tree: string; head: string
   if (now.tree === target.tree) {
     await save($, await read($, STATES), target.id)
     await update($, DIRTY, () => false)
-    return `Time Machine: the files are already at #${id}.`
+    return `Time Machine: pliki już są w stanie #${id}.`
   }
   let kept = ''
   if (await read($, DIRTY)) {
-    const saved = await addState($, now, 'saved', 'your changes, kept before a jump', await current($))
-    kept = ` Your changes are safe: kept as #${saved.id}.`
+    const saved = await addState($, now, 'saved', 'twoje zmiany, zachowane przed skokiem', await current($))
+    kept = ` Twoje zmiany są bezpieczne: zachowane jako #${saved.id}.`
     await update($, DEPARTED, () => saved.id)
   } else {
     await update($, DEPARTED, () => leaving)
@@ -291,7 +291,7 @@ async function goTo ($: Engine, id: number, read0?: { tree: string; head: string
     moved = await move(runner($), repo, now.tree, target.tree)
   } catch (error) {
     if (!(error instanceof MoveBlocked)) throw error
-    return `Time Machine: not going to #${id}: ${error.message}.${error.paths.length > 0 ? ' Move them away first.' : ''}`
+    return `Time Machine: nie przechodzę do #${id}: ${error.message}.${error.paths.length > 0 ? ' Najpierw je przenieś.' : ''}`
   }
   await save($, await read($, STATES), target.id)
   await update($, DIRTY, () => false)
@@ -300,9 +300,9 @@ async function goTo ($: Engine, id: number, read0?: { tree: string; head: string
   await previewChosen($)
   // A move never touches HEAD: past a commit or a checkout, `git status` shows the difference
   const headMoved = target.head !== undefined && target.head !== now.head
-    ? ` HEAD has moved since #${id} (a commit or a checkout): the files went back, HEAD and the branch did not; git status shows the difference.`
+    ? ` HEAD przesunął się od #${id} (commit albo checkout): pliki wróciły, HEAD i gałąź nie; różnicę pokaże git status.`
     : ''
-  const text = `At #${id} · ${target.label} (${summary(moved)} changed).${kept}${headMoved}`
+  const text = `Jesteś w #${id} · ${target.label} (zmienione: ${summary(moved)}).${kept}${headMoved}`
   await update($, NOTE, () => text)
   $.clock.after(NOTE_MS, () => { void update($, NOTE, shown => shown === text ? null : shown) })
   return text
@@ -310,23 +310,23 @@ async function goTo ($: Engine, id: number, read0?: { tree: string; head: string
 
 /** Undo: the cursor's parent, or the cursor itself when the files moved off it. */
 async function undo ($: Engine): Promise<string> {
-  if (!repo) return 'Time Machine: this folder is not a git repository.'
+  if (!repo) return 'Time Machine: ten folder nie jest repozytorium git.'
   const now = await refresh($)
   const here = await current($)
-  if (!here) return 'Time Machine: nothing to undo yet.'
+  if (!here) return 'Time Machine: na razie nie ma czego cofnąć.'
   if (await read($, DIRTY)) return goTo($, here.id, now)
-  if (here.parent === null) return `Time Machine: #${here.id} is as far back as it goes.`
+  if (here.parent === null) return `Time Machine: #${here.id} to najwcześniejszy stan.`
   return goTo($, here.parent, now)
 }
 
 /** Redo: the newest state that came from the cursor. */
 async function redo ($: Engine): Promise<string> {
-  if (!repo) return 'Time Machine: this folder is not a git repository.'
+  if (!repo) return 'Time Machine: ten folder nie jest repozytorium git.'
   const now = await refresh($)
-  if (await read($, DIRTY)) return 'Time Machine: the files changed since; undo first, or pick a state.'
+  if (await read($, DIRTY)) return 'Time Machine: pliki zmieniły się od tego czasu; najpierw cofnij albo wybierz stan.'
   const cursor = await read($, CURSOR)
   const next = [...await read($, STATES)].reverse().find(state => state.parent === cursor)
-  return next ? goTo($, next.id, now) : 'Time Machine: nothing to redo.'
+  return next ? goTo($, next.id, now) : 'Time Machine: nie ma czego ponowić.'
 }
 
 /** What going to state `id` would change from the files as they are, for the footer. */
@@ -351,22 +351,25 @@ async function previewChosen ($: Engine) {
   if (chosen !== null) await preview($, chosen)
 }
 
+/** Tekst polecenia bez wstrzykniętych <system-reminder> (np. „You are operating in a git worktree”). */
+const bezPrzypomnien = (s: string) => s.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').replace(/\s+/g, ' ').trim()
+
 /** /timeline: no argument opens the pane; `<n>`, `undo` and `redo` move the files. */
 async function timeline ($: Engine, args: string): Promise<{ text: string }> {
   const arg = args.trim().replace(/^#/, '').toLowerCase()
-  if (arg === 'undo') return { text: await exclusive(() => undo($)) }
-  if (arg === 'redo') return { text: await exclusive(() => redo($)) }
+  if (arg === 'undo' || arg === 'cofnij') return { text: await exclusive(() => undo($)) }
+  if (arg === 'redo' || arg === 'ponow' || arg === 'ponów') return { text: await exclusive(() => redo($)) }
   if (arg !== '') {
     const id = Number(arg)
-    if (!Number.isInteger(id) || id < 1) return { text: `Time Machine: /${COMMAND} <n> | undo | redo` }
+    if (!Number.isInteger(id) || id < 1) return { text: `Time Machine: /${COMMAND} <n> | cofnij | ponów` }
     return { text: await exclusive(() => goTo($, id)) }
   }
   await $.ui.open({ id: PANE, title: 'Time Machine' })
   paneOpen = true
-  if (!repo) return { text: 'Time Machine: this folder is not a git repository.' }
+  if (!repo) return { text: 'Time Machine: ten folder nie jest repozytorium git.' }
   await exclusive(() => refresh($))
   const states = await read($, STATES)
-  if (states.length === 0) return { text: 'Time Machine: no turn has changed files yet.' }
+  if (states.length === 0) return { text: 'Time Machine: żadna tura jeszcze nie zmieniła plików.' }
   const [cursor, dirty, now] = await Promise.all([read($, CURSOR), read($, DIRTY), $.clock.now()])
   const line = lineOf(states, cursor)
   const lines = [...states].reverse().map(state => {
@@ -374,8 +377,8 @@ async function timeline ($: Engine, args: string): Promise<{ text: string }> {
     const what = digestText(state.files)
     return ` ${node} ${`#${state.id}`.padEnd(4)} ${shorten(state.label, 34).padEnd(34)}  ${shorten(what, 44).padEnd(44)} ${ago(now - state.at)}`
   })
-  if (dirty) lines.unshift(' ◌ your changes, not saved yet')
-  return { text: `⏪ Time Machine · ${states.length} states · /${COMMAND} <n> | undo | redo\n${lines.join('\n')}` }
+  if (dirty) lines.unshift(' ◌ twoje zmiany, jeszcze niezapisane')
+  return { text: `⏪ Time Machine · stany: ${states.length} · /${COMMAND} <n> | cofnij | ponów\n${lines.join('\n')}` }
 }
 
 /** The files the running turn has changed so far; one read of the tree for a burst of edits. */
@@ -426,7 +429,7 @@ async function select ($: Engine, id: number) {
 
 /** What a key of the pane runs: one at a time, and a failure says so in the pane. */
 function act ($: Engine, work: () => Promise<unknown>) {
-  void exclusive(work).catch(() => update($, NOTE, () => 'Time Machine could not do that; the files were left as they were.'))
+  void exclusive(work).catch(() => update($, NOTE, () => 'Time Machine nie mógł tego zrobić; pliki zostały bez zmian.'))
 }
 
 async function jumpNote ($: Engine, from: string) {
@@ -447,8 +450,8 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
-      description: 'Time Machine: the states of your files, turn by turn · <n> | undo | redo',
-      argumentHint: '[n | undo | redo]'
+      description: 'Time Machine: stany plików tura po turze · <n> | cofnij | ponów',
+      argumentHint: '[n | cofnij | ponów]'
     })
     sessionId = await $.session.id()
     spinner?.cancel()
@@ -506,7 +509,7 @@ export const register: Register = (on, options) => {
     if (e.agentId === undefined) {
       // A snapshot taken outside a turn (a background agent) ends where the next turn begins
       if (turn?.start) await exclusive(() => finishTurn($)).catch(() => undefined)
-      turn = { label: shorten(e.text) || '(continued)', prompt: e.text.trim().slice(0, PROMPT_MAX), start: null }
+      turn = { label: shorten(bezPrzypomnien(e.text)) || '(ciąg dalszy)', prompt: bezPrzypomnien(e.text).slice(0, PROMPT_MAX), start: null }
       if (repo) await liveStart($, turn.label, turn.prompt)
     }
     return next(e)
@@ -539,7 +542,7 @@ export const register: Register = (on, options) => {
     if (next.called) return next(e)
     // A snapshot that fails never blocks the tool: the turn just has no way back. It still
     // counts as writing, so no jump moves the files under it
-    await $.ui.toast('Time Machine could not snapshot this turn; it runs without a way back.')
+    await $.ui.toast('Time Machine nie zrobił zdjęcia tej tury; działa bez możliwości powrotu.')
     const mutates = repo !== null && mayWrite(e.tool, e as unknown as Record<string, unknown>)
     if (mutates) writing++
     try {
@@ -553,7 +556,7 @@ export const register: Register = (on, options) => {
     const result = await next(e)
     if (e.agentId === undefined) {
       await exclusive(() => finishTurn($)).catch(async error => {
-        await $.ui.toast(`Time Machine could not close the turn: ${(error as Error).message}`)
+        await $.ui.toast(`Time Machine nie zamknął tury: ${(error as Error).message}`)
       })
       await liveEnd($)
     }
@@ -561,7 +564,7 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: COMMAND }, ($, e) => timeline($, e.args))
-    .catch(() => ({ text: 'Time Machine could not do that; the files were left as they were.' }))
+    .catch(() => ({ text: 'Time Machine nie mógł tego zrobić; pliki zostały bez zmian.' }))
 
   // The pane's selection follows its focus ring: the arrows, Tab or a click on a row
   on('ui.focus', { requestId: PANE }, async ($, e, next) => {
@@ -663,7 +666,7 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
       <Box flexGrow={1} flexDirection="row" overflow="hidden">{content}</Box>
     </Box>
   )
-  const files = (key: string, list: Change[], empty = 'no files') => {
+  const files = (key: string, list: Change[], empty = 'bez plików') => {
     if (list.length === 0) return <Text key={key} dimColor>{empty}</Text>
     const d = digest(list)
     if (d.kind === 'few') {
@@ -682,7 +685,7 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
     }
     return (
       <Box key={key} flexDirection="row" gap={1}>
-        <Text dimColor>{d.count} files</Text>
+        <Text dimColor>plików: {d.count}</Text>
         <Text color="success">+{d.added}</Text>
         <Text color="error">−{d.removed}</Text>
         <Text dimColor wrap="truncate-end">· {d.groups.join(' · ')}{d.more ? ` · +${d.more}` : ''}</Text>
@@ -702,9 +705,9 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
   }
   const promptOf = (state: State | undefined) => {
     if (!state) return ''
-    const text = state.prompt ?? (state.kind === 'start' ? 'The files as they were when the session started.'
-      : state.kind === 'outside' ? 'Files changed outside Claude, between two turns.'
-        : state.kind === 'saved' ? 'Your own changes, kept before a jump.' : state.label)
+    const text = state.prompt ?? (state.kind === 'start' ? 'Pliki takie, jakie były na początku sesji.'
+      : state.kind === 'outside' ? 'Pliki zmienione poza Claude, między dwiema turami.'
+        : state.kind === 'saved' ? 'Twoje własne zmiany, zachowane przed skokiem.' : state.label)
     const flat = text.replace(/\s+/g, ' ').trim()
     const max = (columns - 2) * PROMPT_ROWS - 1
     return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
@@ -718,11 +721,11 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
         </Box>
         {note
           ? <Text color="success" wrap="truncate-end">{note}</Text>
-          : <Text dimColor>{states.length} state{states.length === 1 ? '' : 's'}</Text>}
+          : <Text dimColor>stany: {states.length}</Text>}
       </Box>
 
       <Box key="list" flexDirection="column" marginTop={1} flexGrow={1} overflow="hidden">
-        {states.length === 0 && !live && <Text key="empty" dimColor italic>No snapshots yet. Each turn that changes files lands here.</Text>}
+        {states.length === 0 && !live && <Text key="empty" dimColor italic>Jeszcze brak zdjęć. Każda tura, która zmienia pliki, trafi tutaj.</Text>}
         {/* The turn under way: as tall as any row, so it never shifts them when it lands */}
         {live && rail('live', SPIN[live.frame % SPIN.length]!, (
           <Box flexGrow={1} flexDirection="row" justifyContent="space-between" gap={2}>
@@ -743,14 +746,14 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
             <Text dimColor wrap="truncate-end">{live.doing}{live.files.length > 0 ? ` · ${digestText(live.files)}` : ''}</Text>
           </Box>
         ))}
-        {dirty && rail('dirty', '◌', <Text color="warning" wrap="truncate-end">your changes, not saved yet</Text>, 'warning')}
-        {dirty && rail('dirty-since', '│', <Text dimColor wrap="truncate-end">since #{cursor}</Text>)}
-        {!fits && rail('newer', ' ', <Text dimColor>{first > 0 ? `↑ ${first} newer` : ' '}</Text>)}
+        {dirty && rail('dirty', '◌', <Text color="warning" wrap="truncate-end">twoje zmiany, jeszcze niezapisane</Text>, 'warning')}
+        {dirty && rail('dirty-since', '│', <Text dimColor wrap="truncate-end">od #{cursor}</Text>)}
+        {!fits && rail('newer', ' ', <Text dimColor>{first > 0 ? `↑ nowszych: ${first}` : ' '}</Text>)}
         {visible.map((state, i) => {
           const isHere = state.id === cursor && !dirty
           const isOff = !line.has(state.id)
           const isLast = first + i === rows.length - 1
-          const tag = state.kind === 'saved' ? 'kept' : state.kind === 'outside' ? 'by hand' : ''
+          const tag = state.kind === 'saved' ? 'zachowane' : state.kind === 'outside' ? 'ręcznie' : ''
           return (
             <Box key={`state-${state.id}`} flexDirection="column">
               {rail(`head-${state.id}`, isHere ? '◉' : isOff ? '○' : '●', (
@@ -770,7 +773,7 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
             </Box>
           )
         })}
-        {!fits && rail('older', ' ', <Text dimColor>{first + room < rows.length ? `↓ ${rows.length - first - room} older` : ' '}</Text>)}
+        {!fits && rail('older', ' ', <Text dimColor>{first + room < rows.length ? `↓ starszych: ${rows.length - first - room}` : ' '}</Text>)}
       </Box>
 
       {/* The footer: pinned to the bottom when docked, each part one fixed height, so moving
@@ -779,9 +782,9 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
         <Box key="footer" flexDirection="column" flexShrink={0}>
           <Text dimColor>{'─'.repeat(columns)}</Text>
           <Box key="where" flexDirection="row" gap={3} height={1} overflow="hidden">
-            {where('selected', 'selected', 'claude', selected ?? cursor)}
-            {where('current', 'current', 'success', dirty ? null : cursor, { instead: dirty ? 'unsaved' : undefined })}
-            {where('from', 'jumped from', 'warning', departed, { when: false })}
+            {where('selected', 'wybrany', 'claude', selected ?? cursor)}
+            {where('current', 'obecny', 'success', dirty ? null : cursor, { instead: dirty ? 'niezapisany' : undefined })}
+            {where('from', 'skok z', 'warning', departed, { when: false })}
           </Box>
           <Box key="prompt" flexDirection="row" height={PROMPT_ROWS} overflow="hidden">
             <Box width={2} flexShrink={0}><Text color="claude">›</Text></Box>
@@ -789,22 +792,22 @@ async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
           </Box>
           <Box key="detail" flexDirection="row" gap={1} height={1} overflow="hidden">
             {!chosen || (chosen.id === cursor && !dirty)
-              ? <Text dimColor wrap="truncate-end">◉ you are here</Text>
+              ? <Text dimColor wrap="truncate-end">◉ jesteś tutaj</Text>
               : shown?.id !== chosen.id
-                ? <Text dimColor wrap="truncate-end">⏎ reading…</Text>
+                ? <Text dimColor wrap="truncate-end">⏎ czytam…</Text>
                 : shown.files.length === 0
-                  ? <Text color="suggestion" wrap="truncate-end">⏎ nothing would change</Text>
+                  ? <Text color="suggestion" wrap="truncate-end">⏎ nic by się nie zmieniło</Text>
                   : (
                     <Box flexDirection="row" gap={1}>
-                      <Text color="suggestion">⏎ go here:</Text>
+                      <Text color="suggestion">⏎ przejdź tutaj:</Text>
                       {files(`p-${chosen.id}`, shown.files)}
                     </Box>
                     )}
           </Box>
           <Box key="keys" flexDirection="row" gap={2} height={1} overflow="hidden">
-            <Text dimColor>↑↓ choose · ⏎ go</Text>
-            <Button key="undo" label="undo" hotkey="u" plain dimColor onPress={() => act($, () => undo($))} />
-            <Button key="redo" label="redo" hotkey="r" plain dimColor onPress={() => act($, () => redo($))} />
+            <Text dimColor>↑↓ wybierz · ⏎ przejdź</Text>
+            <Button key="undo" label="cofnij" hotkey="u" plain dimColor onPress={() => act($, () => undo($))} />
+            <Button key="redo" label="ponów" hotkey="r" plain dimColor onPress={() => act($, () => redo($))} />
           </Box>
         </Box>
       )}

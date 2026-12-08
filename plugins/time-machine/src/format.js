@@ -17,7 +17,7 @@ export function shorten (text, max = LABEL_MAX) {
 export function summary (files) {
   const added = files.reduce((sum, file) => sum + (file.added ?? 0), 0)
   const removed = files.reduce((sum, file) => sum + (file.removed ?? 0), 0)
-  return files.length === 0 ? 'no files' : `${files.length} file${files.length === 1 ? '' : 's'} +${added} −${removed}`
+  return files.length === 0 ? 'bez plików' : `plików: ${files.length} +${added} −${removed}`
 }
 
 /** @param {string} path */
@@ -57,13 +57,13 @@ export function digest (files) {
 export function digestText (files) {
   const d = digest(files)
   if (d.kind === 'few') return d.files.map(file => `${ICON[file.status] ?? '~'} ${file.name}`).join('  ')
-  return `${d.count} files +${d.added} −${d.removed} · ${d.groups.join(' · ')}${d.more ? ` · +${d.more}` : ''}`
+  return `plików: ${d.count} +${d.added} −${d.removed} · ${d.groups.join(' · ')}${d.more ? ` · +${d.more}` : ''}`
 }
 
 /** How long ago, in the unit that reads: `now`, `7m`, `3h`, `2d`. @param {number} ms */
 export function ago (ms) {
   const minutes = Math.round(ms / 60000)
-  if (minutes < 1) return 'now'
+  if (minutes < 1) return 'teraz'
   if (minutes < 60) return `${minutes}m`
   const hours = Math.floor(minutes / 60)
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`
@@ -75,9 +75,9 @@ export function elapsed (ms) {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`
 }
 
-const THINKING = 'thinking…'
+const THINKING = 'myśli…'
 // What each tool is doing, in a word; the rest read as their own name
-const VERB = /** @type {Record<string, string>} */ ({ Read: 'reading', Edit: 'editing', MultiEdit: 'editing', Write: 'writing', NotebookEdit: 'editing', Bash: 'running', Grep: 'searching', Glob: 'looking for', WebFetch: 'reading', WebSearch: 'searching the web for', Agent: 'asking an agent:', Task: 'asking an agent:' })
+const VERB = /** @type {Record<string, string>} */ ({ Read: 'czyta', Edit: 'edytuje', MultiEdit: 'edytuje', Write: 'zapisuje', NotebookEdit: 'edytuje', Bash: 'uruchamia', PowerShell: 'uruchamia', Grep: 'szuka', Glob: 'szuka plików', WebFetch: 'czyta', WebSearch: 'szuka w sieci', Agent: 'pyta agenta:', Task: 'pyta agenta:' })
 
 /**
  * What Claude is at, from the tool it calls: `editing hooks/register.tsx`, `running npm test`,

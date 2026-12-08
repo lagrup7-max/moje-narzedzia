@@ -152,14 +152,14 @@ const PANE = { title: 'Time Machine', isFocused: true, bodyColumns: 80, placemen
 const pane = ($: Engine, surface: 'terminal' | 'desktop' = 'terminal') =>
   $.ui.mount({ plugin: 'time-machine', surface, component: 'Pane', requestId: 'time-machine', props: PANE })
 
-test('the first turn that changes files adds the start of the session and its end', async ($, on) => {
+test('the first turn that changes files adds the początek sesji and its end', async ($, on) => {
   const w = world(on)
   await startSession($)
   await turnOf($, 'fix the login form', ['Edit', 'Edit'])
 
   const { states, cursor } = saved(w.store)
   expect(states.map(s => [s.id, s.kind, s.label, s.tree, s.parent])).toEqual([
-    [1, 'start', 'start of the session', 'T0', null],
+    [1, 'start', 'początek sesji', 'T0', null],
     [2, 'turn', 'fix the login form', 'E2', 1]
   ])
   expect(cursor).toBe(2)
@@ -168,7 +168,7 @@ test('the first turn that changes files adds the start of the session and its en
 
   const listed = await timeline($)
   expect(listed.text).toMatch(/◉ #2 +fix the login form +~ src\/a\.ts/)
-  expect(listed.text).toMatch(/● #1 +start of the session/)
+  expect(listed.text).toMatch(/● #1 +początek sesji/)
 })
 
 test('a turn that only reads or only looks takes no snapshot; one that changes nothing keeps no state', async ($, on) => {
@@ -189,7 +189,7 @@ test('Bash that changes files counts like an Edit', async ($, on) => {
   const w = world(on)
   await startSession($)
   await turnOf($, 'rename with sed', ['Bash'])
-  expect(saved(w.store).states.map(s => s.label)).toEqual(['start of the session', 'rename with sed'])
+  expect(saved(w.store).states.map(s => s.label)).toEqual(['początek sesji', 'rename with sed'])
 })
 
 test('going to a state moves the cursor and the files, and adds no row', async ($, on) => {
@@ -199,13 +199,13 @@ test('going to a state moves the cursor and the files, and adds no row', async (
   await turnOf($, 'second')
   expect(saved(w.store).states.map(s => s.id)).toEqual([1, 2, 3])
 
-  expect((await timeline($, '1')).text).toContain('At #1 · start of the session')
+  expect((await timeline($, '1')).text).toContain('Jesteś w #1 · początek sesji')
   expect(w.disk.tree).toBe('T0')
-  expect((await timeline($, '3')).text).toContain('At #3 · second')
+  expect((await timeline($, '3')).text).toContain('Jesteś w #3 · second')
   expect(w.disk.tree).toBe('E2')
   expect(saved(w.store).cursor).toBe(3)
   expect(saved(w.store).states.length).toBe(3)
-  expect((await timeline($, '3')).text).toContain('already at #3')
+  expect((await timeline($, '3')).text).toContain('już są w stanie #3')
 })
 
 test('undo goes to the parent and redo comes back, even after a branch', async ($, on) => {
@@ -218,7 +218,7 @@ test('undo goes to the parent and redo comes back, even after a branch', async (
   expect(saved(w.store).cursor).toBe(2)
   await timeline($, 'undo')
   expect(saved(w.store).cursor).toBe(1)
-  expect((await timeline($, 'undo')).text).toContain('Time Machine: #1 is as far back as it goes.')
+  expect((await timeline($, 'undo')).text).toContain('Time Machine: #1 to najwcześniejszy stan.')
   await timeline($, 'redo')
   expect(saved(w.store).cursor).toBe(2)
 
@@ -239,8 +239,8 @@ test('changes made by hand are kept as a state before a jump, never lost', async
   await turnOf($, 'first')
   w.disk.tree = 'MINE'
 
-  expect((await timeline($)).text).toContain('◌ your changes, not saved yet')
-  expect((await timeline($, '1')).text).toContain('kept as #3.')
+  expect((await timeline($)).text).toContain('◌ twoje zmiany, jeszcze niezapisane')
+  expect((await timeline($, '1')).text).toContain('zachowane jako #3.')
   expect(saved(w.store).states.at(-1)).toMatchObject({ id: 3, kind: 'saved', tree: 'MINE', parent: 2 })
   await timeline($, '3')
   expect(w.disk.tree).toBe('MINE')
@@ -277,9 +277,9 @@ test('Claude hears once, with the next prompt, what differs from the files it le
 test('/timeline with an unknown number or text says how to use it', async ($, on) => {
   world(on)
   await startSession($)
-  expect((await timeline($, '9')).text).toContain('there is no #9')
-  expect((await timeline($, 'yesterday')).text).toContain('/timeline <n> | undo | redo')
-  expect((await timeline($, 'redo')).text).toContain('nothing to redo')
+  expect((await timeline($, '9')).text).toContain('nie ma #9')
+  expect((await timeline($, 'yesterday')).text).toContain('/timeline <n> | cofnij | ponów')
+  expect((await timeline($, 'redo')).text).toContain('nie ma czego ponowić')
 })
 
 test('outside a git repository it snapshots nothing and says so', async ($, on) => {
@@ -287,7 +287,7 @@ test('outside a git repository it snapshots nothing and says so', async ($, on) 
   await startSession($)
   await turnOf($, 'edit')
   expect(w.git.every(argv => argv[0] === 'rev-parse')).toBe(true)
-  expect((await timeline($)).text).toContain('not a git repository')
+  expect((await timeline($)).text).toContain('nie jest repozytorium git')
 })
 
 test('a resumed session finds its states and its cursor', async ($, on) => {
@@ -296,7 +296,7 @@ test('a resumed session finds its states and its cursor', async ($, on) => {
   await turnOf($, 'keep me')
   await timeline($, '1')
   await startSession($)
-  expect((await timeline($)).text).toMatch(/◉ #1 +start of the session/)
+  expect((await timeline($)).text).toMatch(/◉ #1 +początek sesji/)
   expect(saved(w.store).states.length).toBe(2)
 })
 
@@ -311,7 +311,7 @@ test('the pane marks where the files are and what is undone, on every surface', 
     // #3 was undone: drawn dimmed; #2 is where the files are
     expect((await ui.find({ key: 'row-3' }))?.props.dimColor).toBe(true)
     expect((await ui.find({ key: 'row-2' }))?.props.dimColor).toBe(false)
-    expect(await ui.find({ type: 'Text', text: /you are here/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /jesteś tutaj/ })).toBeDefined()
   }
 })
 
@@ -323,12 +323,12 @@ test('in the pane, choosing a row shows what would change, Enter goes there, u a
   const focus = (element: string) => $.ui.focus({ component: 'Pane', requestId: 'time-machine', plugin: 'time-machine', element, origin: { kind: 'person' } })
 
   // The preview has its own line, there before any row is chosen: moving never shifts the rows
-  expect(await ui.find({ type: 'Text', text: /you are here/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /jesteś tutaj/ })).toBeDefined()
   await focus('row-1')
-  expect(await ui.find({ type: 'Text', text: /go here:/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /przejdź tutaj:/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: 'a.ts' })).toBeDefined()
   await focus('row-2')
-  expect(await ui.find({ type: 'Text', text: /go here|nothing would change/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /przejdź tutaj|nic by się nie zmieniło/ })).toBeUndefined()
 
   await ui.press({ key: 'row-1' })
   expect(w.disk.tree).toBe('T0')
@@ -336,7 +336,7 @@ test('in the pane, choosing a row shows what would change, Enter goes there, u a
   expect(w.disk.tree).toBe('E1')
   await ui.press({ key: 'undo' })
   expect(w.disk.tree).toBe('T0')
-  expect(await ui.find({ type: 'Text', text: /At #1/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Jesteś w #1/ })).toBeDefined()
 })
 
 test('a reload that raced the end of a turn cannot leave two states with one id', async ($, on) => {
@@ -346,13 +346,13 @@ test('a reload that raced the end of a turn cannot leave two states with one id'
     at: 1,
     cursor: 2,
     states: [
-      { id: 1, kind: 'start', label: 'start of the session', at: 1, commit: 'c1', tree: 'T0', parent: null, files: [] },
+      { id: 1, kind: 'start', label: 'początek sesji', at: 1, commit: 'c1', tree: 'T0', parent: null, files: [] },
       { id: 2, kind: 'turn', label: 'first', at: 2, commit: 'c2', tree: 'E1', parent: 1, files: [] },
       { id: 2, kind: 'turn', label: 'second', at: 3, commit: 'c3', tree: 'E2', parent: 2, files: [] }
     ]
   }
   await startSession($)
-  expect(saved(w.store).states.map(s => [s.id, s.label, s.parent])).toEqual([[1, 'start of the session', null], [2, 'first', 1], [3, 'second', 2]])
+  expect(saved(w.store).states.map(s => [s.id, s.label, s.parent])).toEqual([[1, 'początek sesji', null], [2, 'first', 1], [3, 'second', 2]])
   expect(w.git).toContainEqual(['update-ref', 'refs/time-machine/s1/3', 'c3'])
   expect(w.git).toContainEqual(['update-ref', 'refs/time-machine/s1/2', 'c2'])
 
@@ -382,13 +382,13 @@ test('a running turn shows at once at the top, fills in its files, and lands as 
   await $.turn.start({ text: 'refactor the auth module', turnId: 'live' })
   const ui = await pane($)
   expect(await ui.find({ type: 'Text', text: 'refactor the auth module' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: 'thinking…' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'myśli…' })).toBeDefined()
 
   w.disk.diff = Array.from({ length: 5 }, (_, i) => ['M', `src/auth/f${i}.ts`, 2, 1])
   await $.tool.call({ tool: 'Edit', tool_use_id: 'u1', file_path: '/repo/src/auth/f0.ts', old_string: 'a', new_string: 'b' })
   await timeline($, '99')   // waits for the refresh queued behind the edit
   // Back to thinking after the edit, with the files so far behind it, and the scanner moving
-  expect(await ui.find({ type: 'Text', text: /^thinking… · 5 files \+10 −5/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^myśli… · plików: 5 \+10 −5/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: '▰▰▰' })).toBeDefined()
 
   await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 'live', reason: 'answer' })
@@ -401,15 +401,15 @@ test('the footer says which row is selected, where the files are and where they 
   world(on)
   await startSession($)
   const ui = await pane($)
-  expect(await ui.find({ type: 'Text', text: 'No snapshots yet. Each turn that changes files lands here.' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Jeszcze brak zdjęć. Każda tura, która zmienia pliki, trafi tutaj.' })).toBeDefined()
   await turnOf($, 'first')
   await turnOf($, 'second')
   await timeline($, '1')
-  for (const [label, value] of [['selected', '#1'], ['current', '#1'], ['jumped from', '#3']]) {
+  for (const [label, value] of [['wybrany', '#1'], ['obecny', '#1'], ['skok z', '#3']]) {
     expect(await ui.find({ type: 'Text', text: label })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: value })).toBeDefined()
   }
-  expect(await ui.find({ type: 'Text', text: 'No snapshots yet. Each turn that changes files lands here.' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: 'Jeszcze brak zdjęć. Każda tura, która zmienia pliki, trafi tutaj.' })).toBeUndefined()
 })
 
 test('the footer shows the whole prompt of the chosen row, cut to its two lines', async ($, on) => {
@@ -425,7 +425,7 @@ test('the footer shows the whole prompt of the chosen row, cut to its two lines'
   expect(prompt.length).toBe(155)
   expect(prompt.endsWith('…')).toBe(true)
   await $.ui.focus({ component: 'Pane', requestId: 'time-machine', plugin: 'time-machine', element: 'row-1', origin: { kind: 'person' } })
-  expect(await ui.find({ type: 'Text', text: 'The files as they were when the session started.' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Pliki takie, jakie były na początku sesji.' })).toBeDefined()
 })
 
 test('docked and short, the list is a window around the chosen row and the footer stays', async ($, on) => {
@@ -437,14 +437,14 @@ test('docked and short, the list is a window around the chosen row and the foote
   // 20 rows: 2 of header, 6 of footer, 2 of more-lines: 5 states of 2 lines
   expect(await ui.find({ key: 'row-9' })).toBeDefined()
   expect(await ui.find({ key: 'row-1' })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: '↓ 4 older' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: 'selected' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '↓ starszych: 4' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'wybrany' })).toBeDefined()
 
   // Within the window nothing moves; past its bottom it moves as far as keeps the row in it
   await focus($, 'row-6')
   expect(await ui.find({ key: 'row-9' })).toBeDefined()
   await focus($, 'row-4')
-  expect(await ui.find({ type: 'Text', text: '↑ 1 newer' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '↑ nowszych: 1' })).toBeDefined()
   expect(await ui.find({ key: 'row-4' })).toBeDefined()
 })
 
@@ -482,10 +482,10 @@ test('no jump while a turn runs, even before it changed anything', async ($, on)
   await startSession($)
   await turnOf($, 'first')
   await $.turn.start({ text: 'reading for now', turnId: 'running' })
-  expect((await timeline($, '1')).text).toContain('a turn is running')
+  expect((await timeline($, '1')).text).toContain('trwa tura')
   expect(w.disk.tree).toBe('E1')
   await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 'running', reason: 'answer' })
-  expect((await timeline($, '1')).text).toContain('At #1')
+  expect((await timeline($, '1')).text).toContain('Jesteś w #1')
 })
 
 test('a jump that would write over an ignored file refuses, and says which', async ($, on) => {
@@ -505,7 +505,7 @@ test('when git fails, the tool still runs and a toast says the turn has no way b
   w.disk.broken = true
   await turnOf($, 'edit anyway')
   expect(w.disk.tree).toBe('E1')
-  expect(w.toasts.some(text => text.includes('could not snapshot'))).toBe(true)
+  expect(w.toasts.some(text => text.includes('nie zrobił zdjęcia'))).toBe(true)
   expect(saved(w.store).states).toEqual([])
 })
 
@@ -540,10 +540,10 @@ test('while a tool runs, the running row says what Claude is at', async ($, on) 
   const release = hold(w)
   const running = $.tool.call({ tool: 'Bash', tool_use_id: 'u1', command: 'npm test' })
   await w.clock.settle()
-  expect(await ui.find({ type: 'Text', text: /^running npm test/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^uruchamia npm test/ })).toBeDefined()
   release()
   await running
-  expect(await ui.find({ type: 'Text', text: /^thinking…/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^myśli…/ })).toBeDefined()
   await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 'x', reason: 'answer' })
 })
 
@@ -570,9 +570,9 @@ test('the note of a jump leaves the header after six seconds', async ($, on) => 
   await turnOf($, 'first')
   await timeline($, '1')
   const ui = await pane($)
-  expect(await ui.find({ type: 'Text', text: /^At #1/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Jesteś w #1/ })).toBeDefined()
   await w.clock.advance(6000)
-  expect(await ui.find({ type: 'Text', text: /^At #1/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^Jesteś w #1/ })).toBeUndefined()
 })
 
 test('after undo, the footer previews the chosen row again instead of staying on reading…', async ($, on) => {
@@ -583,8 +583,8 @@ test('after undo, the footer previews the chosen row again instead of staying on
   const ui = await pane($)
   await focus($, 'row-3')
   await ui.press({ key: 'undo' })
-  expect(await ui.find({ type: 'Text', text: /reading/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /go here:/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /czytam/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /przejdź tutaj:/ })).toBeDefined()
 })
 
 test('redo brings back the hand edits that undo put away', async ($, on) => {
@@ -639,7 +639,7 @@ test('old sessions leave the store with their snapshots; a state whose commit is
     at: 1_000,
     cursor: 2,
     states: [
-      { id: 1, kind: 'start', label: 'start of the session', at: 1_000 - 9 * day, commit: 'gone', tree: 'T0', parent: null, files: [] },
+      { id: 1, kind: 'start', label: 'początek sesji', at: 1_000 - 9 * day, commit: 'gone', tree: 'T0', parent: null, files: [] },
       { id: 2, kind: 'turn', label: 'fresh', at: 1_000, commit: 'c9', tree: 'E1', parent: 1, files: [] }
     ]
   }
@@ -713,10 +713,10 @@ test('no jump while a background agent\'s tool is still writing files', async ($
   const release = hold(w)
   const writing = $.tool.call({ tool: 'Bash', tool_use_id: 'bg', command: 'npm run build' })
   await w.clock.settle()
-  expect((await timeline($, '1')).text).toContain('a tool is still changing files')
+  expect((await timeline($, '1')).text).toContain('narzędzie wciąż zmienia pliki')
   release()
   await writing
-  expect((await timeline($, '1')).text).toContain('At #1')
+  expect((await timeline($, '1')).text).toContain('Jesteś w #1')
 })
 
 test('a jump made before a restart still reaches Claude with the next prompt', async ($, on) => {
@@ -741,11 +741,11 @@ test('a jump while a background agent\'s changes are open keeps them as its own 
   await turnOf($, 'second')
   // The main turn is over; a background agent edits
   await $.tool.call({ tool: 'Bash', tool_use_id: 'bg', command: 'npm run build' })
-  expect((await timeline($, '1')).text).not.toContain('Your changes are safe')
+  expect((await timeline($, '1')).text).not.toContain('Twoje zmiany są bezpieczne')
   await turnOf($, 'third', ['Read'])
   const { states, cursor } = saved(w.store)
   expect(states.map(state => [state.id, state.label, state.parent])).toEqual([
-    [1, 'start of the session', null], [2, 'first', 1], [3, 'second', 2], [4, '(outside a turn)', 3]
+    [1, 'początek sesji', null], [2, 'first', 1], [3, 'second', 2], [4, '(poza turą)', 3]
   ])
   expect(cursor).toBe(1)
 })
@@ -755,15 +755,15 @@ test('a jump to a state taken on another HEAD says the files went back and HEAD 
   await startSession($)
   await turnOf($, 'first')
   await turnOf($, 'second')
-  expect((await timeline($, '2')).text).not.toContain('HEAD has moved')
+  expect((await timeline($, '2')).text).not.toContain('HEAD przesunął się')
   // Claude commits (or checks out a branch), then the person goes back
   w.disk.head = 'h2'
   await turnOf($, 'commit it', ['Bash'])
   const text = (await timeline($, '2')).text
-  expect(text).toContain('At #2')
-  expect(text).toContain('HEAD has moved since #2')
+  expect(text).toContain('Jesteś w #2')
+  expect(text).toContain('HEAD przesunął się od #2')
   // A state taken on this HEAD says nothing
-  expect((await timeline($, '4')).text).not.toContain('HEAD has moved')
+  expect((await timeline($, '4')).text).not.toContain('HEAD przesunął się')
 })
 
 test('a tool that fails after its snapshot was taken shows no snapshot toast', async ($, on) => {
@@ -818,7 +818,7 @@ test('a failed jump while a background agent\'s turn is open keeps the note of t
   await turnOf($, 'second')
   await timeline($, '1')
   await $.tool.call({ tool: 'Bash', tool_use_id: 'bg', command: 'npm run build' })
-  expect((await timeline($, '99')).text).toContain('there is no #99')
+  expect((await timeline($, '99')).text).toContain('nie ma #99')
   expect((await prompt($)).context?.length ?? 0).toBe(1)
 })
 
@@ -894,7 +894,7 @@ test('a background tool whose snapshot failed still blocks a jump while it runs'
   const text = (await timeline($, '1')).text
   release()
   await running
-  expect(text).toContain('a tool is still changing files')
+  expect(text).toContain('narzędzie wciąż zmienia pliki')
 })
 
 test('a jump with a background agent\'s turn open reads the tree once', async ($, on) => {
@@ -920,4 +920,11 @@ test('an index another session removed is seeded again before the next snapshot'
   w.disk.removed.push('/repo/.git/time-machine-s1.index')
   await turnOf($, 'third')
   expect(seeds()).toBeGreaterThan(before)
+})
+
+test('a turn is named after the prompt without the injected <system-reminder>', async ($, on) => {
+  const w = world(on)
+  await startSession($)
+  await turnOf($, '<system-reminder>You are operating in a git worktree.</system-reminder>\nnapraw formularz')
+  expect(saved(w.store).states.at(-1)).toMatchObject({ label: 'napraw formularz', prompt: 'napraw formularz' })
 })

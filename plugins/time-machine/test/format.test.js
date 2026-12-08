@@ -25,7 +25,7 @@ describe('digest', () => {
 
   test('as plain text, for the transcript', () => {
     assert.equal(digestText([file('src/a.ts', 3, 1, 'A')]), '+ src/a.ts')
-    assert.equal(digestText(['a/x', 'a/y', 'b/z'].map(path => file(path))), '3 files +9 −3 · a/ ×2 · b/')
+    assert.equal(digestText(['a/x', 'a/y', 'b/z'].map(path => file(path))), 'plików: 3 +9 −3 · a/ ×2 · b/')
   })
 })
 
@@ -36,25 +36,25 @@ describe('the small ones', () => {
   })
 
   test('summary counts files and lines', () => {
-    assert.equal(summary([]), 'no files')
-    assert.equal(summary([file('a'), file('b', null, null)]), '2 files +3 −1')
+    assert.equal(summary([]), 'bez plików')
+    assert.equal(summary([file('a'), file('b', null, null)]), 'plików: 2 +3 −1')
   })
 
   test('ago and elapsed read in the unit that fits', () => {
-    assert.deepEqual([0, 7 * 60e3, 3 * 3600e3, 50 * 3600e3].map(ago), ['now', '7m', '3h', '2d'])
+    assert.deepEqual([0, 7 * 60e3, 3 * 3600e3, 50 * 3600e3].map(ago), ['teraz', '7m', '3h', '2d'])
     assert.deepEqual([8e3, 65e3].map(elapsed), ['8s', '1m 05s'])
   })
 })
 
 describe('the running turn', () => {
   test('activity says what Claude is at, from its tool', () => {
-    assert.equal(activity(null), 'thinking…')
-    assert.equal(activity('Edit', { file_path: '/repo/plugins/x/src/format.js' }), 'editing src/format.js')
-    assert.equal(activity('Bash', { command: 'npm test' }), 'running npm test')
+    assert.equal(activity(null), 'myśli…')
+    assert.equal(activity('Edit', { file_path: '/repo/plugins/x/src/format.js' }), 'edytuje src/format.js')
+    assert.equal(activity('Bash', { command: 'npm test' }), 'uruchamia npm test')
     // Bash's own description reads best; without it, the command without its set-up
     assert.equal(activity('Bash', { command: 'T=/x; cd y && tsc', description: 'Type-check the mod' }), 'Type-check the mod')
-    assert.equal(activity('Bash', { command: 'cd plugins/x && NODE_ENV=test npm test' }), 'running npm test')
-    assert.equal(activity('Grep', { pattern: 'drawPane' }), 'searching "drawPane"')
+    assert.equal(activity('Bash', { command: 'cd plugins/x && NODE_ENV=test npm test' }), 'uruchamia npm test')
+    assert.equal(activity('Grep', { pattern: 'drawPane' }), 'szuka "drawPane"')
     assert.equal(activity('TodoWrite', {}), 'TodoWrite')
     assert.equal(activity('mcp__github__get_issue', { url: 'https://x' }), 'get issue https://x')
   })

@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-09 time-machine 0.1.1: panel i komunikaty po polsku (cofnij/ponów, wybierz/przejdź, jesteś tutaj, stany, początek sesji; /timeline przyjmuje też cofnij i ponów); nazwa tury bez wstrzykniętych <system-reminder>; testy 55/55 + 39/39
 - 2026-12-09 straznik-kolizji 0.1.0: nowy plugin z Collision Guard (nateherkai/claude-code-mods, MIT, LICENSE w folderze) - przed Write/Edit/NotebookEdit sprawdza rejestry innych otwartych sesji (~/.claude/mods-data/straznik-kolizji) i przy zmianie tego pliku w ostatnich 30 min zwraca „ask” (decyduje człowiek, także w trybie auto); po zgodzie ta sama zmiana nie pyta drugi raz; doradczy - błąd sprawdzenia albo claude -p przepuszcza; /kolizje on|off|okno; 9 testów
 - 2026-12-09 rdzen 0.4.12: KATALOG - wiersz strażnika kolizji (straznik-kolizji, laptop i konto claude.ai)
 - 2026-12-09 pasek-kierownika 0.3.27: Historia tur bez wstrzykniętych <system-reminder> w tekście polecenia; kopia KATALOG ze strażnikiem kolizji; test
