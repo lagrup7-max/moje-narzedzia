@@ -114,3 +114,24 @@ test('Progress: karta subagenta, paragon tury i zgoda z tool.check', async ($, o
   expect(z.includes('abcdefghijklmnop')).toBe(false)
   await ui.unmount()
 })
+
+test('Progress: następny krok z listy numerowanej w STAN.md', async ($, on) => {
+  const zegar = mock.clock(on)
+  const toStan = (p: string) => /[\\/]projekt[\\/]docs[\\/]STAN\.md$/.test(p) // silnik zamienia ścieżkę na windowsową
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: 'ok' }))
+  on('session.cwd', () => ({ value: '/projekt' }))
+  on('fs.exists', (_, e) => ({ value: toStan(e.path) }))
+  on('fs.read', (_, e) => (toStan(e.path) ? { value: '**Faza:** test\n\n## Następny krok\n1. **Mody** - strażnik\n2. Faza 2 dalej\n' } : { deny: 'brak pliku' }))
+
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  // koniec tury odczytuje STAN.md: pierwszy punkt listy numerowanej, bez gwiazdek pogrubienia
+  await $.turn.start({ text: 'x', turnId: 't1' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  await zegar.advance(0)
+  expect((await ui.find({ type: 'Text', text: /strażnik/ }))?.text).toBe('Mody - strażnik')
+  expect(await ui.find({ type: 'Text', text: /nie podano/ })).toBeUndefined()
+  await ui.unmount()
+})

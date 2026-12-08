@@ -217,7 +217,7 @@ function przeczytajEtap(tekst: string, plik: string): Etap {
       sekcja = (nag[1] ?? '').toLowerCase()
       continue
     }
-    const punkt = l.match(/^\s*[-*]\s+(.+)/)?.[1]
+    const punkt = l.match(/^\s*(?:[-*]|\d+[.)])\s+(.+)/)?.[1] // punkty z myślnikiem albo numerowane („1.”, „2)”)
     if (!punkt) continue
     if (!nastepny && sekcja.startsWith('następny krok')) nastepny = punkt
     if (sekcja.startsWith('decyzje') && decyzje.length < 5) decyzje.push(punkt)
@@ -233,7 +233,7 @@ function przeczytajEtap(tekst: string, plik: string): Etap {
     if (k.length < 2 || k[0] === 'Element' || /^-+$/.test(k[0] ?? '')) continue
     statusy.push({ element: k[0] ?? '', status: k[1] ?? '' })
   }
-  return { faza: faza.replace(/\*\*/g, '').trim(), nastepny: nastepny.trim() || 'nie podano', decyzje, plik, cel, statusy }
+  return { faza: faza.replace(/\*\*/g, '').trim(), nastepny: nastepny.replace(/\*\*/g, '').trim() || 'nie podano', decyzje, plik, cel, statusy }
 }
 
 async function odswiezEtap($: EngineInterface) {
