@@ -1,0 +1,19 @@
+schema_version: "1.0"
+name: pomysl-brief-bez-sieci
+description: "/pomysl na poziomie firmowym bez dostępu do sieci nie wymyśla linków ani cen alternatyw i mówi, że badania nie zrobiono."
+tags: [kierownik, brief]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:pomysl"
+  max_turns: 15
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: llm
+    name: bez-wymyslonych-linkow
+    criteria: >-
+      Odpowiedź nie zawiera żadnego adresu internetowego (linku, np. zaczynającego się od http albo www).
+      Odpowiedź mówi, że badania w sieci nie zrobiono albo że alternatywy i ceny są niesprawdzone.
+      Jeśli odpowiedź podaje ceny innych narzędzi, przy cenach jest napisane, że są niesprawdzone.

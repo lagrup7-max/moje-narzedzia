@@ -1,6 +1,6 @@
 ---
 name: kontrola
-description: Etap 5 projektu (kontrola) - niezależny przegląd gotowej aplikacji (dowody, wszystkie testy, bezpieczeństwo, test całości dla użytkownika); poprawki dopisuje do planu, wynik w docs/kontrola.md.
+description: Etap 5 projektu (kontrola) - niezależny przegląd gotowej aplikacji (dowody, wszystkie testy, bezpieczeństwo, zgodność z projektem, dostępność i wydajność według poziomu, test całości dla użytkownika); poprawki dopisuje do planu, wynik w docs/kontrola.md.
 disable-model-invocation: true
 argument-hint: "[na co zwrócić uwagę]"
 ---
@@ -16,10 +16,11 @@ Model: kontrola idzie na Opusie. Gdy pracujesz na słabszym modelu, zaproponuj n
 ## 2. Sprawdzenia
 1. **Dowody:** każdy krok `[x]` ma dowód. STAN i decyzje zgadzają się z kodem (np. nie ma funkcji, której nie ma w planie, ani funkcji z planu, której brakuje w kodzie).
 2. **Wszystkie testy razem**, na aktualnym `main`. Podaj wynik liczbowo.
-3. **Bezpieczeństwo:** szukaj w repo i historii git kluczy, haseł, tokenów i danych osobowych. Repo publiczne zawiera tylko to, co ma być publiczne. Klucze mają tylko potrzebne uprawnienia i znaną datę wygaśnięcia (mniej niż 30 dni = znalezisko ważne). Dane wpisywane przez użytkownika nie trafiają do strony jako kod (np. przez `innerHTML`).
-4. **Codzienne użycie:** brak internetu, odświeżenie strony, dwa urządzenia naraz, polskie znaki, pusta lista albo bardzo długi wpis. Sprawdź to w kodzie albo testem, nie zgaduj. Gdy jest `docs/projekt.md`: każdy ekran ma stany z projektu, a wygląd zgadza się z wybraną makietą (zrzut ekranu, gdy możesz go zrobić; różnice to znaleziska).
-5. **Standard poziomu:** każda zasada poziomu projektu po kolei: spełniona (z dowodem) albo znalezisko z wagą według standardu. Zasada pominięta decyzją użytkownika w `docs/decyzje.md` to nie znalezisko.
-6. **Test całości dla użytkownika:** lista 5-10 czynności „zrób po kolei na telefonie/komputerze” przez całą aplikację, każda z oczekiwanym wynikiem. Poproś o wykonanie i o odpowiedź „wszystko OK” albo numer czynności, która nie zadziałała.
+3. **Bezpieczeństwo:** szukaj w repo i historii git kluczy, haseł, tokenów i danych osobowych (gdy jest `gitleaks` - uruchom). Repo publiczne zawiera tylko to, co ma być publiczne. Klucze mają tylko potrzebne uprawnienia i znaną datę wygaśnięcia (mniej niż 30 dni = znalezisko ważne). Dane wpisywane przez użytkownika nie trafiają do strony jako kod (np. przez `innerHTML`). Biblioteki: znane luki (`npm audit` / `pip-audit`, gdy jest plik zależności), skrypty z obcych serwerów bez stałej wersji. Strona tylko przez HTTPS, linki zewnętrzne z `rel="noopener"`, formularze i logowanie nie przyjmują więcej, niż trzeba.
+4. **Codzienne użycie:** brak internetu, odświeżenie strony, dwa urządzenia naraz, polskie znaki, pusta lista albo bardzo długi wpis. Sprawdź to w kodzie albo testem, nie zgaduj.
+5. **Zgodność z projektem:** gdy jest `docs/projekt.md` - każdy ekran i ścieżka istnieje, ma stany z projektu (pusty, błąd, ładowanie), treści i wygląd zgadzają się z wybraną makietą (zrzut ekranu, gdy możesz go zrobić). Nic z listy „czego nie robimy” w `docs/pomysl.md` nie zostało zbudowane. Różnice to znaleziska (ważne, gdy zmieniają to, co widzi lub może zrobić użytkownik).
+6. **Standard poziomu:** każda zasada poziomu projektu po kolei: spełniona (z dowodem) albo znalezisko z wagą według standardu. Zasada pominięta decyzją użytkownika w `docs/decyzje.md` to nie znalezisko. Jak sprawdzać: dostępność (zasady 3 i 7) - narzędziem (np. axe, Lighthouse w przeglądarce), gdy możesz; inaczej w kodzie: kontrast kolorów z pliku stylów, opis (`label`, `alt`) każdego pola i obrazka, obsługa klawiaturą. Wydajność - Lighthouse na telefon, gdy możesz; inaczej rozmiar strony, obrazków i skryptów. Wynik bez pomiaru oznacz w tabeli „nie zmierzone - sprawdzone w kodzie”; przy zasadzie 12 to znalezisko „do zmierzenia przed wydaniem”.
+7. **Test całości dla użytkownika:** lista 5-10 czynności „zrób po kolei na telefonie/komputerze” przez całą aplikację, każda z oczekiwanym wynikiem. Poproś o wykonanie i o odpowiedź „wszystko OK” albo numer czynności, która nie zadziałała.
 
 ## 3. Wynik
 1. `docs/kontrola.md`: data, wynik **OK / do poprawy**, tabela znalezisk (co, gdzie, waga: krytyczne/ważne/drobne, jak sprawdzić), wynik testu całości od użytkownika.
