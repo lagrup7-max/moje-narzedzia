@@ -15,6 +15,7 @@
     { "name": "powiadomienia", "source": "./plugins/powiadomienia", "description": "Tylko Windows: toast przy końcu pracy, pytaniu i prośbie o zgodę." },
     { "name": "panel-postepu", "source": "./plugins/panel-postepu", "description": "Tylko aplikacja desktopowa: panel Postęp z pracą w tle obok rozmowy." },
     { "name": "pasek-kierownika", "source": "./plugins/pasek-kierownika", "description": "Aplikacja desktopowa i claude.ai/code (także sesje w chmurze): pasek nad polem wpisywania (kontekst, limity, cache) z przyciskami Progress, Tools, Explain, End?, /end, /clear, Continue i Do it." },
-    { "name": "straznik-d", "source": "./plugins/straznik-d", "description": "Tylko Windows: zapis poza dyskiem D (poza ~/.claude, ~/.codex, ~/.agents) i rekursywne usuwanie junctiona czekają na zgodę człowieka, także w trybie auto." }
+    { "name": "straznik-d", "source": "./plugins/straznik-d", "description": "Tylko Windows: zapis poza dyskiem D (poza ~/.claude, ~/.codex, ~/.agents) i rekursywne usuwanie junctiona czekają na zgodę człowieka, także w trybie auto." },
+    { "name": "time-machine", "source": "./plugins/time-machine", "description": "Tylko projekty z git: zdjęcie stanu plików po każdej turze, która je zmienia; /timeline cofa i ponawia (z midudev/better-claude, MIT)." }
   ]
 }

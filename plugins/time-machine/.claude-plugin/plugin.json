@@ -1,0 +1,21 @@
+{
+  "name": "time-machine",
+  "version": "0.1.0",
+  "description": "Tylko projekty z git: każda tura, która zmienia pliki (także przez Bash i PowerShell), to zdjęcie stanu poza historią git; /timeline pokazuje je i cofa pliki do stanu sprzed dowolnej tury, z możliwością ponowienia. Na podstawie Time Machine z midudev/better-claude (MIT).",
+  "author": {
+    "name": "Sebastian"
+  },
+  "homepage": "https://github.com/lagrup7-max/moje-narzedzia",
+  "repository": "https://github.com/lagrup7-max/moje-narzedzia",
+  "license": "MIT",
+  "keywords": ["git", "undo", "checkpoint", "rewind", "snapshot", "mod"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "keepDays": {
+      "type": "number",
+      "title": "Keep snapshots for (days)",
+      "description": "Snapshots older than this are dropped when a session starts; git's next gc frees their space.",
+      "default": 7
+    }
+  }
+}
