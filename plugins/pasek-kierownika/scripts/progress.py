@@ -80,6 +80,8 @@ OGOLNE_SLOWA = {"pobieranie", "download", "downloads", "log", "logs", "wideo", "
 POWLOKI = {"claude.exe", "cmd.exe", "bash.exe", "sh.exe", "powershell.exe", "pwsh.exe", "conhost.exe",
            "chatgpt.exe", "codex.exe", "node_repl.exe", "chrome-native-host.exe", "git.exe", "chcp.com",
            "timeout.exe", "windowsterminal.exe", "openconsole.exe", "explorer.exe", "code.exe"}
+# te same nazwy bez .exe/.com - na Linuksie (chmura) powloka to "sh"/"bash", nie "sh.exe"
+POWLOKI_NAZWY = {re.sub(r"\.(exe|com)$", "", n) for n in POWLOKI} | {"dash", "zsh"}
 
 
 # ---------- formatowanie ----------
@@ -285,7 +287,7 @@ def procesy_projektu(projekt, procesy):
     po_pid = {p["pid"]: p for p in procesy}
     wynik = {}
     for p in procesy:
-        if not p["cl"] or program(p["cl"]) in POWLOKI:
+        if not p["cl"] or re.sub(r"\.(exe|com)$", "", program(p["cl"])) in POWLOKI_NAZWY:
             continue
         q, poziom, widziane = p, 0, set()
         while q and poziom < 6 and q["pid"] not in widziane:

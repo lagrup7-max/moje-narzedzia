@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 panel-postepu 0.1.4, pasek-kierownika 0.3.18: Postęp nie liczy powłok Linuksa (sh, bash) jako pracy w tle - w chmurze znika proces systemowy kontenera
 - 2026-12-08 rdzen 0.4.8: KATALOG - pasek-kierownika na koncie claude.ai, działa też w chmurze (L, C)
 - 2026-12-08 pasek-kierownika 0.3.17: Tools i tabelka Postępu biorą dane z folderu pluginu (dane/KATALOG.md, scripts/progress.py), nie z dysku D - działa w sesjach w chmurze; python3 poza Windows
 - 2026-12-08 panel-postepu 0.1.3: progress.py z folderu pluginu zamiast ścieżki na dysku D; python3 poza Windows
