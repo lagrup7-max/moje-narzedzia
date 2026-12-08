@@ -131,6 +131,16 @@
    "szacunek": "5-7% okna 5h, ~1% tygodnia",
    "wynik": "~5% okna 5h (64->69%), ~1% tygodnia (81->82%)",
    "uwagi": "Szacunek trafny po kalibracji z rundy 1. Najwiecej tokenow: README skins (3,5 tys. slow) i terminal-browser - mozna bylo uciac po sekcji instalacji."
+  },
+  {
+   "data": "2026-12-08",
+   "projekt": "007srodowisko-d",
+   "zadanie": "test na zywo moda time-machine: claude -p tworzy 1 plik w repo git, mod robi zdjecia stanu",
+   "model": "haiku",
+   "tryb": "claude -p silnikiem aplikacji 2.1.335, --tools Write, bez --safe-mode (potrzebne pluginy), bez doradcy",
+   "szacunek": "60-90 tys. tokenow, ponizej 1% okna 5h",
+   "wynik": "0,002 USD; cache_write 9,5 tys., cache_read 16,7 tys., wyjscie 247",
+   "uwagi": "--tools Write tnie narzut startu do ~26 tys. mimo wtyczek; szacunek zawyzony ~3x. Flaga --advisor none nie istnieje (blad)."
   }
  ],
  "_waga_modelu": "15.11 wg cennika API (Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5 0,10/0,50 USD za mln; Haiku x5 powyzej 100 tys. tokenow promptu). Wczesniej sonnet 0.2, haiku 0.07. Wagi limitu abonamentu nieznane - koryguj pomiarami.",

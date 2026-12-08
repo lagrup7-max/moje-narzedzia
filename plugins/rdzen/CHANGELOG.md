@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 oszczedzanie 0.1.3: kalibracja work-smart - pomiar claude -p Haiku z --tools Write (narzut ~26 tys. mimo wtyczek); działanie bez zmian
 - 2026-12-08 time-machine 0.1.0: nowy plugin z Time Machine 0.1.3 (midudev/better-claude, MIT, LICENSE w folderze) - zdjęcie stanu git po turze ze zmianami, /timeline cofa i ponawia; indeksy sesji usuwa $.fs.remove zamiast `rm` (na Windows nie ma go w PATH; starszy silnik nadal `rm`); testy pod silnik 2.1.335 (ui.focus z { plugin: '*' }, fs.remove, ścieżki Windows) - 54/54
 - 2026-12-08 rdzen 0.4.10: KATALOG - wiersz Time Machine (time-machine)
 - 2026-12-08 pasek-kierownika 0.3.23: kopia KATALOG z wierszem Time Machine (Tools); działanie bez zmian
