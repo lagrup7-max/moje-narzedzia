@@ -19,7 +19,7 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/projek
 3. Pokaż oba punkty jako krótkie listy i zapytaj o poprawki jednym pytaniem. Gdy to usprawnienie pracy bez ekranów, zamiast makiet zrób mapę procesu „przed” i „po” i przejdź do punktu 5.
 
 ## 3. Makiety (2-3 kierunki do wyboru)
-- Wywołaj skill `frontend-design` (plugin `frontend-design` z katalogu `claude-plugins-official`), gdy jest dostępny. Bez niego: kierunek wynika z tematu i odbiorców, nie z szablonu; najwyżej 2 kroje pisma, ograniczona paleta z jednym kolorem akcentu, celowy układ zamiast „karty na środku”.
+- Wywołaj skill `frontend-design` (kopia w tym pluginie: `kierownik:frontend-design`; Apache 2.0, źródło w `skills/frontend-design/ZRODLO.md`). Gdy go nie ma (np. inne narzędzie): kierunek wynika z tematu i odbiorców, nie z szablonu; najwyżej 2 kroje pisma, ograniczona paleta z jednym kolorem akcentu, celowy układ zamiast „karty na środku”.
 - Kierunki mają różnić się naprawdę (układ, charakter, typografia), nie tylko kolorem. Rekomendacja pierwsza.
 - Każdy kierunek to jeden plik `makiety/kierunek-N.html`: CSS i JS w pliku, bez bibliotek i czcionek z sieci (otwiera się wszędzie), najpierw telefon (375 px), prawdziwe teksty z pomysłu zamiast „lorem ipsum”, przejścia między głównymi ekranami klikane, stany pusty i błąd do obejrzenia. Kontrast tekstu co najmniej 4,5:1, pola do dotyku co najmniej 44 px. To makieta, nie kod aplikacji.
 - **Pokazanie:** gdy masz narzędzie do publikowania stron-artefaktów claude.ai, opublikuj każdy kierunek jako prywatną stronę i podaj linki (otworzysz je w aplikacji Claude na telefonie). Bez niego podaj ścieżki plików i polecenie otwarcia na laptopie (`start makiety\kierunek-1.html`).
