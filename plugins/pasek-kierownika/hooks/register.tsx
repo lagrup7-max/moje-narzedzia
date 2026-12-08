@@ -544,7 +544,8 @@ export const register: Register = on => {
     // Pełny przy PROG_END% okna (400k przy 1M) - wtedy też czerwony; tokeny mogą rosnąć dalej, pasek stoi pełny.
     const sesja = (k: string) => {
       const pelny = (l?.ctxOkno ? (l.ctxOkno * PROG_END) / 100 : 0) || 400_000
-      const wyp = l?.ctxTok != null ? Math.min(100, Math.max(0, (l.ctxTok / pelny) * 100)) : 0
+      // pełne procenty: silnik odrzuca szerokość z ułamkiem („30.864%”) i wtedy nie rysuje całego paska
+      const wyp = l?.ctxTok != null ? Math.round(Math.min(100, Math.max(0, (l.ctxTok / pelny) * 100))) : 0
       return (
         <Box key="ctx" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
           <Box width={5} height={0.45} flexShrink={0} backgroundColor="promptBorder">
