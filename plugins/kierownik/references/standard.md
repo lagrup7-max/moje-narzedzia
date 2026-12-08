@@ -26,7 +26,7 @@ Czytają go `/pomysl` (wybór poziomu), `/projekt`, `/plan-budowy`, `/budowa`, `
 ## Publiczny (+ do firmowego)
 12. **Wydajność:** Lighthouse (pomiar szybkości strony od Google) co najmniej 90 na telefonie.
 13. **SEO i udostępnianie:** tytuły i opisy stron, mapa strony, podgląd linku w komunikatorach (Open Graph).
-14. **Prawo:** informacja o cookies (zgoda tylko, gdy są cookies śledzące), regulamin przy sprzedaży lub kontach.
+14. **Prawo:** zgoda na każde cookie, które nie jest niezbędne do działania strony (także analityczne), zanim zostanie zapisane; regulamin przy sprzedaży lub kontach.
 15. **Testy całych ścieżek** w przeglądarce (np. Playwright) uruchamiane automatycznie przy PR.
 16. **Plan awaryjny:** co robisz, gdy hosting padnie albo dane znikną (kto, co, w jakim czasie), w `docs/UTRZYMANIE.md`.
 
