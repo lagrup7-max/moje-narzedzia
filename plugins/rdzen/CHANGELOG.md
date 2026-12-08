@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 pasek-kierownika 0.3.25: przyciski po Stop - silnik blokuje wtedy wejście od modów, aż człowiek coś wpisze (/end odmowa, End?/Continue/Do it milczały); teraz tekst trafia w pole z podpowiedzią „naciśnij Enter”, /end pod nazwą znaną sesji (w chmurze /rdzen:end); dziennik zapisuje, kto wysłał Stop; test
 - 2026-12-08 rdzen 0.4.11: KATALOG - straznik-d i time-machine na koncie claude.ai (te same narzędzia lokalnie i w chmurze); tylko laptop: powiadomienia, panel-postepu
 - 2026-12-08 pasek-kierownika 0.3.24: kopia KATALOG (lista pluginów na koncie); działanie bez zmian
 - 2026-12-08 oszczedzanie 0.1.3: kalibracja work-smart - pomiar claude -p Haiku z --tools Write (narzut ~26 tys. mimo wtyczek); działanie bez zmian

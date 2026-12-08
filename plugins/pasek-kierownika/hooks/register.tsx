@@ -267,7 +267,13 @@ async function uruchom($: EngineInterface, nazwy: string[]) {
       await dziennik($, `komenda ${command}: ${String(err).slice(0, 200)}`)
     }
   }
-  $.ui.toast(`Nie udało się uruchomić /${nazwy[0]} — wpisz ją ręcznie`)
+  // odmowa (np. po Stop): komenda w pole pod nazwą, którą ta sesja zna (w chmurze tylko rdzen:end)
+  let nazwa = nazwy[0] ?? ''
+  try {
+    const znane = new Set((await $.command.list()).map(c => c.name))
+    nazwa = nazwy.find(n => znane.has(n)) ?? nazwa
+  } catch {}
+  await doPola($, `/${nazwa}`)
 }
 
 // Przycisk: praca zaczęta wprost w naciśnięciu bywa przerywana, gdy naciśnięcie się kończy (stąd „przycisk nie czeka >10 s”).
@@ -358,14 +364,22 @@ async function wpisz($: EngineInterface, tekst: string) {
   const r = await $.prompt.fill({ text: tekst })
   if (!r.isFilled) $.ui.toast(`Wpisz ręcznie: ${tekst}`)
 }
+// Po Stop silnik nie przyjmuje wejścia od modów, aż człowiek coś wpisze: command.run odmawia,
+// prompt.submit zwraca { drop } bez błędu. Wtedy tekst idzie w pole - Enter użytkownika wysyła go i zdejmuje blokadę.
+async function doPola($: EngineInterface, tekst: string) {
+  const r = await $.prompt.fill({ text: tekst })
+  $.ui.toast(r.isFilled ? 'Pasek nie mógł wysłać sam (np. po Stop) - tekst jest w polu, naciśnij Enter' : `Wpisz ręcznie: ${tekst}`)
+}
 // Continue: wysyła „Działamy dalej” jak wpisane przez użytkownika.
 async function wyslij($: EngineInterface, tekst: string) {
   try {
-    await $.prompt.submit({ text: tekst, asUser: true })
+    const r = await $.prompt.submit({ text: tekst, asUser: true })
+    if (r.drop === undefined) return
+    await dziennik($, `submit odrzucony: ${String(r.drop).slice(0, 200)}`)
   } catch (err) {
     await dziennik($, `submit: ${String(err).slice(0, 200)}`)
-    await wpisz($, tekst)
   }
+  await doPola($, tekst)
 }
 
 // ---------- folder pluginu (dane i skrypty z pluginu, nie z dysku D - działa też w chmurze) ----------
@@ -689,6 +703,12 @@ export const register: Register = on => {
     })
     return next(e)
   })
+
+  // Stop: tylko zapis do dziennika, kto go wysłał (czy w chmurze robi to sama aplikacja); przed pierwszym await.
+  on('session.stop', ($, e, next) => {
+    void dziennik($, `stop: source=${e.source ?? '?'} via=${e.via ?? '?'}`)
+    return next(e)
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
 
   on('command.run', { command: 'wyjasnij' }, async ($, e) => {
     startWyjasnij($, false)

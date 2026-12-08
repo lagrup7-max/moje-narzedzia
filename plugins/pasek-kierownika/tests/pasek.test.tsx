@@ -65,6 +65,41 @@ test('/end z przycisku rusza dopiero w osobnym wywołaniu zegara', async ($, on)
   await ui.unmount()
 })
 
+test('po Stop przyciski wpisują tekst w pole zamiast milczeć', async ($, on) => {
+  // silnik po Stop: command.run odmawia, prompt.submit od pluginu zwraca { drop } bez błędu
+  const STOP = 'the session was stopped and nobody has sent input since'
+  const zegar = mock.clock(on)
+  const wpisane: string[] = []
+  const toasty: string[] = []
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('ui.toast', (_, e) => {
+    toasty.push(e.text)
+    return { value: undefined }
+  })
+  on('command.list', () => ({ value: [{ name: 'rdzen:end', description: '', source: 'plugin', plugin: 'rdzen' }] }))
+  on('command.run', () => {
+    throw new Error(STOP)
+  })
+  on('prompt.submit', (_, e) => (e.origin?.kind === 'plugin' ? { drop: STOP } : { text: e.text }))
+  on('prompt.fill', (_, e) => {
+    wpisane.push(e.text)
+    return { isFilled: true }
+  })
+
+  const ui = await $.ui.mount(PASEK)
+  await ui.press({ key: 'dzialamy' })
+  await zegar.advance(5)
+  expect(wpisane).toEqual(['Działamy dalej'])
+  // /end: w polu nazwa, którą sesja zna (w chmurze tylko rdzen:end)
+  await ui.press({ key: 'end' })
+  await zegar.advance(5)
+  expect(wpisane).toEqual(['Działamy dalej', '/rdzen:end'])
+  expect(toasty.length).toBe(2)
+  expect(toasty.every(t => t.includes('naciśnij Enter'))).toBe(true)
+  await ui.unmount()
+})
+
 test('błąd paska nie zatrzymuje polecenia', async ($, on) => {
   mock.clock(on)
   on('agent.list', () => ({ value: [] }))
