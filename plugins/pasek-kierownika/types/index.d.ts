@@ -1,3 +1,7 @@
+// Zużycie limitu 5h przez tę sesję: od = startedAt sesji, start = % okna przy pierwszym odczycie,
+// zebrane = suma z poprzednich okien (gdy 5h zresetuje się w trakcie sesji), ostatni = ostatni odczyt.
+export type H5Sesja = { od: number; start: number; reset: number; zebrane: number; ostatni: number }
+
 export type Liczniki = {
   ctxPct: number | null
   ctxTok: number | null
@@ -40,6 +44,7 @@ declare module 'claude-code' {
   interface PluginState {
     'pasek-kierownika': {
       liczniki: Liczniki | null
+      h5sesja: H5Sesja | null
       naglowek: Naglowek | null
       tik: number
       polecenie: string

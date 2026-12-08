@@ -2,6 +2,8 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 pasek-kierownika 0.3.14: zamiast „Sesja” pasek kontekstu (pełny przy 400k = 40% okna, kolory jak dotąd), Tydzień → 7d, w 1. linii ile % limitu 5h zużyła ta sesja
+- 2026-12-08 rdzen 0.4.4: KATALOG - opis paska kierownika 0.3.14
 - 2026-12-08 kierownik 0.6.0: standard jakości z poziomami osobisty/firmowy/publiczny (references/standard.md, linia `Poziom:` z /pomysl), w planie klasa modelu przy kroku i lista „Co musisz przygotować”, model w Następnym kroku STAN, kontrola sprawdza zasady poziomu
 - 2026-12-08 rdzen 0.4.3: wpis CHANGELOG kierownika 0.6.0 (bez zmian w działaniu)
 - 2026-12-08 rdzen 0.4.2: KATALOG - opis paska kierownika 0.3.13

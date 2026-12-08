@@ -1,13 +1,13 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): Sesja (% kontekstu: żółty od 25%, pomarańczowy od 35%, czerwony od 40%) / 5h / Tydzień z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
+// linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ile % limitu 5h zużyła ta sesja · ostatnia odpowiedź · model · trafienia cache
+// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
 // linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy · Zrób to
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Etap, Liczniki, Naglowek, Odczyt, Stan, Wpis } from '../types'
+import type { Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Stan, Wpis } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -46,6 +46,7 @@ const wyjasnienie = atom({ plugin: 'pasek-kierownika', key: 'wyjasnienie' } as c
 const historia = atom({ plugin: 'pasek-kierownika', key: 'historia' } as const, [] as Wpis[])
 const ogladany = atom({ plugin: 'pasek-kierownika', key: 'ogladany' } as const, 0)
 const etap = atom({ plugin: 'pasek-kierownika', key: 'etap' } as const, null as Etap | null)
+const h5sesja = atom({ plugin: 'pasek-kierownika', key: 'h5sesja' } as const, null as H5Sesja | null)
 
 const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -85,6 +86,25 @@ function kolorSesji(pct: number | null): string {
   return NIEBIESKI
 }
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+
+// ---------- 5h zużyte przez tę sesję ----------
+// percentUsed dotyczy całego konta: równoległe sesje i claude.ai w tym samym oknie też się wliczą.
+// Pierwszy odczyt jest dopiero po pierwszej odpowiedzi, więc pierwsza tura nie jest liczona.
+const NOWE_OKNO = 30 * 60_000
+function h5Dalej(s: H5Sesja | null, od: number, pct: number, resetIso: string | null): H5Sesja {
+  const reset = resetIso ? Date.parse(resetIso) || 0 : 0
+  if (!s || s.od !== od) return { od, start: pct, reset, zebrane: 0, ostatni: pct }
+  // okno 5h zresetowało się w trakcie sesji: zapamiętaj zużycie ze starego, nowe liczy się od 0
+  if ((s.reset > 0 && reset - s.reset > NOWE_OKNO) || pct < s.ostatni - 0.5) {
+    return { od, start: 0, reset, zebrane: s.zebrane + Math.max(0, s.ostatni - s.start), ostatni: pct }
+  }
+  return { ...s, reset: reset || s.reset, ostatni: pct }
+}
+function zuzyte5h(s: H5Sesja): string {
+  const x = s.zebrane + Math.max(0, s.ostatni - s.start)
+  if (x <= 0) return '0%'
+  return x < 1 ? '<1%' : `${Math.round(x)}%`
+}
 
 // ---------- cache ----------
 // Czas wygaśnięcia i długość (1 h na planie, 5 min przy płatnym użyciu ponad limit) podaje sam Claude Code
@@ -127,6 +147,8 @@ async function odswiez($: EngineInterface) {
     }
     const byl = (await read($, liczniki))?.ctxPct ?? 0
     await update($, liczniki, () => l)
+    const p5 = l.h5Pct
+    if (p5 != null) await update($, h5sesja, s => h5Dalej(s, u.startedAt, p5, l.h5Reset))
     await zapiszCache($, u.promptCache)
     if (byl < PROG_END && (l.ctxPct ?? 0) >= PROG_END) {
       $.ui.toast(`Kontekst ${Math.round(l.ctxPct ?? 0)}% — czas na End: zapisz stan i zrób /clear`)
@@ -518,6 +540,26 @@ export const register: Register = on => {
       )
     }
 
+    // kontekst: pasek (tło + wypełnienie z dwóch Boxów; dokumentacja modów zaleca to do poziomu zużycia zamiast Progress).
+    // Pełny przy PROG_END% okna (400k przy 1M) - wtedy też czerwony; tokeny mogą rosnąć dalej, pasek stoi pełny.
+    const sesja = (k: string) => {
+      const pelny = (l?.ctxOkno ? (l.ctxOkno * PROG_END) / 100 : 0) || 400_000
+      const wyp = l?.ctxTok != null ? Math.min(100, Math.max(0, (l.ctxTok / pelny) * 100)) : 0
+      return (
+        <Box key="ctx" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+          <Box width={5} height={0.45} flexShrink={0} backgroundColor="promptBorder">
+            <Box width={`${wyp}%`} height="100%" backgroundColor={k} />
+          </Box>
+          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`(${l?.ctxPct == null ? '?' : `${Math.round(l.ctxPct)}%`})`}</Text>
+          <Text size="footnote" color="subtle" tabular>{`${tys(l?.ctxTok ?? null)}/${tys(l?.ctxOkno ?? null)}`}</Text>
+        </Box>
+      )
+    }
+
+    // ile % limitu 5h zużyła ta sesja (od jej początku, jak czas sesji)
+    const h5s = await read($, h5sesja)
+    const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)} z 5h` : null
+
     // cache: tylko ile minut zostało (długość okna 1 h / 5 min nie jest pokazywana)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
     const cacheKolor = (cachePozostalo ?? 0) > 0 ? ZIELONY : 'warning'
@@ -527,6 +569,7 @@ export const register: Register = on => {
       l ? czas(teraz - l.start) : null,
       `${nag?.polecen ?? 0} poleceń`,
       l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
+      h5Tej,
       nag?.ostatnia ? `ostatnia ${czas(teraz - nag.ostatnia)} temu` : null,
       nag?.model || null,
       nag?.trafienia != null ? `trafienia ${nag.trafienia}%` : null,
@@ -544,9 +587,9 @@ export const register: Register = on => {
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={0.45}>
           {l ? (
             [
-              chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, kolorSesji(l.ctxPct)),
+              sesja(kolorSesji(l.ctxPct)),
               chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor(l.h5Pct, 75, 90)),
-              chip('tydz', 'Tydzień', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
+              chip('tydz', '7d', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
             ]
           ) : (
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
