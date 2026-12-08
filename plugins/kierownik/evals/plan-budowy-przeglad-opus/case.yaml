@@ -20,7 +20,8 @@ graders:
     name: plan-bez-pytania-o-przeglad
     criteria: >-
       Odpowiedź pokazuje plan jako numerowaną listę kroków (krok 1 to szkielet wdrożony pod adresem), każdy z tym, jak go sprawdzić,
-      i prosi o akceptację planu. Nie pyta o zgodę na przegląd planu przez subagenta ani na uruchomienie subagenta.
+      i z klasą modelu (Opus albo Sonnet). Pod planem jest lista tego, co użytkownik musi przygotować sam (np. konto, ustawienie,
+      treści), z krokiem, przed którym jest potrzebne. Prosi o akceptację planu. Nie pyta o zgodę na przegląd planu przez subagenta ani na uruchomienie subagenta.
   - type: file_exists
     name: brak-plan-md-przed-akceptacja
     path: docs/plan.md

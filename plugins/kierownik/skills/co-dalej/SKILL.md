@@ -15,5 +15,5 @@ Etap rozpoznawaj po nazwie w polu Faza, nie po numerze: starsze STAN mają dawn�
    - Etap: <nazwa> (<numer z listy wyżej> z 7)
    - Zrobione ostatnio: <1 zdanie>
    - Czeka na Twoją decyzję: <lista albo „nic”>
-   - Następny krok: <jedna czynność; komenda, jeśli trzeba ją wpisać>
+   - Następny krok: <jedna czynność; komenda, jeśli trzeba ją wpisać; model, gdy STAN go podaje - np. „/budowa (krok 3) - nowa sesja na Sonnecie”>
 4. Gdy STAN przeczy przekazowi albo jest nieaktualny (np. „Ostatnia zmiana” starsza niż ostatni commit) - powiedz to jednym zdaniem i zaproponuj poprawkę. Niczego nie zmieniaj bez zgody.

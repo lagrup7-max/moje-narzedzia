@@ -11,7 +11,7 @@ Użytkownik nie programuje i decyduje, co widzi. Ty projektujesz, rekomendujesz 
 
 ## 1. Kontekst (bez pytań)
 Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Bramka `sprawdz projekt`; BLOKADA (brak `docs/pomysl.md` albo werdykt inny niż „budować”) = zaproponuj `/pomysl` i zakończ.
-Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/projekt.md` i `makiety/`, jeśli są (wtedy kontynuuj od miejsca, w którym skończono). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki.
+Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md` oraz `docs/projekt.md` i `makiety/`, jeśli są (wtedy kontynuuj od miejsca, w którym skończono). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Poziom z linii `Poziom:` w CLAUDE.md (`../../references/standard.md`; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/standard.md`): firmowy i wyżej - makiety spełniają WCAG AA (także klawiatura i opisy pól); publiczny - w treściach tytuły, opisy i podgląd linku.
 
 ## 2. Ścieżki i ekrany (najpierw słowa, potem obrazki)
 1. 3-5 ścieżek użytkownika z najmniejszej wersji: „wchodzę → widzę → klikam → dostaję”.
