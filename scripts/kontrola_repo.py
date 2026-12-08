@@ -173,14 +173,26 @@ class Kontrola:
             self.uwagi.append(f"baza „{baza}” niedostępna - pomijam sprawdzenie wersji")
             return
         mb = mb.strip()
-        _, zmienione = git("diff", "--name-only", mb, "HEAD")
-        _, robocze = git("status", "--porcelain")
-        pliki = set(zmienione.split()) | {l[3:].strip() for l in robocze.splitlines()}
+        # -z: nazwy bez cudzysłowów i kodów (polskie znaki, spacje), rozdzielone znakiem NUL
+        _, zmienione = git("diff", "--name-only", "-z", mb, "HEAD")
+        _, robocze = git("status", "--porcelain", "-z", "--untracked-files=all")
+        pliki = {f for f in zmienione.split("\0") if f}
+        wpisy = robocze.split("\0")
+        i = 0
+        while i < len(wpisy):
+            w = wpisy[i]
+            i += 1
+            if len(w) < 4:
+                continue
+            pliki.add(w[3:])
+            if w[0] in "RC" and i < len(wpisy):  # przeniesienie/kopia: następny wpis to stara nazwa
+                pliki.add(wpisy[i])
+                i += 1
         for plugin, wersja in wersje.items():
             prefiks = f"plugins/{plugin}/"
             # CHANGELOG to opis zmian, nie działanie pluginu - sam wpis nie wymusza nowej wersji
             zm = [f for f in pliki if f.startswith(prefiks) and "/evals/" not in f
-                  and f != "plugins/rdzen/CHANGELOG.md"]
+                  and f != f"{prefiks}CHANGELOG.md"]
             if not zm:
                 continue
             kod, stary = git("show", f"{mb}:{prefiks}.claude-plugin/plugin.json")
