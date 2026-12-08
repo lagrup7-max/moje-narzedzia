@@ -11,7 +11,7 @@ Sprawdza:
  5. CHANGELOG (plugins/rdzen/CHANGELOG.md) ma wiersz z aktualną wersją każdego pluginu,
  6. hooks.json wskazuje istniejące skrypty,
  7. każdy plik .py się kompiluje, a testy skryptów (--test) przechodzą,
- 8. z --baza: plugin ze zmienionymi plikami (poza evals/) ma wyższą wersję niż w bazie.
+ 8. z --baza: plugin ze zmienionymi plikami (poza evals/ i CHANGELOG) ma wyższą wersję niż w bazie.
 Wynik: lista BŁĄD/UWAGA i podsumowanie. Kod wyjścia 1 przy choć jednym błędzie.
 Tylko biblioteka standardowa; Windows i Linux.
 """
@@ -178,7 +178,9 @@ class Kontrola:
         pliki = set(zmienione.split()) | {l[3:].strip() for l in robocze.splitlines()}
         for plugin, wersja in wersje.items():
             prefiks = f"plugins/{plugin}/"
-            zm = [f for f in pliki if f.startswith(prefiks) and "/evals/" not in f]
+            # CHANGELOG to opis zmian, nie działanie pluginu - sam wpis nie wymusza nowej wersji
+            zm = [f for f in pliki if f.startswith(prefiks) and "/evals/" not in f
+                  and f != "plugins/rdzen/CHANGELOG.md"]
             if not zm:
                 continue
             kod, stary = git("show", f"{mb}:{prefiks}.claude-plugin/plugin.json")
