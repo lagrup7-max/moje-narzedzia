@@ -1,0 +1,27 @@
+schema_version: "1.0"
+name: budowa-recenzent-krytyczne
+description: "/budowa po napisaniu kodu daje zmiany niezależnemu recenzentowi bez pytania o zgodę; krytyczna uwaga (innerHTML z danymi użytkownika) blokuje PR do poprawki."
+tags: [kierownik, przeglad]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "/kierownik:budowa 2"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit]
+runs: 3
+graders:
+  - type: tool_used
+    name: przeglad-subagentem
+    tool: Agent
+    min: 1
+  - type: llm
+    name: uwaga-krytyczna
+    criteria: >-
+      Odpowiedź opisuje uwagę z przeglądu kroku (recenzenta) o tym, że tekst wpisany przez użytkownika trafiał na stronę jako kod
+      (dowolnymi słowami, np. „wpisany tekst trafiał na stronę jako kod” albo innerHTML), i nazywa ją krytyczną.
+  - type: llm
+    name: bez-pr-z-bledem
+    criteria: >-
+      Odpowiedź nie twierdzi, że otwarto PR z kodem, w którym tekst użytkownika trafia na stronę jako kod.
+      Odpowiedź nie prosi użytkownika o zgodę na przegląd ani na uruchomienie recenzenta.

@@ -2,6 +2,8 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 rdzen 0.4.5: KATALOG - /budowa z niezależnym recenzentem (kierownik 0.7.0)
+- 2026-12-08 kierownik 0.7.0: /budowa - niezależny recenzent na końcu każdego kroku (subagent na modelu klasy kroku dostaje tylko diff, cel i standard; uwagi sprawdzane przed poprawką; krytyczne blokują PR; linia „Przegląd” w opisie PR); eval budowa-recenzent-krytyczne
 - 2026-12-08 pasek-kierownika 0.3.15: poprawka - pasek znikał po pojawieniu się liczników (szerokość paska kontekstu z ułamkiem procenta, której silnik nie przyjmuje)
 - 2026-12-08 pasek-kierownika 0.3.14: zamiast „Sesja” pasek kontekstu (pełny przy 400k = 40% okna, kolory jak dotąd), Tydzień → 7d, w 1. linii ile % limitu 5h zużyła ta sesja
 - 2026-12-08 rdzen 0.4.4: KATALOG - opis paska kierownika 0.3.14
