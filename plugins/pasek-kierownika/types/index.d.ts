@@ -43,6 +43,11 @@ export type Wpis = { czas: number; projekt: string; tekst: string; dokladnie: bo
 // Subagenci przy przycisku Progress: aktywne = w pracy (pending/running/waiting), czekaja = id tych, które czekają na zgodę człowieka.
 export type Agenci = { aktywne: number; czekaja: string[] }
 
+// Progress rdzeń (0.3.20): karty subagentów, „paragony” tur głównej sesji, decyzje o uprawnieniach. Listy przycięte do 30.
+export type AgentKarta = { id: string; opis: string; typ: string; stan: 'działa' | 'czeka' | 'gotowy' | 'błąd'; narzedzie: string; od: number; koniec: number | null }
+export type Paragon = { turnId: string; tekst: string; od: number; ms: number; narzedzia: number; edycje: number; bledy: number; agenci: number; powod: string }
+export type Zgoda = { czas: number; narzedzie: string; polecenie: string; decyzja: 'allow' | 'ask' | 'deny'; zrodlo: string; agent: boolean }
+
 declare module 'claude-code' {
   interface PluginState {
     'pasek-kierownika': {
@@ -59,6 +64,10 @@ declare module 'claude-code' {
       etap: Etap | null
       postep: Odczyt | null
       agenci: Agenci
+      karty: AgentKarta[]
+      paragony: Paragon[]
+      tura: Paragon | null
+      zgody: Zgoda[]
     }
   }
 }

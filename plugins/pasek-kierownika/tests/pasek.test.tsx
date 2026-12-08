@@ -77,3 +77,40 @@ test('błąd paska nie zatrzymuje polecenia', async ($, on) => {
   const wynik = await $.prompt.submit({ text: 'Działamy dalej', wait: false, origin: { kind: 'composer' } })
   expect((wynik as { text?: string }).text).toBe('Działamy dalej')
 })
+
+test('Progress: karta subagenta, paragon tury i zgoda z tool.check', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('agent.list', () => ({ value: [agent('a1', 'running')] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('tool.call', () => ({ result: {} }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: 'ok' }))
+  // „silnik”: reguła przepuszcza git push - hook paska ma ją tylko zapisać, nie zmienić
+  on('tool.check', () => ({ decision: 'allow', rule: 'Bash(git push:*)' }))
+
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  const tekst = async (key: string) => ((await ui.find({ key }))?.text ?? '').replace(/\s+/g, ' ')
+
+  // subagent a1 uruchamia Bash → karta z narzędziem i stanem „działa”
+  await $.tool.call({ tool: 'Bash', command: 'ls -la', agentId: 'a1' })
+  await zegar.advance(0)
+  expect(await tekst('karta-a1')).toContain('działa')
+  expect(await tekst('karta-a1')).toContain('Bash: ls -la')
+
+  // tura głównej sesji z jedną edycją → paragon „1 narz. · 1 edycji”
+  await $.turn.start({ text: 'Popraw plik', turnId: 't1' } as never)
+  await $.tool.call({ tool: 'Edit', file_path: 'a.txt', old_string: 'a', new_string: 'b' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 4000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  await zegar.advance(0)
+  expect(await tekst('paragon-0')).toContain('1 narz. · 1 edycji · 0 błędów')
+
+  // decyzja o uprawnieniu: zapisana z regułą, decyzja silnika oddana bez zmian, token zamaskowany
+  const v = await $.tool.check({ tool: 'Bash', input: { command: 'git push https://x:ghp_abcdefghijklmnop@github.com' }, tool_use_id: 'u1' } as never)
+  expect((v as { decision?: string }).decision).toBe('allow')
+  await zegar.advance(0)
+  const z = await tekst('zgoda-0')
+  expect(z).toContain('reguła Bash(git push:*)')
+  expect(z).toContain('ghp_***')
+  expect(z.includes('abcdefghijklmnop')).toBe(false)
+  await ui.unmount()
+})

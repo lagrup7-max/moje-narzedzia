@@ -7,7 +7,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Stan, Wpis } from '../types'
+import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Paragon, Stan, Wpis, Zgoda } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -48,6 +48,12 @@ const ogladany = atom({ plugin: 'pasek-kierownika', key: 'ogladany' } as const, 
 const etap = atom({ plugin: 'pasek-kierownika', key: 'etap' } as const, null as Etap | null)
 const h5sesja = atom({ plugin: 'pasek-kierownika', key: 'h5sesja' } as const, null as H5Sesja | null)
 const agenci = atom({ plugin: 'pasek-kierownika', key: 'agenci' } as const, { aktywne: 0, czekaja: [] } as Agenci)
+const karty = atom({ plugin: 'pasek-kierownika', key: 'karty' } as const, [] as AgentKarta[])
+const paragony = atom({ plugin: 'pasek-kierownika', key: 'paragony' } as const, [] as Paragon[])
+const tura = atom({ plugin: 'pasek-kierownika', key: 'tura' } as const, null as Paragon | null)
+const zgody = atom({ plugin: 'pasek-kierownika', key: 'zgody' } as const, [] as Zgoda[])
+const MAKS = 30
+const EDYCJA = /^(Edit|Write|NotebookEdit|MultiEdit)$/
 
 const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -274,6 +280,8 @@ function poKliknieciu($: EngineInterface, praca: () => Promise<unknown>) {
 // Lista z silnika ($.agent.list), nie liczenie zdarzeń: odporna na zgubione zdarzenie i przeładowanie moda.
 const W_PRACY = new Set(['pending', 'running', 'waiting'])
 let liczeAgentow = false
+// ostatnie narzędzie każdego subagenta (tool.call bywa przed pierwszą kartą z $.agent.list)
+const narzedzieAgenta = new Map<string, string>()
 let ponownieAgentow = false
 async function odswiezAgentow($: EngineInterface): Promise<void> {
   if (liczeAgentow) {
@@ -282,11 +290,24 @@ async function odswiezAgentow($: EngineInterface): Promise<void> {
   }
   liczeAgentow = true
   try {
-    const wPracy = (await $.agent.list()).filter(a => W_PRACY.has(a.status))
+    const wszyscy = await $.agent.list()
+    const wPracy = wszyscy.filter(a => W_PRACY.has(a.status))
     const ids = new Set(wPracy.map(a => a.id))
     await update($, agenci, s => {
       const czekaja = s.czekaja.filter(id => ids.has(id))
       return s.aktywne === wPracy.length && czekaja.length === s.czekaja.length ? s : { aktywne: wPracy.length, czekaja }
+    })
+    const ag = await read($, agenci)
+    // karty do panelu Progress: stan z listy silnika, bieżące narzędzie z tool.call, czas od pierwszego zobaczenia
+    const teraz = await $.clock.now()
+    await update($, karty, stare => {
+      const nowe = wszyscy.slice(-MAKS).map((a): AgentKarta => {
+        const s = stare.find(k => k.id === a.id)
+        const stan = stanAgenta(a.status, ag.czekaja.includes(a.id))
+        const koniec = stan === 'gotowy' || stan === 'błąd' ? (s?.koniec ?? teraz) : null
+        return { id: a.id, opis: (a.description || '').slice(0, 120), typ: a.type, stan, narzedzie: narzedzieAgenta.get(a.id) ?? s?.narzedzie ?? '', od: s?.od ?? teraz, koniec }
+      })
+      return JSON.stringify(nowe) === JSON.stringify(stare) ? stare : nowe
     })
   } catch (err) {
     await dziennik($, `agenci: ${String(err).slice(0, 200)}`)
@@ -297,6 +318,38 @@ async function odswiezAgentow($: EngineInterface): Promise<void> {
     ponownieAgentow = false
     await odswiezAgentow($)
   }
+}
+
+// ---------- Progress rdzeń: subagenci, historia tur, zgody (tylko obserwacja zdarzeń, zero tokenów) ----------
+function stanAgenta(status: string, czekaNaZgode: boolean): AgentKarta['stan'] {
+  if (czekaNaZgode || status === 'waiting') return 'czeka'
+  if (status === 'pending' || status === 'running') return 'działa'
+  if (status === 'failed' || status === 'killed') return 'błąd'
+  return 'gotowy'
+}
+// Klucze i tokeny nie trafiają do panelu: znane przedrostki, „Bearer …”, „token=…”, długie ciągi losowych znaków.
+function maskuj(t: string): string {
+  return t
+    .replace(/\b(sk-|sk_|ghp_|gho_|ghs_|github_pat_|xox[abprs]-|AKIA|AIza|glpat-|npm_)[A-Za-z0-9_\-]{6,}/g, '$1***')
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=\-]{8,}/gi, '$1 ***')
+    .replace(/((?:token|key|secret|password|passwd|haslo|hasło|apikey|api_key)\s*[=:]\s*)("[^"]*"|'[^']*'|\S+)/gi, '$1***')
+    .replace(/[A-Za-z0-9+\/_\-]{32,}={0,2}/g, '***')
+}
+function opisNarzedzia(tool: string, wejscie: unknown): string {
+  const x = (wejscie ?? {}) as { command?: unknown; file_path?: unknown; url?: unknown; pattern?: unknown; description?: unknown }
+  const szczegol = x.command ?? x.file_path ?? x.url ?? x.pattern ?? x.description
+  return szczegol == null ? '' : maskuj(String(szczegol).replace(/\s+/g, ' ')).slice(0, 140)
+}
+function zrodloZgody(v: { decision: string; rule?: string; hook?: string; setting?: string }): string {
+  if (v.decision === 'deny') return v.rule ? `odmowa: reguła ${v.rule}` : v.hook ? `odmowa: hook ${v.hook}` : 'odmowa'
+  if (v.decision === 'ask') return v.hook ? `hook ${v.hook} pyta Ciebie` : 'klasyfikator Auto albo okienko'
+  if (v.rule) return `reguła ${v.rule}`
+  if (v.hook) return `hook ${v.hook}`
+  if (v.setting) return `ustawienie ${v.setting}`
+  return 'tryb sesji'
+}
+async function liczTure($: EngineInterface, zmiana: (p: Paragon) => Paragon) {
+  await update($, tura, p => (p ? zmiana(p) : p))
 }
 
 
@@ -501,6 +554,72 @@ function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null) {
   )
 }
 
+// ---------- wygląd: Subagenci, Historia, Zgody (panel Progress, nad tabelką Postępu) ----------
+const KOLOR_STANU: Record<AgentKarta['stan'], string> = { działa: KOLP.niebieski, czeka: KOLP.zolty, gotowy: KOLP.zielony, błąd: 'error' }
+const KOLOR_DECYZJI: Record<Zgoda['decyzja'], string> = { allow: KOLP.zielony, ask: KOLP.zolty, deny: 'error' }
+const godzina = (ms: number) => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
+function widokRdzenia(ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tura: Paragon | null; zgody: Zgoda[]; teraz: number }) {
+  const { Box, Text } = ui
+  const wPracy = d.karty.filter(k => k.stan === 'działa' || k.stan === 'czeka').length
+  const naglowekSekcji = (ikona: string, tytul: string, kolorT: string, opis: string) => (
+    <Box flexDirection="row" alignItems="center" columnGap="xs">
+      <Text color={kolorT} weight="semibold">{`${ikona} ${tytul}`}</Text>
+      <Text color="subtle" size="caption">{opis}</Text>
+    </Box>
+  )
+  const paragon = (p: Paragon, klucz: string, wToku: boolean) => {
+    const kolorP = wToku ? KOLP.niebieski : p.bledy > 0 || p.powod === 'error' ? 'warning' : p.powod === 'aborted' ? KOLP.szary : KOLP.zielony
+    const ms = wToku ? d.teraz - p.od : p.ms
+    const liczby = `${godzina(p.od)} · ${czas(ms)} · ${p.narzedzia} narz. · ${p.edycje} edycji · ${p.bledy} błędów · ${p.agenci} subag.${wToku ? ' · w toku' : p.powod === 'aborted' ? ' · przerwana' : ''}`
+    return (
+      <Box key={klucz} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+        <Box flexDirection="row" alignItems="center" columnGap="xs">
+          <Text color={kolorP}>●</Text>
+          <Text size="footnote" weight="semibold" tabular>{liczby}</Text>
+        </Box>
+        {p.tekst ? <Text color="subtle" size="caption">{p.tekst}</Text> : null}
+      </Box>
+    )
+  }
+  return (
+    <Box key="rdzen" flexDirection="column" rowGap="md">
+      <Box key="agenci" flexDirection="column" rowGap="xs">
+        {naglowekSekcji('🤖', 'SUBAGENCI', KOLP.niebieski, d.karty.length ? `${wPracy} w pracy · ${d.karty.length} w tej sesji` : 'brak w tej sesji')}
+        {d.karty.slice(-10).reverse().map(k => (
+          <Box key={`karta-${k.id}`} flexDirection="column" borderStyle="round" borderColor={KOLOR_STANU[k.stan]} paddingX="sm" paddingY="xs">
+            <Box flexDirection="row" alignItems="center" columnGap="xs">
+              <Text color={KOLOR_STANU[k.stan]}>●</Text>
+              <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{k.opis || k.id}</Text></Box>
+              <Text size="caption" color={KOLOR_STANU[k.stan]} weight="semibold">{k.stan}</Text>
+            </Box>
+            <Text color="subtle" size="caption">{`${k.typ} · ${czas((k.koniec ?? d.teraz) - k.od)}${k.narzedzie ? ` · ${k.narzedzie}` : ''}`}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box key="historia" flexDirection="column" rowGap="xs">
+        {naglowekSekcji('🧾', 'HISTORIA TUR', KOLP.rozowy, d.paragony.length ? `${d.paragony.length} zakończonych · najnowsze na górze` : 'pierwsza tura jeszcze trwa')}
+        {d.tura ? paragon(d.tura, 'tura', true) : null}
+        {d.paragony.slice(-10).reverse().map((p, n) => paragon(p, `paragon-${n}`, false))}
+      </Box>
+      <Box key="zgody" flexDirection="column" rowGap="xs">
+        {naglowekSekcji('🔐', 'ZGODY', KOLP.zolty, d.zgody.length ? `${d.zgody.length} decyzji · bez automatycznych odczytów` : 'brak decyzji do pokazania')}
+        {d.zgody.slice(-15).reverse().map((z, n) => (
+          <Box key={`zgoda-${n}`} flexDirection="column">
+            <Box flexDirection="row" alignItems="center" columnGap="xs">
+              <Text color={KOLOR_DECYZJI[z.decyzja]}>●</Text>
+              <Text size="footnote" weight="semibold">{z.narzedzie}</Text>
+              <Text size="caption" color={KOLOR_DECYZJI[z.decyzja]}>{z.zrodlo}</Text>
+              <Box flexGrow={1} />
+              <Text size="caption" color="subtle" tabular>{`${godzina(z.czas)}${z.agent ? ' · subagent' : ''}`}</Text>
+            </Box>
+            {z.polecenie ? <Text color="subtle" size="caption">{z.polecenie}</Text> : null}
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  )
+}
+
 // ---------- Wyjaśnij ----------
 function noweSlowa(tekst: string): string[] {
   const sekcja = tekst.split(/SŁOWA DO ZAPAMIĘTANIA/i)[1] ?? ''
@@ -605,11 +724,27 @@ export const register: Register = on => {
         const co = x.command != null ? `Uruchomił polecenie: ${String(x.command).slice(0, 160)}` : `Zmienił plik: ${String(x.file_path ?? '')}`
         await update($, akcje, l => [...l, co].slice(-30))
       }
-      if (agent) void odswiezAgentow($)
+      if (agent) {
+        const opis = `${e.tool}${(() => { const d = opisNarzedzia(e.tool, e); return d ? `: ${d.slice(0, 80)}` : '' })()}`
+        narzedzieAgenta.set(agent, opis)
+        await update($, karty, l => (l.some(k => k.id === agent) ? l.map(k => (k.id === agent ? { ...k, narzedzie: opis } : k)) : l))
+        void odswiezAgentow($)
+      } else {
+        await liczTure($, p => ({ ...p, narzedzia: p.narzedzia + 1, edycje: p.edycje + (EDYCJA.test(e.tool) ? 1 : 0), agenci: p.agenci + (/^(Agent|Task)$/.test(e.tool) ? 1 : 0) }))
+      }
     } catch (err) {
       void dziennik($, `tool.call: ${String(err).slice(0, 200)}`)
     }
-    if (!agent) return next(e)
+    if (!agent) {
+      // główna sesja: błąd narzędzia liczy się do paragonu tury; własny błąd paska nie może zgubić wyniku
+      const wynik = await next(e)
+      try {
+        if ((wynik as { isError?: boolean } | undefined)?.isError) await liczTure($, p => ({ ...p, bledy: p.bledy + 1 }))
+      } catch (err) {
+        void dziennik($, `paragon: ${String(err).slice(0, 200)}`)
+      }
+      return wynik
+    }
     // subagent: po narzędziu (także po decyzji w okienku zgody) zdejmij „czeka na zgodę”
     const wynik = await next(e)
     try {
@@ -623,13 +758,47 @@ export const register: Register = on => {
   // Okienko zgody dla subagenta = czeka na człowieka (żółty licznik). Tylko obserwacja: decyzję zostawia silnikowi i Tobie.
   on('classic.PermissionRequest', async ($, e, next) => {
     const agent = e.agent_id
-    if (agent) {
-      try {
+    try {
+      if (agent) {
         await update($, agenci, s => (s.czekaja.includes(agent) ? s : { ...s, czekaja: [...s.czekaja, agent] }))
         void odswiezAgentow($)
-      } catch (err) {
-        void dziennik($, `zgoda: ${String(err).slice(0, 200)}`)
       }
+      // okienko = decyzja należy do człowieka: oznacz ostatnie „pyta” tego narzędzia w Zgodach
+      const nazwa = String((e as { tool_name?: unknown }).tool_name ?? '')
+      await update($, zgody, l => {
+        const i = l.map(z => z.decyzja === 'ask' && z.narzedzie === nazwa && !z.zrodlo.startsWith('Ty')).lastIndexOf(true)
+        return i < 0 ? l : l.map((z, n) => (n === i ? { ...z, zrodlo: 'Ty (okienko zgody)' } : z))
+      })
+    } catch (err) {
+      void dziennik($, `zgoda: ${String(err).slice(0, 200)}`)
+    }
+    return next(e)
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
+  // Zgody: hook TYLKO obserwuje - bierze decyzję silnika (next), zapisuje ją i oddaje bez zmian.
+  on('tool.check', async ($, e, next) => {
+    const v = await next(e)
+    try {
+      // tylko prawdziwe wywołania (zapytania $.tool.check innych modów nie mają tool_use_id); automatyczne odczyty pomijamy
+      if (e.tool_use_id && !(v.decision === 'allow' && e.isReadOnly && !v.rule)) {
+        const wpis: Zgoda = { czas: await $.clock.now(), narzedzie: e.tool, polecenie: opisNarzedzia(e.tool, e.input), decyzja: v.decision, zrodlo: zrodloZgody(v), agent: !!e.agentId }
+        await update($, zgody, l => [...l, wpis].slice(-MAKS))
+      }
+    } catch (err) {
+      void dziennik($, `tool.check: ${String(err).slice(0, 200)}`)
+    }
+    return v
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
+  // Historia: „paragon” tury głównej sesji (subagenci mają własne tury z agentId - pomijamy)
+  on('turn.start', async ($, e, next) => {
+    try {
+      if (!e.agentId) {
+        const p: Paragon = { turnId: e.turnId, tekst: maskuj(e.text.replace(/\s+/g, ' ')).slice(0, 100), od: await $.clock.now(), ms: 0, narzedzia: 0, edycje: 0, bledy: 0, agenci: 0, powod: '' }
+        await update($, tura, () => p)
+      }
+    } catch (err) {
+      void dziennik($, `turn.start: ${String(err).slice(0, 200)}`)
     }
     return next(e)
   }).catch(($, e, next) => (next.called ? undefined : next(e)))
@@ -638,6 +807,16 @@ export const register: Register = on => {
     const wynik = await next(e)
     void odswiezAgentow($)
     if (!e.agentId) {
+      try {
+        const p = await read($, tura)
+        if (p) {
+          const gotowy: Paragon = { ...p, ms: e.durationMs, powod: e.isAborted ? 'aborted' : e.reason }
+          await update($, paragony, l => [...l, gotowy].slice(-MAKS))
+          await update($, tura, () => null)
+        }
+      } catch (err) {
+        void dziennik($, `paragon: ${String(err).slice(0, 200)}`)
+      }
       await update($, odpowiedz, () => (wynik.text ?? '').slice(0, 3000))
       await odswiezNaglowek($, { ostatnia: await $.clock.now(), trafienia: trafieniaZ(wynik) ?? (await read($, naglowek))?.trafienia ?? null })
       await odswiez($)
@@ -834,12 +1013,15 @@ export const register: Register = on => {
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
     const et = await read($, etap)
+    await read($, tik) // czas pracy subagentów i bieżącej tury odświeża się co 15 s
+    const rdzen = widokRdzenia(ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now() })
     const tabelkaPostepu = widokPostepu($, ui, await read($, postep))
     if (!et) {
       return (
         <Box flexDirection="column" padding={1} rowGap="sm">
           <Text weight="semibold" color={KOL.niebieski}>🧭 Etap projektu</Text>
           <Text color="subtle">Ten folder nie ma docs/STAN.md ani STAN.md.</Text>
+          {rdzen}
           {tabelkaPostepu}
         </Box>
       )
@@ -881,6 +1063,7 @@ export const register: Register = on => {
           </Box>
         )}
         <Text color="subtle" size="caption">{`Źródło: ${et.plik} · odświeża się po każdej odpowiedzi`}</Text>
+        {rdzen}
         {tabelkaPostepu}
       </Box>
     )
