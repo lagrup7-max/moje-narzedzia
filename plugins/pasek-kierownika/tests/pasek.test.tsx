@@ -159,11 +159,14 @@ test('Progress: karta subagenta, paragon tury i zgoda z tool.check', async ($, o
   expect(await tekst('paragon-0')).toContain('✎ zmiany')
 
   // tura bez edycji → bez znaczka (najnowsza na górze: paragon-0)
-  await $.turn.start({ text: 'Tylko pytanie', turnId: 't2' } as never)
+  await $.turn.start({ text: '<system-reminder>You are operating in a git worktree.</system-reminder>\nTylko pytanie', turnId: 't2' } as never)
   await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't2', reason: 'answer' } as never)
   await zegar.advance(0)
   expect(await tekst('paragon-0')).toContain('0 edycji')
   expect((await tekst('paragon-0')).includes('✎')).toBe(false)
+  // przypomnienie systemowe w tekście polecenia nie trafia do paragonu
+  expect(await tekst('paragon-0')).toContain('Tylko pytanie')
+  expect((await tekst('paragon-0')).includes('system-reminder')).toBe(false)
   expect(await tekst('paragon-1')).toContain('✎ zmiany')
 
   // decyzja o uprawnieniu: zapisana z regułą, decyzja silnika oddana bez zmian, token zamaskowany

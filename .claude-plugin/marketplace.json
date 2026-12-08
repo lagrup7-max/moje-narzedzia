@@ -16,6 +16,7 @@
     { "name": "panel-postepu", "source": "./plugins/panel-postepu", "description": "Tylko aplikacja desktopowa: panel Postęp z pracą w tle obok rozmowy." },
     { "name": "pasek-kierownika", "source": "./plugins/pasek-kierownika", "description": "Aplikacja desktopowa i claude.ai/code (także sesje w chmurze): pasek nad polem wpisywania (kontekst, limity, cache) z przyciskami Progress, Tools, Explain, End?, /end, /clear, Continue i Do it." },
     { "name": "straznik-d", "source": "./plugins/straznik-d", "description": "Tylko Windows: zapis poza dyskiem D (poza ~/.claude, ~/.codex, ~/.agents) i rekursywne usuwanie junctiona czekają na zgodę człowieka, także w trybie auto." },
+    { "name": "straznik-kolizji", "source": "./plugins/straznik-kolizji", "description": "Kilka sesji naraz: zanim Claude zmieni plik, który inna otwarta sesja zmieniła w ostatnich 30 min, decydujesz Ty w okienku zgody (z Collision Guard, nateherkai, MIT)." },
     { "name": "time-machine", "source": "./plugins/time-machine", "description": "Tylko projekty z git: zdjęcie stanu plików po każdej turze, która je zmienia; /timeline cofa i ponawia (z midudev/better-claude, MIT)." }
   ]
 }

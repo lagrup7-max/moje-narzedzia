@@ -1,0 +1,7 @@
+{
+  "name": "straznik-kolizji",
+  "version": "0.1.0",
+  "description": "Gdy kilka sesji pracuje naraz: zanim Claude zmieni plik (Write, Edit, NotebookEdit), sprawdza, czy inna otwarta sesja zmieniła go w ostatnich 30 min - wtedy decydujesz Ty w okienku zgody (także w trybie auto). /kolizje pokazuje stan. Na podstawie Collision Guard (nateherkai/claude-code-mods, MIT).",
+  "author": { "name": "Sebastian" },
+  "license": "MIT"
+}

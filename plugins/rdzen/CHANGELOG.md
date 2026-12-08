@@ -2,6 +2,9 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-09 straznik-kolizji 0.1.0: nowy plugin z Collision Guard (nateherkai/claude-code-mods, MIT, LICENSE w folderze) - przed Write/Edit/NotebookEdit sprawdza rejestry innych otwartych sesji (~/.claude/mods-data/straznik-kolizji) i przy zmianie tego pliku w ostatnich 30 min zwraca „ask” (decyduje człowiek, także w trybie auto); po zgodzie ta sama zmiana nie pyta drugi raz; doradczy - błąd sprawdzenia albo claude -p przepuszcza; /kolizje on|off|okno; 9 testów
+- 2026-12-09 rdzen 0.4.12: KATALOG - wiersz strażnika kolizji (straznik-kolizji, laptop i konto claude.ai)
+- 2026-12-09 pasek-kierownika 0.3.27: Historia tur bez wstrzykniętych <system-reminder> w tekście polecenia; kopia KATALOG ze strażnikiem kolizji; test
 - 2026-12-09 kierownik 0.8.1: skill frontend-design (kopia oficjalnego 1.1.1 od Anthropic, Apache 2.0, LICENSE.txt i ZRODLO.md w folderze) - /projekt wywołuje go zawsze, lokalnie i w chmurze, bez osobnej instalacji
 - 2026-12-09 pasek-kierownika 0.3.26: Progress - przycisk „⏪ Time Machine” przy Historii tur (otwiera /timeline; bez pluginu time-machine wpisuje komendę w pole) i znaczek „✎ zmiany” przy turach z edycjami plików; testy 7/7
 - 2026-12-08 pasek-kierownika 0.3.25: przyciski po Stop - silnik blokuje wtedy wejście od modów, aż człowiek coś wpisze (/end odmowa, End?/Continue/Do it milczały); teraz tekst trafia w pole z podpowiedzią „naciśnij Enter”, /end pod nazwą znaną sesji (w chmurze /rdzen:end); dziennik zapisuje, kto wysłał Stop; test

@@ -818,7 +818,7 @@ export const register: Register = on => {
   on('turn.start', async ($, e, next) => {
     try {
       if (!e.agentId) {
-        const p: Paragon = { turnId: e.turnId, tekst: maskuj(e.text.replace(/\s+/g, ' ')).slice(0, 100), od: await $.clock.now(), ms: 0, narzedzia: 0, edycje: 0, bledy: 0, agenci: 0, powod: '' }
+        const p: Paragon = { turnId: e.turnId, tekst: maskuj(e.text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 100), od: await $.clock.now(), ms: 0, narzedzia: 0, edycje: 0, bledy: 0, agenci: 0, powod: '' }
         await update($, tura, () => p)
       }
     } catch (err) {
