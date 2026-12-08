@@ -1,6 +1,7 @@
 """progress.py: postep zadan w tle (pobieranie, przetwarzanie partii plikow).
 
-Uruchamianie: python -I D:/Claude/moje-narzedzia/plugins/panel-postepu/scripts/progress.py <komenda> [opcje]
+Uruchamianie: python -I <folder pluginu>/scripts/progress.py <komenda> [opcje]
+(kopie: panel-postepu i pasek-kierownika - identyczne, pilnuje scripts/kontrola_repo.py)
 
   odczyt  (domyslnie)  jeden odczyt zadan, potem powrot do wiersza polecen              (/progress)
   live                 to samo na zywo, odswiezane co 30 s; Ctrl+C zamyka              (/progress-live)

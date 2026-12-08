@@ -11,7 +11,9 @@ Sprawdza:
  5. CHANGELOG (plugins/rdzen/CHANGELOG.md) ma wiersz z aktualną wersją każdego pluginu,
  6. hooks.json wskazuje istniejące skrypty,
  7. każdy plik .py się kompiluje, a testy skryptów (--test) przechodzą,
- 8. z --baza: plugin ze zmienionymi plikami (poza evals/ i CHANGELOG) ma wyższą wersję niż w bazie.
+ 8. z --baza: plugin ze zmienionymi plikami (poza evals/ i CHANGELOG) ma wyższą wersję niż w bazie,
+ 9. kopie plików między pluginami (KOPIE) są identyczne z oryginałem,
+10. moduły hooków (.tsx/.ts w plugins/) nie mają ścieżek z dysku D (w chmurze go nie ma).
 Wynik: lista BŁĄD/UWAGA i podsumowanie. Kod wyjścia 1 przy choć jednym błędzie.
 Tylko biblioteka standardowa; Windows i Linux.
 """
@@ -23,6 +25,11 @@ import sys
 from pathlib import Path
 
 POMIJANE = {".git", "node_modules", "__pycache__", "results"}
+# kopia -> oryginał: plugin w chmurze widzi tylko własny folder, więc pasek nosi kopie
+KOPIE = {
+    "plugins/pasek-kierownika/dane/KATALOG.md": "plugins/rdzen/skills/narzedzia/KATALOG.md",
+    "plugins/pasek-kierownika/scripts/progress.py": "plugins/panel-postepu/scripts/progress.py",
+}
 LITERA = "A-Za-z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 
 
@@ -209,6 +216,30 @@ class Kontrola:
                 self.blad(f"plugin {plugin}: zmienione pliki ({len(zm)}, np. {sorted(zm)[0]}), "
                           f"a wersja nadal {wersja} (w bazie {stara}) - podnieś version w plugin.json")
 
+    # 9
+    def kopie(self):
+        for kopia, oryginal in KOPIE.items():
+            k, o = self.repo / kopia, self.repo / oryginal
+            if not o.is_file():
+                self.blad(f"brak oryginału {oryginal} (kopia {kopia})")
+            elif not k.is_file() or k.read_bytes() != o.read_bytes():
+                self.blad(f"kopia {kopia} różni się od {oryginal} - skopiuj oryginał i podnieś wersję pluginu z kopią")
+            else:
+                self.zalicz()
+
+    # 10
+    def bez_dysku_d(self):
+        for wzor in ("*.tsx", "*.ts"):
+            for p in self.pliki(wzor):
+                if not self.rel(p).startswith("plugins/") or p.name.endswith(".d.ts"):
+                    continue
+                for n, linia in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                    if re.search(r"(?<![A-Za-z])[Dd]:[/\\]", linia):
+                        self.blad(f"{self.rel(p)}:{n}: ścieżka z dysku D - w chmurze jej nie ma; czytaj z folderu pluginu (CLAUDE_PLUGIN_ROOT)")
+                        break
+                else:
+                    self.zalicz()
+
     def uruchom(self, baza=None):
         self.json_poprawny()
         wersje = self.marketplace()
@@ -216,6 +247,8 @@ class Kontrola:
         self.changelog(wersje)
         self.hooki()
         self.python()
+        self.kopie()
+        self.bez_dysku_d()
         if baza:
             self.wersje_podniesione(baza, wersje)
         for u in self.uwagi:

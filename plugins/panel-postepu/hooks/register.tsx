@@ -5,8 +5,17 @@ import type { Odczyt } from '../types'
 
 const PANE = 'panel-postepu'
 const TITLE = 'Postęp'
-// Panel działa tylko lokalnie (Windows); skrypt czytany z lokalnej kopii jednego źródła narzędzi.
-const SKRYPT = 'D:/Claude/moje-narzedzia/plugins/panel-postepu/scripts/progress.py'
+// Skrypt z folderu tego pluginu (CLAUDE_PLUGIN_ROOT), nie z dysku D - działa też w chmurze.
+// Windows: „python” (python3 bywa atrapą ze Sklepu), Linux/Mac: „python3”.
+let skrypt: { python: string; plik: string } | null = null
+async function znajdzSkrypt($: EngineInterface) {
+  if (skrypt) return skrypt
+  const root = (await $.process.hookEnv()).CLAUDE_PLUGIN_ROOT ?? ''
+  if (!root) throw new Error('brak CLAUDE_PLUGIN_ROOT')
+  const windows = /^[A-Za-z]:/.test(root) || root.includes('\\')
+  skrypt = { python: windows ? 'python' : 'python3', plik: `${root.replace(/\\/g, '/')}/scripts/progress.py` }
+  return skrypt
+}
 
 const odczyt = atom({ plugin: 'panel-postepu', key: 'odczyt' } as const, null as Odczyt | null, {
   shape: 'odczyt-1',
@@ -26,7 +35,8 @@ async function odswiez($: EngineInterface) {
   trwa = true
   try {
     const cwd = await $.session.cwd()
-    const r = await $.process.run(['python', '-I', '-X', 'utf8', SKRYPT, 'odczyt', '--krotko'], {
+    const s = await znajdzSkrypt($)
+    const r = await $.process.run([s.python, '-I', '-X', 'utf8', s.plik, 'odczyt', '--krotko'], {
       cwd,
       timeoutMs: 60_000,
     })

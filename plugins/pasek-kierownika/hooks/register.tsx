@@ -279,9 +279,21 @@ async function wyslij($: EngineInterface, tekst: string) {
   }
 }
 
-// ---------- Narzędzia (katalog z repo moje-narzedzia, zero tokenów) ----------
+// ---------- folder pluginu (dane i skrypty z pluginu, nie z dysku D - działa też w chmurze) ----------
+// Windows: „python” (python3 bywa atrapą ze Sklepu), Linux/Mac: „python3”.
+let folder: { root: string; python: string } | null = null
+async function folderPluginu($: EngineInterface) {
+  if (folder) return folder
+  const root = (await $.process.hookEnv()).CLAUDE_PLUGIN_ROOT ?? ''
+  if (!root) throw new Error('brak CLAUDE_PLUGIN_ROOT')
+  const windows = /^[A-Za-z]:/.test(root) || root.includes('\\')
+  folder = { root: root.replace(/\\/g, '/'), python: windows ? 'python' : 'python3' }
+  return folder
+}
+
+// ---------- Tools (kopia KATALOG.md z rdzen w dane/, zero tokenów) ----------
 const PANEL_N = 'pasek-kierownika-narzedzia'
-const KATALOG = 'D:/Claude/moje-narzedzia/plugins/rdzen/skills/narzedzia/KATALOG.md'
+const KATALOG_W_PLUGINIE = 'dane/KATALOG.md' // kopia plugins/rdzen/skills/narzedzia/KATALOG.md (identyczność: kontrola_repo.py)
 type Pozycja = { nazwa: string; coRobi: string; kiedy: string; gdzie: string[] }
 const czysc = (t: string) => t.replace(/`/g, '').replace(/\*\*/g, '').trim()
 function przeczytajKatalog(tekst: string) {
@@ -359,7 +371,7 @@ function rozbierz(tekst: string): Czesci {
 
 // ---------- Postęp (tabelka na końcu panelu Progress, bez wpisu w czacie) ----------
 const PANEL_P = 'pasek-kierownika-postep'
-const SKRYPT_P = 'D:/Claude/moje-narzedzia/plugins/panel-postepu/scripts/progress.py'
+const SKRYPT_P = 'scripts/progress.py' // kopia z panel-postepu (identyczność: kontrola_repo.py)
 const postep = atom({ plugin: 'pasek-kierownika', key: 'postep' } as const, null as Odczyt | null)
 let postepTrwa = false
 async function odswiezPostep($: EngineInterface) {
@@ -368,7 +380,8 @@ async function odswiezPostep($: EngineInterface) {
   const at = new Date().toLocaleTimeString('pl-PL')
   try {
     const cwd = await $.session.cwd()
-    const r = await $.process.run(['python', '-I', '-X', 'utf8', SKRYPT_P, 'odczyt', '--krotko'], { cwd, timeoutMs: 60_000 })
+    const f = await folderPluginu($)
+    const r = await $.process.run([f.python, '-I', '-X', 'utf8', `${f.root}/${SKRYPT_P}`, 'odczyt', '--krotko'], { cwd, timeoutMs: 60_000 })
     await update($, postep, () => ({ text: (r.stdout || r.stderr || '(brak wyniku)').trimEnd(), at, isError: r.exitCode !== 0 }))
   } catch (err) {
     await update($, postep, () => ({ text: `Nie udało się uruchomić progress.py: ${String(err)}`, at, isError: true }))
@@ -663,12 +676,16 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANEL_N }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     let kat: ReturnType<typeof przeczytajKatalog> | null = null
-    try { kat = przeczytajKatalog(String(await $.fs.read(KATALOG))) } catch {}
+    let blad = ''
+    try {
+      const f = await folderPluginu($)
+      kat = przeczytajKatalog(String(await $.fs.read(`${f.root}/${KATALOG_W_PLUGINIE}`)))
+    } catch (err) { blad = String(err) }
     if (!kat) {
       return (
         <Box flexDirection="column" padding={1}>
           <Text weight="semibold">Narzędzia</Text>
-          <Text color="error">Nie mogę odczytać katalogu: {KATALOG}</Text>
+          <Text color="error">{`Nie mogę odczytać katalogu ${KATALOG_W_PLUGINIE} z folderu pluginu: ${blad}`}</Text>
         </Box>
       )
     }

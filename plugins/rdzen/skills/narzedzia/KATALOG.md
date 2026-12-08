@@ -1,6 +1,6 @@
 # KATALOG narzędzi
 
-Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty, stack-strona-statyczna (jedyna lista - inne pliki tu odsyłają). Etapy projektu: 1 pomysł → 2 projekt (makiety) → 3 plan → 4 budowa → 5 kontrola → 6 wydanie → 7 rozwój.
+Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic, X = Codex/ChatGPT. **Zakres:** globalnie / projekt / na żądanie. W chmurze działają pluginy dodane na koncie claude.ai (Plugins): rdzen, kierownik, jakosc, oszczedzanie, prompty, stack-strona-statyczna, pasek-kierownika (jedyna lista - inne pliki tu odsyłają). Etapy projektu: 1 pomysł → 2 projekt (makiety) → 3 plan → 4 budowa → 5 kontrola → 6 wydanie → 7 rozwój.
 
 | Narzędzie | Plugin | Co robi | Kiedy użyć | Gdzie | Zakres |
 |---|---|---|---|---|---|
@@ -27,7 +27,7 @@ Jedna linia na narzędzie. **Gdzie:** L = laptop (Windows), C = chmura Anthropic
 | `/prompt` | prompty | Ocena i budowa promptu: 10 kryteriów albo pełny ROCKETS. Tryby popraw / zrób / oceń. | ważny prompt, prompt dla innego modelu | L C X | na komendę |
 | toast Windows | powiadomienia | Powiadomienie na laptopie przy końcu pracy, pytaniu i zgodzie. | samo | L | tylko laptop |
 | panel Postęp | panel-postepu | Panel z pracą w tle obok rozmowy, odświeżany przyciskiem. | długie zadania lokalne | L (aplikacja desktopowa) | tylko laptop |
-| pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: w 1. linii ile % limitu 5h zużyła ta sesja; chipy: pasek kontekstu (pełny przy 400k = 40% okna 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%), 5h i 7d (limity), cache (ile minut zostało; czas podaje Claude Code, odczyt po każdym kroku); przyciski Progress (etap z STAN.md, na końcu tabelka Postępu z pracą w tle), Tools, Explain (Haiku, słowa do nauki), End? (pyta, czy można od razu /clear, czy najpierw /end), /end (zapis stanu, świeci od 40%), /clear, Continue i Do it (zgoda, żeby Claude sam wykonał krok, o który prosi). | zawsze widoczny; klikasz, zamiast wpisywać komendy | L (aplikacja desktopowa) | tylko laptop |
+| pasek kierownika | pasek-kierownika | Pasek nad polem wpisywania: w 1. linii ile % limitu 5h zużyła ta sesja; chipy: pasek kontekstu (pełny przy 400k = 40% okna 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%), 5h i 7d (limity), cache (ile minut zostało; czas podaje Claude Code, odczyt po każdym kroku); przyciski Progress (etap z STAN.md, na końcu tabelka Postępu z pracą w tle), Tools, Explain (Haiku, słowa do nauki), End? (pyta, czy można od razu /clear, czy najpierw /end), /end (zapis stanu, świeci od 40%), /clear, Continue i Do it (zgoda, żeby Claude sam wykonał krok, o który prosi). Katalog i skrypt Postępu ma we własnym folderze (kopie), więc działa też w sesjach w chmurze. | zawsze widoczny; klikasz, zamiast wpisywać komendy | L, C (aplikacja desktopowa i claude.ai/code) | globalnie |
 
 ## Planowane (z FRAMEWORK-REKOMENDACJA.md)
 - `stack-react-supabase`: paczka stacku ze startera (gotowa: `stack-strona-statyczna`).

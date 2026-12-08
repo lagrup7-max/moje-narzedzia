@@ -1,6 +1,6 @@
 {
   "name": "panel-postepu",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Panel postępu zadań w tle (progress.py) obok rozmowy, odświeżany przyciskiem; komenda /postep",
   "types": "./types/index.d.ts",
   "author": {

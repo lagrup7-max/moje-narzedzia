@@ -2,6 +2,9 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 rdzen 0.4.8: KATALOG - pasek-kierownika na koncie claude.ai, działa też w chmurze (L, C)
+- 2026-12-08 pasek-kierownika 0.3.17: Tools i tabelka Postępu biorą dane z folderu pluginu (dane/KATALOG.md, scripts/progress.py), nie z dysku D - działa w sesjach w chmurze; python3 poza Windows
+- 2026-12-08 panel-postepu 0.1.3: progress.py z folderu pluginu zamiast ścieżki na dysku D; python3 poza Windows
 - 2026-12-08 rdzen 0.4.7: KATALOG - /pomysl z briefem, szersza /kontrola (kierownik 0.8.0)
 - 2026-12-08 kierownik 0.8.0: /pomysl - dla poziomu firmowy/publiczny brief przed werdyktem (miara sukcesu, cena i kanał przy sprzedaży, 3 alternatywy z sieci przez subagenta Sonnet, tylko sprawdzone linki i ceny, ryzyka prawne, koszt i nakład jako szacunek); /kontrola - biblioteki z lukami, HTTPS, osobny punkt zgodności z projektem i „czego nie robimy”, jak mierzyć dostępność i wydajność, „nie zmierzone” bez pomiaru; evals pomysl-brief-bez-sieci, kontrola-dostepnosc-zgodnosc
 - 2026-12-08 rdzen 0.4.6: KATALOG - nowe nazwy przycisków paska kierownika 0.3.16
