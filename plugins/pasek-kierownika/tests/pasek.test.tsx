@@ -100,6 +100,24 @@ test('po Stop przyciski wpisują tekst w pole zamiast milczeć', async ($, on) =
   await ui.unmount()
 })
 
+test('Progress: przycisk Time Machine otwiera /timeline w osobnym wywołaniu zegara', async ($, on) => {
+  const zegar = mock.clock(on)
+  const komendy: string[] = []
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('command.run', (_, e) => {
+    komendy.push(e.command)
+    return { text: 'ok' }
+  })
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  expect((await ui.find({ key: 'timeline' }))?.text ?? '').toContain('Time Machine')
+  await ui.press({ key: 'timeline' })
+  expect(komendy).toEqual([])
+  await zegar.advance(5)
+  expect(komendy).toEqual(['timeline'])
+  await ui.unmount()
+})
+
 test('błąd paska nie zatrzymuje polecenia', async ($, on) => {
   mock.clock(on)
   on('agent.list', () => ({ value: [] }))
@@ -138,6 +156,15 @@ test('Progress: karta subagenta, paragon tury i zgoda z tool.check', async ($, o
   await $.turn.complete({ answer: 'ok', durationMs: 4000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   await zegar.advance(0)
   expect(await tekst('paragon-0')).toContain('1 narz. · 1 edycji · 0 błędów')
+  expect(await tekst('paragon-0')).toContain('✎ zmiany')
+
+  // tura bez edycji → bez znaczka (najnowsza na górze: paragon-0)
+  await $.turn.start({ text: 'Tylko pytanie', turnId: 't2' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't2', reason: 'answer' } as never)
+  await zegar.advance(0)
+  expect(await tekst('paragon-0')).toContain('0 edycji')
+  expect((await tekst('paragon-0')).includes('✎')).toBe(false)
+  expect(await tekst('paragon-1')).toContain('✎ zmiany')
 
   // decyzja o uprawnieniu: zapisana z regułą, decyzja silnika oddana bez zmian, token zamaskowany
   const v = await $.tool.check({ tool: 'Bash', input: { command: 'git push https://x:ghp_abcdefghijklmnop@github.com' }, tool_use_id: 'u1' } as never)

@@ -572,8 +572,8 @@ function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null) {
 const KOLOR_STANU: Record<AgentKarta['stan'], string> = { działa: KOLP.niebieski, czeka: KOLP.zolty, gotowy: KOLP.zielony, błąd: 'error' }
 const KOLOR_DECYZJI: Record<Zgoda['decyzja'], string> = { allow: KOLP.zielony, ask: KOLP.zolty, deny: 'error' }
 const godzina = (ms: number) => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
-function widokRdzenia(ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tura: Paragon | null; zgody: Zgoda[]; teraz: number }) {
-  const { Box, Text } = ui
+function widokRdzenia(ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tura: Paragon | null; zgody: Zgoda[]; teraz: number; timeline?: () => void }) {
+  const { Box, Text, Button } = ui
   const wPracy = d.karty.filter(k => k.stan === 'działa' || k.stan === 'czeka').length
   const naglowekSekcji = (ikona: string, tytul: string, kolorT: string, opis: string) => (
     <Box flexDirection="row" alignItems="center" columnGap="xs">
@@ -589,7 +589,8 @@ function widokRdzenia(ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tur
       <Box key={klucz} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
         <Box flexDirection="row" alignItems="center" columnGap="xs">
           <Text color={kolorP}>●</Text>
-          <Text size="footnote" weight="semibold" tabular>{liczby}</Text>
+          <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold" tabular>{liczby}</Text></Box>
+          {p.edycje > 0 ? <Text size="caption" color={KOLP.zolty} weight="semibold">✎ zmiany</Text> : null}
         </Box>
         {p.tekst ? <Text color="subtle" size="caption">{p.tekst}</Text> : null}
       </Box>
@@ -611,7 +612,10 @@ function widokRdzenia(ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tur
         ))}
       </Box>
       <Box key="historia" flexDirection="column" rowGap="xs">
-        {naglowekSekcji('🧾', 'HISTORIA TUR', KOLP.rozowy, d.paragony.length ? `${d.paragony.length} zakończonych · najnowsze na górze` : 'pierwsza tura jeszcze trwa')}
+        <Box flexDirection="row" alignItems="center" columnGap="xs">
+          <Box flexGrow={1} flexShrink={1}>{naglowekSekcji('🧾', 'HISTORIA TUR', KOLP.rozowy, d.paragony.length ? `${d.paragony.length} zakończonych · najnowsze na górze` : 'pierwsza tura jeszcze trwa')}</Box>
+          {d.timeline ? <Button key="timeline" label="⏪ Time Machine" onPress={d.timeline} /> : null}
+        </Box>
         {d.tura ? paragon(d.tura, 'tura', true) : null}
         {d.paragony.slice(-10).reverse().map((p, n) => paragon(p, `paragon-${n}`, false))}
       </Box>
@@ -1034,7 +1038,7 @@ export const register: Register = on => {
     const { Box, Text } = ui
     const et = await read($, etap)
     await read($, tik) // czas pracy subagentów i bieżącej tury odświeża się co 15 s
-    const rdzen = widokRdzenia(ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now() })
+    const rdzen = widokRdzenia(ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), timeline: () => { void dziennik($, 'klik timeline'); poKliknieciu($, () => uruchom($, ['timeline', 'time-machine:timeline'])) } })
     const tabelkaPostepu = widokPostepu($, ui, await read($, postep))
     if (!et) {
       return (
