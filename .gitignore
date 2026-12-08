@@ -5,4 +5,4 @@ __pycache__/
 *_stan.json
 powiadom.json
 node_modules/
-evals/results/
+**/evals/results/

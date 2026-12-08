@@ -2,6 +2,8 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 kierownik 0.6.0: standard jakości z poziomami osobisty/firmowy/publiczny (references/standard.md, linia `Poziom:` z /pomysl), w planie klasa modelu przy kroku i lista „Co musisz przygotować”, model w Następnym kroku STAN, kontrola sprawdza zasady poziomu
+- 2026-12-08 rdzen 0.4.2: wpis CHANGELOG (bez zmian w działaniu)
 - 2026-12-07 pasek-kierownika 0.3.12: większy odstęp między rzędami przycisków, mniejszy między rzędami pigułek
 - 2026-12-07 pasek-kierownika 0.3.11: odstęp między rzędami przycisków 1 kratka (przyciski nie nachodzą na siebie)
 - 2026-12-07 pasek-kierownika 0.3.10: 1. linia jednym tekstem (bez przeskoku po nazwie projektu), odstęp w pionie między rzędami przycisków
