@@ -23,15 +23,15 @@ jobs:
       - name: Kontrola repo
         env:
           BAZA_PR: ${{ github.base_ref }}
-          BAZA_PUSH: ${{ github.event.before }}
           GALAZ: ${{ github.ref_name }}
         run: |
           git config --global user.name ci
           git config --global user.email noreply@local
+          # Wersje porównujemy zawsze z main (nie z poprzednim push): po scaleniu main do gałęzi
+          # porównanie z poprzednim push widziało cudze zmiany z main i dawało fałszywy błąd wersji.
+          # Na samym main bez porównania - tam zmiany wchodzą tylko przez sprawdzony PR.
           if [ -n "$BAZA_PR" ]; then
             BAZA="origin/$BAZA_PR"
-          elif [ -n "$BAZA_PUSH" ] && [ "$BAZA_PUSH" != "0000000000000000000000000000000000000000" ]; then
-            BAZA="$BAZA_PUSH"
           elif [ "$GALAZ" != "main" ]; then
             BAZA="origin/main"
           else
