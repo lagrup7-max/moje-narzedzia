@@ -1,0 +1,6 @@
+{
+  "name": "straznik-d",
+  "version": "0.1.0",
+  "description": "Tylko Windows: zapis poza dyskiem D (Write, Edit, NotebookEdit poza D:\\ i ~/.claude, ~/.codex, ~/.agents) oraz rekursywne usuwanie junctiona w PowerShell/Bash czeka na zgodę człowieka - także w trybie auto. W chmurze nic nie robi.",
+  "author": { "name": "Sebastian" }
+}

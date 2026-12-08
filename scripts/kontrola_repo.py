@@ -13,7 +13,8 @@ Sprawdza:
  7. każdy plik .py się kompiluje, a testy skryptów (--test) przechodzą,
  8. z --baza: plugin ze zmienionymi plikami (poza evals/ i CHANGELOG) ma wyższą wersję niż w bazie,
  9. kopie plików między pluginami (KOPIE) są identyczne z oryginałem,
-10. moduły hooków (.tsx/.ts w plugins/) nie mają ścieżek z dysku D (w chmurze go nie ma).
+10. moduły hooków (.tsx/.ts w plugins/) nie mają ścieżek z dysku D (w chmurze go nie ma);
+    wyjątek: plik z komentarzem „kontrola-repo: dysk D celowo” (dysk D jako dane, np. strażnik D, nie odczyt z dysku).
 Wynik: lista BŁĄD/UWAGA i podsumowanie. Kod wyjścia 1 przy choć jednym błędzie.
 Tylko biblioteka standardowa; Windows i Linux.
 """
@@ -233,7 +234,11 @@ class Kontrola:
             for p in self.pliki(wzor):
                 if not self.rel(p).startswith("plugins/") or p.name.endswith(".d.ts"):
                     continue
-                for n, linia in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                tekst = p.read_text(encoding="utf-8")
+                if "kontrola-repo: dysk D celowo" in tekst:
+                    self.zalicz()
+                    continue
+                for n, linia in enumerate(tekst.splitlines(), 1):
                     if re.search(r"(?<![A-Za-z])[Dd]:[/\\]", linia):
                         self.blad(f"{self.rel(p)}:{n}: ścieżka z dysku D - w chmurze jej nie ma; czytaj z folderu pluginu (CLAUDE_PLUGIN_ROOT)")
                         break

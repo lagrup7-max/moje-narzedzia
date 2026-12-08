@@ -14,6 +14,7 @@ claude plugin install prompty@moje-narzedzia
 claude plugin install powiadomienia@moje-narzedzia
 claude plugin install panel-postepu@moje-narzedzia
 claude plugin install pasek-kierownika@moje-narzedzia
+claude plugin install straznik-d@moje-narzedzia
 ```
 Przed GitHubem (test lokalny): `claude plugin marketplace add D:\Claude\moje-narzedzia`.
 

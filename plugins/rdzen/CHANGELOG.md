@@ -2,6 +2,9 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-08 straznik-d 0.1.0: nowy plugin (tylko Windows) - tool.check pyta człowieka o zapis Write/Edit/NotebookEdit poza D:\ i poza ~/.claude, ~/.codex, ~/.agents (ścieżki względne, 8.3, Git Bash, junctiony przez realPath) oraz o rekursywne usuwanie junctiona w PowerShell/Bash; cmd /c rmdir na linku przechodzi; błąd sprawdzenia = pytanie; 16 testów (claude plugin test)
+- 2026-12-08 rdzen 0.4.9: KATALOG - wiersz strażnika D (straznik-d)
+- 2026-12-08 pasek-kierownika 0.3.22: kopia KATALOG z wierszem strażnika D (Tools); działanie bez zmian
 - 2026-12-08 pasek-kierownika 0.3.21: Progress - „Następny krok” czyta też listę numerowaną z STAN.md („1.”, „2)”) zamiast „nie podano”, bez gwiazdek pogrubienia; test
 - 2026-12-08 pasek-kierownika 0.3.20: panel Progress - Subagenci na żywo (karta: zadanie, typ, stan, bieżące narzędzie, czas), Historia tur („paragon”: czas, narzędzia, edycje, błędy, subagenci), Zgody (decyzja i źródło: reguła, tryb, klasyfikator, Ty, odmowa; klucze zamaskowane; tool.check tylko obserwuje); test panelu
 - 2026-12-08 pasek-kierownika 0.3.19: licznik subagentów przy Progress (·N, żółte „zgoda”, gdy subagent czeka na zgodę); przyciski /end, End?, Continue i Do it ruszają przez $.clock.after (możliwa naprawa „przycisk nie czeka >10 s”); prompt.submit i tool.call z .catch; pierwsze testy (claude plugin test)
