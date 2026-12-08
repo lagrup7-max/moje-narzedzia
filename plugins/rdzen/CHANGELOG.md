@@ -2,6 +2,12 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-07 pasek-kierownika 0.3.12: większy odstęp między rzędami przycisków, mniejszy między rzędami pigułek
+- 2026-12-07 pasek-kierownika 0.3.11: odstęp między rzędami przycisków 1 kratka (przyciski nie nachodzą na siebie)
+- 2026-12-07 pasek-kierownika 0.3.10: 1. linia jednym tekstem (bez przeskoku po nazwie projektu), odstęp w pionie między rzędami przycisków
+- 2026-12-07 pasek-kierownika 0.3.9: pigułki liczników wysokości przycisków (wariant C: mała czcionka + odstęp xs); wiersz testu usunięty
+- 2026-12-07 pasek-kierownika 0.3.8: liczniki znów obramowanymi pigułkami; tymczasowy wiersz testu wysokości (wzór Etapy + pigułki A-F)
+- 2026-12-07 pasek-kierownika 0.3.7: liczniki jako przyciski - ta sama wysokość co Etapy itd., kliknięcie odświeża liczniki
 - 2026-12-07 rdzen 0.4.1: KATALOG z etapem 2 `/projekt`
 - 2026-12-07 kierownik 0.5.0: etap 2 `/projekt` - ścieżki, ekrany ze stanami, 2-3 klikalne makiety do wyboru, system wyglądu, lista treści; plan, budowa i kontrola z niego korzystają; bramka `sprawdz projekt`
 - 2026-12-07 pasek-kierownika 0.3.6: niższe ramki liczników (mniejsza czcionka w pigułkach, jaśniejsze dopiski)

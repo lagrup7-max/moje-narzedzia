@@ -1,7 +1,7 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1: projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
-// linia 2 (obramowane pigułki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
-// linia 3: Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
+// linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ostatnia odpowiedź · model · trafienia cache
+// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): Sesja (% kontekstu) / 5h / Tydzień z resetem / cache (odliczanie) - kolor dopiero przy progu
+// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Etapy · Narzędzia · Postęp · Wyjaśnij · End? · Koniec (świeci od 40%) · Wyczyść · Działamy
 // Liczniki = zero tokenów. Wyjaśnij: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
 import { atom, read, update } from 'claude-code'
@@ -490,14 +490,14 @@ export const register: Register = on => {
     const reset = (iso: string | null) => (iso ? czas(Date.parse(iso) - teraz) : '')
 
     // licznik: obramowana pigułka - kropka w kolorze progu, „Nazwa (NN%)” i dopisek; procent kolorowy dopiero od progu ostrzeżenia
-    // mniejsza czcionka = niższa ramka; dopisek w pełnym kolorze, żeby mały tekst był czytelny
+    // wysokość jak przyciski: mała czcionka + odstęp „xs” w pionie (wybrane z testu A-F w 0.3.8, wariant C)
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, ostrzez: number, alarm: number) => {
       const k = kolor(pct, ostrzez, alarm)
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
           <Text color={k} size="footnote">●</Text>
           <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
-          {opis ? <Text size="footnote" tabular>{opis}</Text> : null}
+          {opis ? <Text size="footnote" color="subtle" tabular>{opis}</Text> : null}
         </Box>
       )
     }
@@ -522,12 +522,12 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm">
+        <Text>
           <Text weight="bold">{nag?.projekt ?? ''}</Text>
-          {nag?.galaz ? <Text color={ZIELONY}>{`⎇ ${nag.galaz}`}</Text> : null}
-          <Text color="subtle">{szczegoly}</Text>
-        </Box>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
+          {nag?.galaz ? <Text color={ZIELONY}>{` ⎇ ${nag.galaz}`}</Text> : null}
+          <Text color="subtle">{` ${szczegoly}`}</Text>
+        </Text>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={0.45}>
           {l ? (
             [
               chip('ctx', 'Sesja', l.ctxPct, `${tys(l.ctxTok)}/${tys(l.ctxOkno)}`, PROG_END, 80),
@@ -538,13 +538,13 @@ export const register: Register = on => {
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
               <Text color={cacheKolor} size="footnote">●</Text>
               <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`${cacheNazwa} (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap="xs">
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
           <Button key="etap" label="Etapy" onPress={async () => { void odswiezEtap($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Etap projektu', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }} />
           <Button key="narzedzia" label="Narzędzia" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Narzędzia', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
           <Button key="postep" label="Postęp" onPress={() => { void $.ui.open({ id: PANEL_P, title: 'Postęp', focus: true }); void odswiezPostep($) }} />
