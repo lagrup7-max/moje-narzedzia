@@ -1,5 +1,5 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N promptów · ostatni (odpowiedź) · sesja (czas) · Tokeny cache/in/out (sesji; cache = odczyt + zapis) · koszt (cena API) · ile % limitu 5h zużyła ta sesja · trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
+// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N promptów · ostatni (odpowiedź) · sesja (czas) · tokeny odczyt/zapis/in/out ze stawkami (sesji) · koszt (cena API) · ile % limitu 5h zużyła ta sesja · trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
 // linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
@@ -7,7 +7,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Paragon, Stan, Wpis, Zgoda } from '../types'
+import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Paragon, Plik, Puls, Rozwin, Stan, Wpis, Zgoda } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -35,6 +35,7 @@ const ZOLTY = '#e3b341'
 const POMARANCZ = '#f0883e'
 const K_HISTORIA = 'historia-wyjasnien'
 const K_SLOWA = 'poznane-slowa'
+const K_PULS = 'puls-sesji' // Inne czaty: ostatnie 8 sesji z paskiem (wspólny store konta)
 
 const liczniki = atom({ plugin: 'pasek-kierownika', key: 'liczniki' } as const, null as Liczniki | null)
 const naglowek = atom({ plugin: 'pasek-kierownika', key: 'naglowek' } as const, null as Naglowek | null)
@@ -52,6 +53,7 @@ const karty = atom({ plugin: 'pasek-kierownika', key: 'karty' } as const, [] as 
 const paragony = atom({ plugin: 'pasek-kierownika', key: 'paragony' } as const, [] as Paragon[])
 const tura = atom({ plugin: 'pasek-kierownika', key: 'tura' } as const, null as Paragon | null)
 const zgody = atom({ plugin: 'pasek-kierownika', key: 'zgody' } as const, [] as Zgoda[])
+const pliki = atom({ plugin: 'pasek-kierownika', key: 'pliki' } as const, [] as Plik[])
 const MAKS = 30
 const EDYCJA = /^(Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -190,7 +192,8 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
     polecen: stary?.polecen ?? 0,
     ostatnia: stary?.ostatnia ?? null,
     trafienia: stary?.trafienia ?? null,
-    tokCache: stary?.tokCache ?? 0,
+    tokOdczyt: stary?.tokOdczyt ?? 0,
+    tokZapis: stary?.tokZapis ?? 0,
     tokIn: stary?.tokIn ?? 0,
     tokOut: stary?.tokOut ?? 0,
     ...zmiana,
@@ -198,21 +201,23 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
   await update($, naglowek, () => n)
 }
 
-// tokeny tury: cache (odczyt + zapis), wejście bez cache i wyjście, suma po wszystkich wywołaniach modelu w turze
-function tokenyZ(wynik: unknown): { tc: number; tin: number; tout: number } {
+// tokeny tury: odczyt cache, zapis cache, wejście bez cache i wyjście, suma po wszystkich wywołaniach modelu w turze
+function tokenyZ(wynik: unknown): { todc: number; tzap: number; tin: number; tout: number } {
   const u = (wynik as { usage?: unknown })?.usage
   const wpisy = (Array.isArray(u) ? u : u ? [u] : []) as {
     input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number
   }[]
-  let tc = 0
+  let todc = 0
+  let tzap = 0
   let tin = 0
   let tout = 0
   for (const w of wpisy) {
-    tc += (w.cache_read_input_tokens ?? 0) + (w.cache_creation_input_tokens ?? 0)
+    todc += w.cache_read_input_tokens ?? 0
+    tzap += w.cache_creation_input_tokens ?? 0
     tin += w.input_tokens ?? 0
     tout += w.output_tokens ?? 0
   }
-  return { tc, tin, tout }
+  return { todc, tzap, tin, tout }
 }
 
 function tok(n: number): string {
@@ -568,8 +573,7 @@ function kolorGrupy(punkty: string[]): string {
 // Tabelka Postępu: na końcu panelu Progress (i w starym panelu Postęp, jeśli jest jeszcze otwarty).
 type UI = ReturnType<EngineInterface['ui']['resolve']>
 // Zwijane sekcje panelu Progress (domyślnie zwinięte; klik rozwija).
-type Rozwin = { postep: boolean; historia: boolean; zgody: boolean; etap: boolean }
-const rozwin = atom({ plugin: 'pasek-kierownika', key: 'rozwin' } as const, { postep: false, historia: false, zgody: false, etap: false } as Rozwin)
+const rozwin = atom({ plugin: 'pasek-kierownika', key: 'rozwin' } as const, { postep: false, historia: false, zgody: false, etap: false, kontekst: false, pliki: false, czaty: false } as Rozwin)
 const przelacz = ($: EngineInterface, k: keyof Rozwin) => update($, rozwin, s => ({ ...s, [k]: !s[k] }))
 const skroc = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
 function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null, otwarte = true) {
@@ -716,6 +720,110 @@ function widokRdzenia($: EngineInterface, ui: UI, d: { karty: AgentKarta[]; para
   return { agenci, historia, zgody }
 }
 
+// ---------- wygląd: Kontekst i cache, Aktywność plików, Inne czaty (0.3.36, decyzje 9-11 z rozdz. 12) ----------
+// Brak store albo id sesji nie może zatrzymać panelu: wtedy sekcja Inne czaty jest po prostu pusta.
+async function pulsyInnych($: EngineInterface): Promise<{ puls: Puls[]; ta: string }> {
+  try {
+    const puls = lista<Puls>(await $.store.get(K_PULS))
+    return { puls, ta: await $.session.id() }
+  } catch (err) {
+    void dziennik($, `puls odczyt: ${String(err).slice(0, 200)}`)
+    return { puls: [], ta: '' }
+  }
+}
+// Zero wywołań modelu: dane z liczników, naglowka, tool.call i store. Panel-zmian: próbujemy znane nazwy poleceń, bez wpisywania ich w pole.
+async function otworzZmiany($: EngineInterface) {
+  for (const command of ['diff', 'changes']) {
+    try {
+      await $.command.run({ command })
+      return
+    } catch (err) {
+      void dziennik($, `panel zmian ${command}: ${String(err).slice(0, 200)}`)
+    }
+  }
+  $.ui.toast('Nie udało się otworzyć panelu zmian - otwórz go w aplikacji ręcznie')
+}
+
+const CZATY_OKNO = 6 * 3600_000 // inne sesje starsze niż 6 h nie są pokazywane
+
+function widokDodatkow(
+  $: EngineInterface,
+  ui: UI,
+  d: { lic: Liczniki | null; nag: Naglowek | null; pliki: Plik[]; puls: Puls[]; ta: string; teraz: number; rozwin: Rozwin },
+) {
+  const { Box, Text, Button } = ui
+  const zwijana = (klucz: keyof Rozwin, ikona: string, tytul: string, kolorT: string, opis: string, tresc: RenderChildren) => (
+    <Box key={klucz} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+      <Box flexDirection="row" alignItems="center" columnGap="xs">
+        <Box flexDirection="row" alignItems="center" columnGap="xs" flexGrow={1} flexShrink={1}>
+          <Text color={kolorT} weight="semibold">{`${ikona} ${tytul}`}</Text>
+          <Text color="subtle" size="caption">{opis}</Text>
+        </Box>
+        <Button key={`rozwin-${klucz}`} label={d.rozwin[klucz] ? 'Zwiń ▴' : 'Pokaż ▾'} onPress={() => przelacz($, klucz)} />
+      </Box>
+      {d.rozwin[klucz] ? tresc : null}
+    </Box>
+  )
+
+  // Kontekst i cache: stan okna, odliczanie cache, tokeny od restartu (naglowek), koszt sesji
+  const l = d.lic
+  const nag = d.nag
+  const ctx = l?.ctxPct == null ? null : Math.round(l.ctxPct)
+  const cachePoz = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - d.teraz) : null
+  const opisK = `${ctx == null ? 'brak odczytu' : `${ctx}% okna`}${cachePoz != null ? ` · cache ${odliczanie(cachePoz)}` : ''}`
+  const trescK = (
+    <Box flexDirection="column" rowGap="xs">
+      <Text size="footnote">{`Okno: ${l?.ctxTok != null ? tok(l.ctxTok) : '?'} z ${tok(l?.ctxOkno ?? 0)} tokenów`}</Text>
+      <Text size="footnote">{`Cache: ${cachePoz != null && cachePoz > 0 ? `zostało ${odliczanie(cachePoz)}` : 'wygasł - następny prompt zapisze go od nowa'} · okno ${l?.cacheTtl === 5 * 60_000 ? '5 min' : '1 h'}`}</Text>
+      {nag?.trafienia != null ? <Text size="footnote">{`Trafienia cache: ${nag.trafienia}%`}</Text> : null}
+      <Text size="footnote">{`Od restartu: odczyt ${tok(nag?.tokOdczyt ?? 0)} · zapis ${tok(nag?.tokZapis ?? 0)} · wejście ${tok(nag?.tokIn ?? 0)} · wyjście ${tok(nag?.tokOut ?? 0)}`}</Text>
+      {l?.koszt != null ? <Text size="footnote">{`Koszt sesji (cena API): ${l.koszt.toFixed(2)} $`}</Text> : null}
+    </Box>
+  )
+
+  // Aktywność plików: lista zmienionych plików tej sesji + przycisk panelu zmian aplikacji (bez własnego diffu)
+  const ostPlik = d.pliki[0]
+  const opisP = ostPlik ? `${d.pliki.length} w tej sesji · ostatni ${godzina(ostPlik.czas)}` : 'brak zmian'
+  const trescP = (
+    <Box flexDirection="column" rowGap="xs">
+      {d.pliki.slice(0, 10).map((p, n) => (
+        <Box key={`plik-${n}`} flexDirection="row" alignItems="center" columnGap="xs">
+          <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{skroc(p.sciezka.split(/[\\/]/).slice(-2).join('/'), 60)}</Text></Box>
+          <Text size="caption" color="subtle" tabular>{`×${p.ile} · ${godzina(p.czas)}`}</Text>
+        </Box>
+      ))}
+      {d.pliki.length ? <Box flexDirection="row"><Button key="zmiany" label="📂 Panel zmian aplikacji" onPress={() => void otworzZmiany($)} /></Box> : null}
+    </Box>
+  )
+
+  // Inne czaty: puls sesji z paskiem (store, ostatnie 6 h), bez tokenów; odświeżenie = ponowny odczyt progress.py
+  const inne = d.puls.filter(p => p.sesja !== d.ta && d.teraz - p.ostatni < CZATY_OKNO).slice().reverse()
+  const pierwszyInny = inne[0]
+  const opisC = pierwszyInny ? `${inne.length} innych · ostatnia ${godzina(pierwszyInny.ostatni)}` : 'brak innych'
+  const trescC = (
+    <Box flexDirection="column" rowGap="xs">
+      {inne.length ? (
+        inne.map(p => (
+          <Box key={`czat-${p.sesja}`} flexDirection="row" alignItems="center" columnGap="xs">
+            <Text color={KOLP.niebieski}>●</Text>
+            <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{skroc(p.projekt || 'sesja', 40)}</Text></Box>
+            <Text size="caption" color="subtle" tabular>{`${p.prompty} prompt. · ${godzina(p.ostatni)}`}</Text>
+          </Box>
+        ))
+      ) : (
+        <Text size="footnote" color="subtle">Brak innych sesji z paskiem w ostatnich 6 h. Pełna tabelka sesji jest w sekcji Postęp.</Text>
+      )}
+      <Box flexDirection="row"><Button key="czaty-odswiez" label="🔄 Odśwież" onPress={() => void odswiezPostep($)} /></Box>
+    </Box>
+  )
+
+  return [
+    zwijana('kontekst', '📊', 'Kontekst i cache', KOLP.niebieski, opisK, trescK),
+    zwijana('pliki', '📁', 'Aktywność plików', KOLP.zolty, opisP, trescP),
+    zwijana('czaty', '💬', 'Inne czaty', KOLP.rozowy, opisC, trescC),
+  ]
+}
+
 // ---------- Wyjaśnij ----------
 function noweSlowa(tekst: string): string[] {
   const sekcja = tekst.split(/SŁOWA DO ZAPAMIĘTANIA/i)[1] ?? ''
@@ -833,6 +941,12 @@ export const register: Register = on => {
         void odswiezAgentow($)
       } else {
         await liczTure($, p => ({ ...p, narzedzia: p.narzedzia + 1, edycje: p.edycje + (EDYCJA.test(e.tool) ? 1 : 0), agenci: p.agenci + (/^(Agent|Task)$/.test(e.tool) ? 1 : 0) }))
+        // Aktywność plików (0.3.36): tylko lista zmienionych plików tej sesji, bez własnego diffu
+        const plik = (e as unknown as { file_path?: unknown }).file_path
+        if (EDYCJA.test(e.tool) && typeof plik === 'string' && plik) {
+          const teraz = await $.clock.now()
+          await update($, pliki, l => [{ sciezka: plik, ile: (l.find(p => p.sciezka === plik)?.ile ?? 0) + 1, czas: teraz }, ...l.filter(p => p.sciezka !== plik)].slice(0, 20))
+        }
       }
     } catch (err) {
       void dziennik($, `tool.call: ${String(err).slice(0, 200)}`)
@@ -925,10 +1039,20 @@ export const register: Register = on => {
       await odswiezNaglowek($, {
         ostatnia: await $.clock.now(),
         trafienia: trafieniaZ(wynik) ?? nagT?.trafienia ?? null,
-        tokCache: (nagT?.tokCache ?? 0) + t.tc,
+        tokOdczyt: (nagT?.tokOdczyt ?? 0) + t.todc,
+        tokZapis: (nagT?.tokZapis ?? 0) + t.tzap,
         tokIn: (nagT?.tokIn ?? 0) + t.tin,
         tokOut: (nagT?.tokOut ?? 0) + t.tout,
       })
+      // Inne czaty (0.3.36): puls tej sesji w store, bez wywołań modelu
+      try {
+        const sid = await $.session.id()
+        const nagP = await read($, naglowek)
+        const dotad = lista<Puls>(await $.store.get(K_PULS)).filter(p => p.sesja !== sid)
+        await $.store.set(K_PULS, [...dotad, { sesja: sid, projekt: nagP?.projekt ?? '', ostatni: await $.clock.now(), prompty: nagP?.polecen ?? 0 }].slice(-8))
+      } catch (err) {
+        void dziennik($, `puls: ${String(err).slice(0, 200)}`)
+      }
       await odswiez($)
       await odswiezEtap($)
       void odswiezPostep($) // bez czekania; gdy poprzedni odczyt trwa, ten się nie uruchamia (postepTrwa)
@@ -992,7 +1116,10 @@ export const register: Register = on => {
       `${nag?.polecen ?? 0} ${prompty(nag?.polecen ?? 0)}`,
       nag?.ostatnia ? `ostatni ${czas(teraz - nag.ostatnia)} temu` : null,
       l ? `sesja ${czas(teraz - l.start)}` : null,
-      nag?.tokCache || nag?.tokIn || nag?.tokOut ? `tokeny cache/in/out ${tok(nag.tokCache ?? 0)}|${tok(nag.tokIn ?? 0)}|${tok(nag.tokOut ?? 0)}` : null,
+      // stawki względem ceny wejścia: odczyt 0,1×, zapis 1,25× (cache 5 min) lub 2× (1 h), in 1×, out 5×
+      nag?.tokOdczyt || nag?.tokZapis || nag?.tokIn || nag?.tokOut
+        ? `odczyt ${tok(nag.tokOdczyt ?? 0)} x0.1/ zapis ${tok(nag.tokZapis ?? 0)} x${l?.cacheTtl === 5 * 60_000 ? '1.25' : '2'}/ in ${tok(nag.tokIn ?? 0)} x1/ out ${tok(nag.tokOut ?? 0)} x5`
+        : null,
       l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
       h5Tej,
       nag?.trafienia != null ? `cache ${nag.trafienia}%` : null,
@@ -1129,6 +1256,8 @@ export const register: Register = on => {
     const rw = await read($, rozwin)
     const r = widokRdzenia($, ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), rozwin: rw, timeline: () => { void dziennik($, 'klik timeline'); poKliknieciu($, () => uruchom($, ['timeline', 'time-machine:timeline'])) } })
     const tabelkaPostepu = widokPostepu($, ui, await read($, postep), rw.postep)
+    const inne = await pulsyInnych($)
+    const dodatkiW = widokDodatkow($, ui, { lic: await read($, liczniki), nag: await read($, naglowek), pliki: await read($, pliki), puls: inne.puls, ta: inne.ta, teraz: await $.clock.now(), rozwin: rw })
     // Kolejność (użytkownik, 09.12): Etap → Subagenci → Postęp → Następny krok → Historia tur → Zgody.
     if (!et) {
       return (
@@ -1141,6 +1270,7 @@ export const register: Register = on => {
           {tabelkaPostepu}
           {r.historia}
           {r.zgody}
+          {dodatkiW}
         </Box>
       )
     }
@@ -1189,6 +1319,7 @@ export const register: Register = on => {
         </Box>
         {r.historia}
         {r.zgody}
+        {dodatkiW}
       </Box>
     )
   })

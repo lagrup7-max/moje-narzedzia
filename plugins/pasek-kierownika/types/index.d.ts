@@ -23,7 +23,8 @@ export type Naglowek = {
   polecen: number
   ostatnia: number | null
   trafienia: number | null
-  tokCache?: number
+  tokOdczyt?: number
+  tokZapis?: number
   tokIn?: number
   tokOut?: number
 }
@@ -51,6 +52,11 @@ export type AgentKarta = { id: string; opis: string; typ: string; stan: 'działa
 export type Paragon = { turnId: string; tekst: string; od: number; ms: number; narzedzia: number; edycje: number; bledy: number; agenci: number; powod: string }
 export type Zgoda = { czas: number; narzedzie: string; polecenie: string; decyzja: 'allow' | 'ask' | 'deny'; zrodlo: string; agent: boolean }
 
+// Dodatki (0.3.36, decyzje 9-11 z rozdz. 12): zmienione pliki tej sesji (najnowsze pierwsze) i puls innych sesji z paskiem (w store, wspólnym dla sesji konta).
+export type Plik = { sciezka: string; ile: number; czas: number }
+export type Puls = { sesja: string; projekt: string; ostatni: number; prompty: number }
+export type Rozwin = { postep: boolean; historia: boolean; zgody: boolean; etap: boolean; kontekst: boolean; pliki: boolean; czaty: boolean }
+
 declare module 'claude-code' {
   interface PluginState {
     'pasek-kierownika': {
@@ -66,12 +72,13 @@ declare module 'claude-code' {
       ogladany: number
       etap: Etap | null
       postep: Odczyt | null
-      rozwin: { postep: boolean; historia: boolean; zgody: boolean; etap: boolean }
+      rozwin: Rozwin
       agenci: Agenci
       karty: AgentKarta[]
       paragony: Paragon[]
       tura: Paragon | null
       zgody: Zgoda[]
+      pliki: Plik[]
     }
   }
 }

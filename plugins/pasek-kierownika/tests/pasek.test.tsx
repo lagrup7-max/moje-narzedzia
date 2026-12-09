@@ -204,3 +204,47 @@ test('Progress: następny krok z listy numerowanej w STAN.md', async ($, on) => 
   expect(await ui.find({ type: 'Text', text: /nie podano/ })).toBeUndefined()
   await ui.unmount()
 })
+
+test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez modelu)', async ($, on) => {
+  const zegar = mock.clock(on)
+  const teraz = zegar.now()
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: 'ok' }))
+  on('tool.call', () => ({ result: {} }))
+  on('session.id', () => ({ value: 'ta' }))
+  on('store.get', () => ({ value: [{ sesja: 'inna', projekt: 'projekt-b', ostatni: teraz - 60_000, prompty: 3 }] }))
+  on('store.set', () => ({ value: undefined }))
+
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  // edycja pliku → lista „Aktywność plików”; koniec tury zapisuje puls sesji w store
+  await $.tool.call({ tool: 'Edit', file_path: 'D:/x/a.txt', old_string: 'a', new_string: 'b' } as never)
+  await $.turn.start({ text: 'Popraw', turnId: 't1' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  await zegar.advance(0)
+
+  // trzy sekcje są, ale zwinięte: treść nie jest rysowana
+  expect((await ui.find({ type: 'Text', text: /Kontekst i cache/ }))?.text).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /Aktywność plików/ }))?.text).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /Inne czaty/ }))?.text).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /projekt-b/ })).toBeUndefined()
+
+  // Inne czaty: puls innej sesji z minutą wstecz; odświeżenie tylko przez przycisk
+  await ui.press({ key: 'rozwin-czaty' })
+  await zegar.advance(0)
+  expect((await ui.find({ type: 'Text', text: /projekt-b/ }))?.text).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /3 prompt/ }))?.text).toBeDefined()
+
+  // Aktywność plików: ostatnio zmieniony plik z licznikiem edycji
+  await ui.press({ key: 'rozwin-pliki' })
+  await zegar.advance(0)
+  expect((await ui.find({ type: 'Text', text: /x\/a\.txt/ }))?.text).toBeDefined()
+  expect(await ui.find({ key: 'zmiany' })).toBeTruthy()
+
+  // Kontekst i cache: stan okna i tokeny od restartu
+  await ui.press({ key: 'rozwin-kontekst' })
+  await zegar.advance(0)
+  expect((await ui.find({ type: 'Text', text: /Od restartu/ }))?.text).toBeDefined()
+  await ui.unmount()
+})
