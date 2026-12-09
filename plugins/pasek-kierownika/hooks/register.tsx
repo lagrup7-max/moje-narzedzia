@@ -1,5 +1,5 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N promptów · ostatni (odpowiedź) · sesja (czas) · tokeny odczyt/zapis/in/out ze stawkami (sesji) · koszt (cena API) · ile % limitu 5h zużyła ta sesja · trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
+// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N pyt. (czas sesji) · sesja $ · % limitu 5h tej sesji · ostatnie $ (tokeny ważone stawkami modelu) = cache, in, zapis, out · C trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
 // linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
@@ -193,6 +193,7 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
     ostatnia: stary?.ostatnia ?? null,
     trafienia: stary?.trafienia ?? null,
     tokOdczyt: stary?.tokOdczyt ?? 0,
+    ost: stary?.ost ?? null,
     tokZapis: stary?.tokZapis ?? 0,
     tokIn: stary?.tokIn ?? 0,
     tokOut: stary?.tokOut ?? 0,
@@ -218,6 +219,29 @@ function tokenyZ(wynik: unknown): { todc: number; tzap: number; tin: number; tou
     tout += w.output_tokens ?? 0
   }
   return { todc, tzap, tin, tout }
+}
+
+// ceny API $ za 1M tokenów (cennik Anthropic, stan 2026-11-03): wejście, wyjście, odczyt cache.
+// Zapis cache = wejście × 1,25 (cache 5 min) albo × 2 (1 h). Nieznany model → stawki Opus 5.5.
+const CENY: [string, { in: number; out: number; odc: number }][] = [
+  ['fable-5-2', { in: 8, out: 40, odc: 0.2 }],
+  ['mythos-5-2', { in: 8, out: 40, odc: 0.2 }],
+  ['fable-5', { in: 10, out: 50, odc: 1 }],
+  ['mythos-5', { in: 10, out: 50, odc: 1 }],
+  ['opus-5-5', { in: 4, out: 20, odc: 0.2 }],
+  ['opus', { in: 5, out: 25, odc: 0.5 }],
+  ['sonnet-5-5', { in: 2, out: 10, odc: 0.1 }],
+  ['sonnet-5', { in: 2, out: 10, odc: 0.2 }],
+  ['sonnet', { in: 3, out: 15, odc: 0.3 }],
+  ['haiku-5-5', { in: 0.1, out: 0.5, odc: 0.01 }],
+  ['haiku', { in: 1, out: 5, odc: 0.1 }],
+]
+function cenyModelu(model: string): { in: number; out: number; odc: number } {
+  return CENY.find(([k]) => model.includes(k))?.[1] ?? { in: 4, out: 20, odc: 0.2 }
+}
+// jedno miejsce po przecinku dla tysięcy poniżej 100k (42.3k), reszta jak tok()
+function tokD(n: number): string {
+  return n >= 1e3 && n < 1e5 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}k` : tok(n)
 }
 
 function tok(n: number): string {
@@ -1040,6 +1064,7 @@ export const register: Register = on => {
         ostatnia: await $.clock.now(),
         trafienia: trafieniaZ(wynik) ?? nagT?.trafienia ?? null,
         tokOdczyt: (nagT?.tokOdczyt ?? 0) + t.todc,
+        ost: { odc: t.todc, zap: t.tzap, in: t.tin, out: t.tout },
         tokZapis: (nagT?.tokZapis ?? 0) + t.tzap,
         tokIn: (nagT?.tokIn ?? 0) + t.tin,
         tokOut: (nagT?.tokOut ?? 0) + t.tout,
@@ -1104,25 +1129,28 @@ export const register: Register = on => {
     // ile % limitu 5h zużyła ta sesja (od jej początku, jak czas sesji)
     const ag = await read($, agenci)
     const h5s = await read($, h5sesja)
-    const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)} z 5h` : null
+    const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)}/5h` : null
 
     // cache: tylko ile minut zostało (długość okna 1 h / 5 min nie jest pokazywana)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
     const cacheKolor = (cachePozostalo ?? 0) > 0 ? ZIELONY : 'warning'
 
     // linia 2: szczegóły przyciszone
+    // ostatnia odpowiedź przeliczona na „tokeny wejścia” stawkami modelu: koszt = suma × cena wejścia
+    const c = cenyModelu(nag?.model ?? '')
+    const mZap = l?.cacheTtl === 5 * 60_000 ? 1.25 : 2
+    const o = nag?.ost
+    const wazone = o ? { odc: (o.odc * c.odc) / c.in, zap: o.zap * mZap, in: o.in, out: (o.out * c.out) / c.in } : null
+    const suma = wazone ? wazone.odc + wazone.zap + wazone.in + wazone.out : 0
     const szczegoly = [
-      // kolejność (użytkownik 09.12): prompty · ostatni · sesja · in/output · koszt · 5h · cache
-      `${nag?.polecen ?? 0} ${prompty(nag?.polecen ?? 0)}`,
-      nag?.ostatnia ? `ostatni ${czas(teraz - nag.ostatnia)} temu` : null,
-      l ? `sesja ${czas(teraz - l.start)}` : null,
-      // stawki względem ceny wejścia: odczyt 0,1×, zapis 1,25× (cache 5 min) lub 2× (1 h), in 1×, out 5×
-      nag?.tokOdczyt || nag?.tokZapis || nag?.tokIn || nag?.tokOut
-        ? `odczyt ${tok(nag.tokOdczyt ?? 0)} x0.1/ zapis ${tok(nag.tokZapis ?? 0)} x${l?.cacheTtl === 5 * 60_000 ? '1.25' : '2'}/ in ${tok(nag.tokIn ?? 0)} x1/ out ${tok(nag.tokOut ?? 0)} x5`
-        : null,
-      l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
+      // układ (użytkownik 09.12): pytania (czas) · sesja $ · % 5h · ostatnie $ (suma) = składniki · C trafienia
+      `${nag?.polecen ?? 0} pyt.${l ? ` (${czas(teraz - l.start)})` : ''}`,
+      l?.koszt != null ? `sesja $${l.koszt.toFixed(2)}` : null,
       h5Tej,
-      nag?.trafienia != null ? `cache ${nag.trafienia}%` : null,
+      wazone
+        ? `ostatnie $${((suma * c.in) / 1e6).toFixed(2)} (${tokD(suma)}) = cache ${tokD(wazone.odc)}, in ${tokD(wazone.in)}, zapis ${tokD(wazone.zap)}, out ${tokD(wazone.out)}`
+        : null,
+      nag?.trafienia != null ? `C ${nag.trafienia}%` : null,
     ]
       .filter(Boolean)
       .join(' · ')

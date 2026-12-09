@@ -24,6 +24,7 @@ export type Naglowek = {
   ostatnia: number | null
   trafienia: number | null
   tokOdczyt?: number
+  ost?: { odc: number; zap: number; in: number; out: number } | null
   tokZapis?: number
   tokIn?: number
   tokOut?: number
