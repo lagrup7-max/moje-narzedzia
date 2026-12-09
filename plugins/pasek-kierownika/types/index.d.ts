@@ -23,6 +23,7 @@ export type Naglowek = {
   polecen: number
   ostatnia: number | null
   trafienia: number | null
+  tokCache?: number
   tokIn?: number
   tokOut?: number
 }

@@ -1,5 +1,5 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N promptów · ostatni (odpowiedź) · sesja (czas) · in/output (tokeny sesji, wejście z cache) · koszt (cena API) · ile % limitu 5h zużyła ta sesja · trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
+// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N promptów · ostatni (odpowiedź) · sesja (czas) · Tokeny cache/in/out (sesji; cache = odczyt + zapis) · koszt (cena API) · ile % limitu 5h zużyła ta sesja · trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
 // linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
@@ -190,6 +190,7 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
     polecen: stary?.polecen ?? 0,
     ostatnia: stary?.ostatnia ?? null,
     trafienia: stary?.trafienia ?? null,
+    tokCache: stary?.tokCache ?? 0,
     tokIn: stary?.tokIn ?? 0,
     tokOut: stary?.tokOut ?? 0,
     ...zmiana,
@@ -197,19 +198,21 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
   await update($, naglowek, () => n)
 }
 
-// tokeny tury: wejście (z cache) i wyjście, suma po wszystkich wywołaniach modelu w turze
-function tokenyZ(wynik: unknown): { tin: number; tout: number } {
+// tokeny tury: cache (odczyt + zapis), wejście bez cache i wyjście, suma po wszystkich wywołaniach modelu w turze
+function tokenyZ(wynik: unknown): { tc: number; tin: number; tout: number } {
   const u = (wynik as { usage?: unknown })?.usage
   const wpisy = (Array.isArray(u) ? u : u ? [u] : []) as {
     input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number
   }[]
+  let tc = 0
   let tin = 0
   let tout = 0
   for (const w of wpisy) {
-    tin += (w.input_tokens ?? 0) + (w.cache_read_input_tokens ?? 0) + (w.cache_creation_input_tokens ?? 0)
+    tc += (w.cache_read_input_tokens ?? 0) + (w.cache_creation_input_tokens ?? 0)
+    tin += w.input_tokens ?? 0
     tout += w.output_tokens ?? 0
   }
-  return { tin, tout }
+  return { tc, tin, tout }
 }
 
 function tok(n: number): string {
@@ -922,6 +925,7 @@ export const register: Register = on => {
       await odswiezNaglowek($, {
         ostatnia: await $.clock.now(),
         trafienia: trafieniaZ(wynik) ?? nagT?.trafienia ?? null,
+        tokCache: (nagT?.tokCache ?? 0) + t.tc,
         tokIn: (nagT?.tokIn ?? 0) + t.tin,
         tokOut: (nagT?.tokOut ?? 0) + t.tout,
       })
@@ -988,7 +992,7 @@ export const register: Register = on => {
       `${nag?.polecen ?? 0} ${prompty(nag?.polecen ?? 0)}`,
       nag?.ostatnia ? `ostatni ${czas(teraz - nag.ostatnia)} temu` : null,
       l ? `sesja ${czas(teraz - l.start)}` : null,
-      nag?.tokIn || nag?.tokOut ? `in/output ${tok(nag.tokIn ?? 0)}/${tok(nag.tokOut ?? 0)}` : null,
+      nag?.tokCache || nag?.tokIn || nag?.tokOut ? `Tokeny cache/in/out ${tok(nag.tokCache ?? 0)}|${tok(nag.tokIn ?? 0)}|${tok(nag.tokOut ?? 0)}` : null,
       l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
       h5Tej,
       nag?.trafienia != null ? `cache ${nag.trafienia}%` : null,
