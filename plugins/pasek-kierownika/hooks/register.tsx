@@ -92,7 +92,7 @@ function kolor(pct: number | null, ostrzez: number, alarm: number): string {
   if (pct >= ostrzez) return 'warning'
   return NIEBIESKI
 }
-// limit 5h (użytkownik 09.12): <50 zielony, 50-70 niebieski, 70-90 pomarańczowy, od 90 czerwony
+// limity 5h i 7d (użytkownik 09.12): <50 zielony, 50-70 niebieski, 70-90 pomarańczowy, od 90 czerwony
 function kolor5h(pct: number | null): string {
   if (pct == null) return 'inactive'
   if (pct >= 90) return 'error'
@@ -1253,6 +1253,9 @@ export const register: Register = on => {
     const ag = await read($, agenci)
     const h5s = await read($, h5sesja)
     const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)} z 5h` : null
+    // ile limitu 5h zjadła ta sesja: od 15% żółty, od 30% czerwony (propozycja przyjęta 09.12)
+    const h5TejPct = h5s ? h5s.zebrane + Math.max(0, h5s.ostatni - h5s.start) : 0
+    const h5TejKolor = h5TejPct >= 30 ? 'error' : h5TejPct >= 15 ? ZOLTY : 'subtle'
 
     // cache: tylko ile minut zostało (długość okna 1 h / 5 min nie jest pokazywana)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
@@ -1261,14 +1264,15 @@ export const register: Register = on => {
     // rząd 1 (B8.4): „3 pyt. 1h 12m 5,88$ (23% z 5h) · ost. 1,90$ · C 99%” na przycisku Progress
     const mZap = l?.cacheTtl === 5 * 60_000 ? 1.25 : 2
     const o = nag?.ost
-    const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? `${zlK(l.koszt)}${h5Tej ? ` (${h5Tej})` : ''}` : null]
+    const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? zlK(l.koszt) : null]
       .filter(Boolean)
       .join(' ')
     const dane = sesjaTxt
     const ostK = o ? kosztTok(o, nag?.model ?? '', mZap) : null
     const ostTxt = ostK != null ? zlK(ostK) : null
     // kolory warunkowe (09.12): zielony = tanio/OK, żółty = uważaj, czerwony = działaj
-    const ostKolor = ostK == null ? 'subtle' : ostK >= 2 ? 'error' : ostK >= 0.5 ? ZOLTY : ZIELONY
+    // ost. (użytkownik 09.12): <1 $ zielony, 1-2 niebieski, 2-5 żółty, 5-7 pomarańczowy, od 7 czerwony
+    const ostKolor = ostK == null ? 'subtle' : ostK >= 7 ? 'error' : ostK >= 5 ? POMARANCZ : ostK >= 2 ? ZOLTY : ostK >= 1 ? NIEBIESKI : ZIELONY
     const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 30%
     const bezpiecznyClear = await read($, poEnd) // B11
     // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
@@ -1282,6 +1286,7 @@ export const register: Register = on => {
           <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); if ((await read($, rozwin)).kontekst) void odswiezTokeny($); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)}`) }}>
             {ikona('▤', NIEBIESKI)}
             <Text color="subtle" tabular>{` ${dane}`}</Text>
+            {h5Tej && l?.koszt != null ? <Text color={h5TejKolor} tabular>{` (${h5Tej})`}</Text> : null}
             {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}
           </Button>
           {ostTxt ? (
@@ -1304,7 +1309,7 @@ export const register: Register = on => {
               sesja(kolorSesji(l.ctxPct)),
               // po /clear (kontekst nieznany) silnik podaje stare 5h/7d z ostatniej odpowiedzi tej sesji - nie pokazuj ich
               l.ctxPct == null ? null : chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor5h(l.h5Pct)),
-              l.ctxPct == null ? null : chip('tydz', '7d', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
+              l.ctxPct == null ? null : chip('tydz', '7d', l.tydzPct, reset(l.tydzReset), kolor5h(l.tydzPct)),
             ]
           ) : (
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
