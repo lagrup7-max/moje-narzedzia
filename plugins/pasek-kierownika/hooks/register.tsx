@@ -1251,6 +1251,8 @@ export const register: Register = on => {
     const bezpiecznyClear = await read($, poEnd) // B11
     // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
     const ikona = (znak: string, k: string) => <Text color={k}>{znak}</Text>
+    // przyciski z samą ikoną: emoji jak w makiecie (wybór użytkownika 09.12), odstęp en-space po bokach = równa szerokość
+    const ikonaE = (znak: string) => <Text>{` ${znak} `}</Text>
 
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
@@ -1280,14 +1282,14 @@ export const register: Register = on => {
           ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
-          <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikona('☰', NIEBIESKI)}</Button>
-          <Button key="wyjasnij" label="Explain" onPress={() => startWyjasnij($, false)}>{ikona('?', ZOLTY)}</Button>
+          <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikonaE('🔧')}</Button>
+          <Button key="wyjasnij" label="Explain" onPress={() => startWyjasnij($, false)}>{ikonaE('💡')}</Button>
           <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await update($, poEnd, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
-            {ikona('✓', ZIELONY)}
+            {ikonaE('💾')}
             {wazne ? <Text>{pora ? ' zapisz i /clear' : ' zapisz'}</Text> : null}
           </Button>
           <Button key="wyczysc" label="/clear" onPress={() => wpisz($, '/clear')}>
-            {ikona('⌫', bezpiecznyClear ? ZIELONY : 'subtle')}
+            {ikonaE('🧽')}
             {bezpiecznyClear ? <Text color={ZIELONY}> bezpiecznie</Text> : null}
           </Button>
           <Button key="dzialamy" label="Continue" onPress={() => poKliknieciu($, () => wyslij($, 'Działamy dalej'))}>

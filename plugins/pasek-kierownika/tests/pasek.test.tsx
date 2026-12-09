@@ -265,14 +265,14 @@ test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($
   on('prompt.submit', (_, e) => ({ text: e.text }))
   const ui = await $.ui.mount(PASEK)
   const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
-  expect(await clear()).toBe('⌫')
+  expect(await clear()).toBe('🧽')
   expect(await ui.find({ key: 'end-pytanie' })).toBeUndefined() // End? usunięty
   await $.prompt.submit({ text: '/end', wait: false, origin: { kind: 'composer' } })
   await zegar.advance(0)
-  expect(await clear()).toBe('⌫ bezpiecznie')
+  expect(await clear()).toBe('🧽 bezpiecznie')
   await $.prompt.submit({ text: 'jeszcze jedno', wait: false, origin: { kind: 'composer' } })
   await zegar.advance(0)
-  expect(await clear()).toBe('⌫')
+  expect(await clear()).toBe('🧽')
   await ui.unmount()
 })
 
