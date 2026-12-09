@@ -50,6 +50,8 @@ const agenci = atom({ plugin: 'pasek-kierownika', key: 'agenci' } as const, { ak
 const karty = atom({ plugin: 'pasek-kierownika', key: 'karty' } as const, [] as AgentKarta[])
 const paragony = atom({ plugin: 'pasek-kierownika', key: 'paragony' } as const, [] as Paragon[])
 const tura = atom({ plugin: 'pasek-kierownika', key: 'tura' } as const, null as Paragon | null)
+// koszt sesji z cennika API (decyzja 09.12): suma kosztów tur; od = start sesji, inny start = nowa suma
+const kosztApi = atom({ plugin: 'pasek-kierownika', key: 'kosztApi' } as const, null as { od: number; suma: number } | null)
 const zgody = atom({ plugin: 'pasek-kierownika', key: 'zgody' } as const, [] as Zgoda[])
 const pliki = atom({ plugin: 'pasek-kierownika', key: 'pliki' } as const, [] as Plik[])
 const poEnd = atom({ plugin: 'pasek-kierownika', key: 'poEnd' } as const, false)
@@ -876,6 +878,9 @@ function widokDodatkow(
             const [odc = 0, zap = 0, wej = 0] = s.t
             const traf = odc + zap + wej > 0 ? Math.round((odc / (odc + zap + wej)) * 100) : null
             const udz = s.k.map(x => (s.koszt > 0 ? Math.round((x / s.koszt) * 100) : 0))
+            // zaokrąglenia gubią 1-2%: ostatni niezerowy odcinek dopełnia pasek do 100
+            const ost = udz.map(w => w > 0).lastIndexOf(true)
+            if (ost >= 0) udz[ost] = Math.max(1, 100 - udz.reduce((a, w, i) => (i === ost ? a : a + w), 0))
             return (
               <Box key={`okr-${k}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
                 <Box flexDirection="row" alignItems="center" columnGap="xs">
@@ -896,6 +901,16 @@ function widokDodatkow(
             )
           })
         : null}
+      {d.tok?.okresy ? (
+        <Box key="legenda" flexDirection="row" flexWrap="wrap" columnGap="sm">
+          {NAZWY_UDZ.map((n, i) => (
+            <Box key={`lg${i}`} flexDirection="row">
+              <Text size="caption" color={KOL_UDZ[i]}>■</Text>
+              <Text size="caption" color="subtle">{` ${n}`}</Text>
+            </Box>
+          ))}
+        </Box>
+      ) : null}
       {d.tok?.okresy ? <Text size="caption" color="subtle">Sesje z tego komputera (bez chmury), z subagentami; ceny z cennika API.</Text> : null}
     </Box>
   )
@@ -1161,6 +1176,8 @@ export const register: Register = on => {
           const tk = { odc: t.todc, zap: t.tzap, in: t.tin, out: t.tout }
           const gotowy: Paragon = { ...p, ms: e.durationMs, powod: e.isAborted ? 'aborted' : e.reason, tok: tk, koszt: kosztTok(tk, model, ttl === 5 * 60_000 ? 1.25 : 2), trafienia: trafieniaZ(wynik), model }
           await update($, paragony, l => [...l, gotowy].slice(-MAKS))
+          const st = (await read($, liczniki))?.start
+          if (st != null) await update($, kosztApi, k => (k && k.od === st ? { od: st, suma: k.suma + (gotowy.koszt ?? 0) } : { od: st, suma: gotowy.koszt ?? 0 }))
           await update($, tura, () => null)
         }
       } catch (err) {
@@ -1246,7 +1263,9 @@ export const register: Register = on => {
     // rząd 1 (B8.4): „3 pyt. 1h 12m 5,88$ (23% z 5h) · ost. 1,90$ · C 99%” na przycisku Progress
     const mZap = l?.cacheTtl === 5 * 60_000 ? 1.25 : 2
     const o = nag?.ost
-    const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? zlK(l.koszt) : null]
+    const ka = await read($, kosztApi)
+    const kosztS = ka && l && ka.od === l.start ? ka.suma : null
+    const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, kosztS != null ? zlK(kosztS) : null]
       .filter(Boolean)
       .join(' ')
     const dane = sesjaTxt
