@@ -955,7 +955,7 @@ export const register: Register = on => {
       l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
       h5Tej,
       nag?.ostatnia ? `ostatnia ${czas(teraz - nag.ostatnia)} temu` : null,
-      nag?.trafienia != null ? `trafienia ${nag.trafienia}%` : null,
+      nag?.trafienia != null ? `cache ${nag.trafienia}%` : null,
     ]
       .filter(Boolean)
       .join(' · ')
