@@ -151,13 +151,22 @@ export const register: Register = on => {
       const klucz = `${wynik.file.filePath}|${wynik.file.content.length}`
       let tekst = pamiecNotatek.get(klucz)
       if (!tekst) {
-        const n = await notatki($, wynik.file.filePath, wynik.file.content)
+        // 0.1.3: Read ucina duże pliki - Sonnet dostaje cały plik, żeby notatki objęły wszystko
+        let calosc = wynik.file.content
+        if (wynik.file.numLines < wynik.file.totalLines) {
+          try {
+            calosc = await $.fs.read(wynik.file.filePath)
+          } catch {
+            // zostaje ucięty fragment
+          }
+        }
+        const n = await notatki($, wynik.file.filePath, calosc)
         if (!n.isAnswered) return r
         tekst = n.text
         pamiecNotatek.set(klucz, tekst)
         if (pamiecNotatek.size > 50) pamiecNotatek.delete(pamiecNotatek.keys().next().value as string)
       }
-      const naglowek = `[input-router: plik ma ${wynik.file.totalLines} linii i ${Math.round(wynik.file.content.length / 1000)} tys. znaków, więc poniżej są notatki ${MODEL_ROUTER}, nie pełna treść. Dosłowny fragment: Read z offset i limit (numery linii z notatek). Przed edycją tego pliku zawsze doczytaj potrzebny fragment.]\n\n`
+      const naglowek = `[input-router: plik ma ${wynik.file.totalLines} linii i ${Math.round(wynik.file.content.length / 1000)} tys. znaków, więc poniżej są notatki ${MODEL_ROUTER}, nie pełna treść${wynik.file.numLines < wynik.file.totalLines ? ' (notatki z całego pliku, choć Read uciął go do ' + wynik.file.numLines + ' linii)' : ''}. Dosłowny fragment: Read z offset i limit (numery linii z notatek). Przed edycją tego pliku zawsze doczytaj potrzebny fragment.]\n\n`
       $.ui.status(`input-router: ${wynik.file.filePath.split(/[\\/]/).pop()} → notatki`)
       return { result: { ...wynik, file: { ...wynik.file, content: naglowek + tekst } } as never }
     } catch {
