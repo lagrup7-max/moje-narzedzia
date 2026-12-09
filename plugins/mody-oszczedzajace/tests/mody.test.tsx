@@ -127,7 +127,8 @@ test('(g) Uporządkuj: długa wiadomość → pytanie; tak = Sonnet + doprecyzow
     return { result: { questions: [], answers: { [q]: odpowiedzi.shift() } } } as never
   })
   on('model.complete', () => ({ value: { isAnswered: true, text: '{"wiadomosc": "Cel: strona firmy.", "pytania": [{"pytanie": "Jaka strona", "opcje": ["Firmowa", "Prywatna"]}]}', model: 'claude-sonnet-5-5', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }) as never)
-  const dluga = 'No więc myślę, że trzeba by kupić domenę i zrobić stronę dla firmy. '.repeat(30)
+  // 0.3.1: próg 1000 znaków - ~1100 pyta, ~970 nie
+  const dluga = 'No więc myślę, że trzeba by kupić domenę i zrobić stronę dla firmy. '.repeat(16)
   await $.prompt.submit({ text: dluga } as never)
   expect(wyslane.length).toBe(0)
   expect(pole.at(-1)).toContain('Cel: strona firmy.')
@@ -142,5 +143,6 @@ test('(g) Uporządkuj: długa wiadomość → pytanie; tak = Sonnet + doprecyzow
   // krótka wiadomość: bez pytania
   const m = pytania.length
   await $.prompt.submit({ text: 'krótko' } as never)
+  await $.prompt.submit({ text: 'No więc myślę, że trzeba by kupić domenę i zrobić stronę dla firmy. '.repeat(14) } as never)
   expect(pytania.length).toBe(m)
 })

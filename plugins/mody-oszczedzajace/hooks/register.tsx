@@ -33,9 +33,9 @@ const pamiecNotatek = new Map<string, string>()
 const POPRAWKA = /^\s*(nie[,!. ]|nie tak|źle|zle|błąd|to nie|zamiast\b)|\b(zawsze|nigdy|nie rób|nie używaj|nie powinien|nie powinno|przestań|pamiętaj|od teraz|na przyszłość|mówiłem|mówiłam|prosiłem|prosiłam|powinien|powinno|ma być|nie ma być|zrób tak,? żeby|następnym razem|automatycznie)\b/i
 
 // długa, luźna wiadomość (próg Uporządkuj); pomijane: komendy, kod, wklejki
-const PROG_DUMP = 1500
+const PROG_DLUGA = 1000 // 0.3.1 (użytkownik 10.12): było 1500
 const wygladaNaProze = (t: string) =>
-  t.length >= PROG_DUMP && !t.startsWith('/') && !t.startsWith('Reflect:') && !/```|<pasted_content|<!-- reply/.test(t) &&
+  t.length >= PROG_DLUGA && !t.startsWith('/') && !t.startsWith('Reflect:') && !/```|<pasted_content|<!-- reply/.test(t) &&
   (t.match(/[{};<>=]/g)?.length ?? 0) < t.length / 100
 
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
@@ -136,7 +136,7 @@ async function zapiszRegule($: EngineInterface, tekst: string) {
 async function obserwuj<T>($: EngineInterface, tekst: string, dalej: () => Promise<T>): Promise<T> {
     try {
       const t = tekst.trim()
-      const zwykly = t.length >= 8 && t.length <= 1500 && !t.startsWith('/') && !t.startsWith('Reflect:')
+      const zwykly = t.length >= 8 && t.length < PROG_DLUGA && !t.startsWith('/') && !t.startsWith('Reflect:')
       if (zwykly && POPRAWKA.test(t) && (await wlaczony($, 'reflect'))) {
         await update($, poprawka, () => ({ tekst: t, at: Date.now() }))
       } else if (!t.startsWith('Reflect:')) {
@@ -272,7 +272,7 @@ export const register: Register = on => {
       zrzuty: 'zrzuty przeglądarki w skali 0,5',
       router: `input-router: dokumenty ≥ ${PROG_ROUTERA / 1000} tys. znaków → notatki ${MODEL_ROUTER}`,
       reflect: 'Reflect: poprawka → pytanie o stałą zasadę',
-      porzadkuj: `Uporządkuj: wiadomość ≥ ${PROG_DUMP} znaków → pytanie, Sonnet układa i dopytuje`,
+      porzadkuj: `Uporządkuj: wiadomość ≥ ${PROG_DLUGA} znaków → pytanie, Sonnet układa i dopytuje`,
     }
     return { text: MODY.map(m => `${wyl.includes(m) ? '○ wył.' : '● wł. '} ${m} - ${opis[m]}`).join('\n') + '\nZmiana: /mody-oszczedzajace off|on <nazwa>' }
   })
