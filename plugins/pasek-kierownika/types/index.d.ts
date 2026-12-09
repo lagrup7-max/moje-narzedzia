@@ -23,6 +23,8 @@ export type Naglowek = {
   polecen: number
   ostatnia: number | null
   trafienia: number | null
+  tokIn?: number
+  tokOut?: number
 }
 
 export type Etap = {
