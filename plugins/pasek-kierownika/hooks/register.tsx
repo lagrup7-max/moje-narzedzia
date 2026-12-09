@@ -8,7 +8,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Rozwin, Stan, Tokeny, Wpis, Zgoda } from '../types'
+import type { AgentKarta, Agenci, Etap, Grzanie, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Rozwin, Stan, Tokeny, Wpis, Zgoda } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -58,6 +58,7 @@ const poEnd = atom({ plugin: 'pasek-kierownika', key: 'poEnd' } as const, false)
 // /end w toku: „bezpiecznie” dopiero po zakończeniu jego tury (zapis STAN/przekaz skończony) - 09.12
 const endTrwa = atom({ plugin: 'pasek-kierownika', key: 'endTrwa' } as const, false)
 const potwierdzWyczysc = atom({ plugin: 'pasek-kierownika', key: 'potwierdzWyczysc' } as const, false)
+const grzanie = atom({ plugin: 'pasek-kierownika', key: 'grzanie' } as const, { klik: 0, do: null, podtrzymania: 0 } as Grzanie)
 const tokeny = atom({ plugin: 'pasek-kierownika', key: 'tokeny' } as const, null as Tokeny | null)
 // A12: przycisk Time Machine zwiększa licznik, time-machine słucha zapisu (state.set) i otwiera swój panel
 const sygnalTM = atom({ plugin: 'pasek-kierownika', key: 'sygnalTM' } as const, 0)
@@ -149,6 +150,60 @@ async function zapiszCache($: EngineInterface, pc: PC) {
   alarmCache?.cancel() // przerysuj dokładnie w chwili wygaśnięcia
   const zostalo = (pc.expiresAt ?? 0) - (await $.clock.now())
   if (zostalo > 0) alarmCache = $.clock.after(zostalo + 500, () => void update($, tik, n => n + 1))
+  await planujGrzanie($)
+}
+
+// ---------- Keep warm (mod b, 10.12) ----------
+// Klik w ramkę cache = +1 h ciepłego cache. Tuż przed wygaśnięciem pasek wysyła ukryte pytanie $.model.fork
+// (ta sama rozmowa, bez narzędzi): czyta cache, więc serwer odnawia jego ważność o pełny TTL.
+// Koszt jednego podtrzymania = odczyt całego kontekstu z cache (~10% ceny wejścia) + kilka tokenów.
+// Licznik kliknięć (indeks górny ¹²³) kasuje się po nowym poleceniu lub komendzie.
+const GORNE = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+const gorny = (n: number) => String(n).split('').map(c => GORNE[Number(c)]).join('')
+const ZAPAS_GRZANIA = 90_000 // podtrzymanie 1,5 min przed wygaśnięciem
+let alarmGrzania: { cancel: () => void } | undefined
+async function planujGrzanie($: EngineInterface) {
+  alarmGrzania?.cancel()
+  alarmGrzania = undefined
+  const g = await read($, grzanie)
+  const l = await read($, liczniki)
+  const teraz = await $.clock.now()
+  if (!g.do || g.do <= teraz || !l?.cacheWygasa || l.cacheWygasa <= teraz) return
+  if (g.do <= l.cacheWygasa) return // cache i tak dożyje do celu
+  alarmGrzania = $.clock.after(Math.max(1_000, l.cacheWygasa - teraz - ZAPAS_GRZANIA), () => void podtrzymaj($))
+}
+async function podtrzymaj($: EngineInterface) {
+  try {
+    const g = await read($, grzanie)
+    const teraz = await $.clock.now()
+    if (!g.do || g.do <= teraz) return
+    // bez effort: inny poziom niż sesji zapisałby cały kontekst od nowa zamiast go odczytać
+    const r = await $.model.fork({ prompt: 'Podtrzymanie cache przez pasek. Nie masz narzędzi. Odpowiedz od razu jednym słowem: ok' })
+    const odc = 'usage' in r ? (r.usage?.cache_read_input_tokens ?? 0) : 0
+    await dziennik($, `grzanie: ${r.isAnswered ? 'ok' : r.reason} odczyt ${odc}`)
+    if (r.isAnswered && odc > 0) {
+      const ttl = (await read($, liczniki))?.cacheTtl ?? 60 * 60_000
+      await update($, liczniki, l => (l ? { ...l, cacheWygasa: teraz + ttl } : l))
+      await update($, grzanie, x => ({ ...x, podtrzymania: x.podtrzymania + 1 }))
+      await update($, tik, n => n + 1)
+      await planujGrzanie($)
+    } else {
+      await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0 }))
+      $.ui.toast(`Keep warm przerwane: ${r.isAnswered ? 'cache nie został odczytany' : r.reason}`)
+    }
+  } catch (err) {
+    void dziennik($, `grzanie: ${String(err).slice(0, 200)}`)
+  }
+}
+async function dodajGodzine($: EngineInterface) {
+  const l = await read($, liczniki)
+  const teraz = await $.clock.now()
+  if (!l?.cacheWygasa || l.cacheWygasa <= teraz) {
+    $.ui.toast('Cache już wygasł - Keep warm działa tylko na żywym cache (następna odpowiedź zapisze go od nowa).')
+    return
+  }
+  await update($, grzanie, g => ({ klik: g.klik + 1, do: Math.max(g.do ?? 0, l.cacheWygasa ?? teraz) + 60 * 60_000, podtrzymania: g.podtrzymania }))
+  await planujGrzanie($)
 }
 
 // ---------- dane ----------
@@ -1048,6 +1103,8 @@ export const register: Register = on => {
     try {
       await update($, polecenie, () => e.text.slice(0, 500))
       await update($, akcje, () => [])
+      // Keep warm: nowe polecenie samo odświeża cache - licznik kliknięć do zera
+      if ((await read($, grzanie)).klik) { await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0 })); alarmGrzania?.cancel() }
       // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
       await update($, poEnd, () => false)
       await update($, endTrwa, () => TO_END.test(e.text))
@@ -1263,6 +1320,7 @@ export const register: Register = on => {
     const h5TejKolor = h5TejPct >= 30 ? 'error' : h5TejPct >= 15 ? ZOLTY : 'subtle'
 
     // cache: tylko ile minut zostało (długość okna 1 h / 5 min nie jest pokazywana)
+    const gz = await read($, grzanie)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
     const cacheKolor = (cachePozostalo ?? 0) > 0 ? ZIELONY : 'warning'
 
@@ -1303,11 +1361,14 @@ export const register: Register = on => {
             </Box>
           ) : null}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
+            <Button key="cache" label={`Keep warm: +1 h cache${gz.klik ? ` (dodano ${gz.klik} h)` : ''}`} onPress={() => dodajGodzine($)}>
+            <Box flexDirection="row" alignItems="center" borderStyle="round" borderColor={gz.klik ? ZIELONY : 'promptBorder'} paddingX="sm" paddingY={0.45}>
               <Text color="subtle" size="footnote" weight="semibold" tabular>cache</Text>
               {nag?.trafienia != null ? <Text color={nag.trafienia >= 90 ? ZIELONY : nag.trafienia >= 70 ? ZOLTY : 'error'} size="footnote" weight="semibold" tabular>{` ${nag.trafienia}%`}</Text> : null}
               <Text color={cachePozostalo <= 0 ? 'warning' : cachePozostalo <= 5 * 60_000 ? 'error' : cachePozostalo <= 15 * 60_000 ? ZOLTY : ZIELONY} size="footnote" weight="semibold" tabular>{` (${odliczanie(cachePozostalo)})`}</Text>
+              {gz.klik ? <Text color={ZIELONY} size="footnote" weight="semibold">{gorny(gz.klik)}</Text> : null}
             </Box>
+            </Button>
           ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={0.45}>
