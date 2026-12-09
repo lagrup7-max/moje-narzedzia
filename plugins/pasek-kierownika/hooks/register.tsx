@@ -54,6 +54,8 @@ const tura = atom({ plugin: 'pasek-kierownika', key: 'tura' } as const, null as 
 const zgody = atom({ plugin: 'pasek-kierownika', key: 'zgody' } as const, [] as Zgoda[])
 const pliki = atom({ plugin: 'pasek-kierownika', key: 'pliki' } as const, [] as Plik[])
 const poEnd = atom({ plugin: 'pasek-kierownika', key: 'poEnd' } as const, false)
+// /end w toku: „bezpiecznie” dopiero po zakończeniu jego tury (zapis STAN/przekaz skończony) - 09.12
+const endTrwa = atom({ plugin: 'pasek-kierownika', key: 'endTrwa' } as const, false)
 const potwierdzWyczysc = atom({ plugin: 'pasek-kierownika', key: 'potwierdzWyczysc' } as const, false)
 const tokeny = atom({ plugin: 'pasek-kierownika', key: 'tokeny' } as const, null as Tokeny | null)
 // A12: przycisk Time Machine zwiększa licznik, time-machine słucha zapisu (state.set) i otwiera swój panel
@@ -1012,6 +1014,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await update($, akcje, () => [])
     await update($, poEnd, () => false)
+    await update($, endTrwa, () => false)
     await update($, historia, () => lista<Wpis>([]))
     const zapis = lista<Wpis>(await $.store.get(K_HISTORIA))
     await update($, historia, () => zapis)
@@ -1049,7 +1052,8 @@ export const register: Register = on => {
       await update($, polecenie, () => e.text.slice(0, 500))
       await update($, akcje, () => [])
       // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
-      await update($, poEnd, () => TO_END.test(e.text))
+      await update($, poEnd, () => false)
+      await update($, endTrwa, () => TO_END.test(e.text))
       const nag = await read($, naglowek)
       await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
     } catch (err) {
@@ -1162,6 +1166,11 @@ export const register: Register = on => {
     const wynik = await next(e)
     void odswiezAgentow($)
     if (!e.agentId) {
+      // B11: /end skończony (nie przerwany) → /clear „bezpiecznie”
+      if (await read($, endTrwa)) {
+        await update($, endTrwa, () => false)
+        await update($, poEnd, () => !e.isAborted)
+      }
       // B10: tokeny tury liczone przed zapisem paragonu
       const t = tokenyZ(wynik)
       const nagT = await read($, naglowek)
@@ -1318,7 +1327,7 @@ export const register: Register = on => {
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
           <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikonaE('🔧')}</Button>
           <Button key="wyjasnij" label="Explain" onPress={() => startWyjasnij($, false)}>{ikonaE('💡')}</Button>
-          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await update($, poEnd, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
+          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await update($, poEnd, () => false); await update($, endTrwa, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
             {ikonaE('💾')}
             {wazne ? <Text>{pora ? ' zapisz i /clear' : ' zapisz'}</Text> : null}
           </Button>

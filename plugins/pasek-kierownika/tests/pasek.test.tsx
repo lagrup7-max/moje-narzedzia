@@ -260,6 +260,7 @@ test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez 
 
 test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($, on) => {
   const zegar = mock.clock(on)
+  on('turn.complete', () => ({ text: 'ok', usage: [] }))
   on('agent.list', () => ({ value: [] }))
   on('ui.log', () => ({ value: undefined }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
@@ -268,6 +269,9 @@ test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($
   expect(await clear()).toBe('🗑️')
   expect(await ui.find({ key: 'end-pytanie' })).toBeUndefined() // End? usunięty
   await $.prompt.submit({ text: '/end', wait: false, origin: { kind: 'composer' } })
+  await zegar.advance(0)
+  expect(await clear()).toBe('🗑️') // /end jeszcze pracuje - nie czyść
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't-end', reason: 'answer' } as never)
   await zegar.advance(0)
   expect(await clear()).toBe('🗑️ bezpiecznie')
   await $.prompt.submit({ text: 'jeszcze jedno', wait: false, origin: { kind: 'composer' } })

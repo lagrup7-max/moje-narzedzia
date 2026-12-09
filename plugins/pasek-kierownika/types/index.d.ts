@@ -90,6 +90,7 @@ declare module 'claude-code' {
       zgody: Zgoda[]
       pliki: Plik[]
       poEnd: boolean
+      endTrwa: boolean // /end wysłany, jego tura jeszcze trwa
       potwierdzWyczysc: boolean
       tokeny: Tokeny | null
       sygnalTM: number
