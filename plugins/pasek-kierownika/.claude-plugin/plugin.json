@@ -1,6 +1,6 @@
 {
   "name": "pasek-kierownika",
-  "version": "0.3.68",
+  "version": "0.3.69",
   "description": "Pasek nad polem wpisywania: w pierwszej linii m.in. koszt i ile % limitu 5h zuÄąÄ˝yÄąâ€ša ta sesja; chipy: pasek kontekstu (peÄąâ€šny przy 400k = 40% okna 1M; zielony do 20%, niebieski od 20%, ÄąÄ˝Ä‚Ĺ‚Äąâ€šty od 25%, pomaraÄąâ€žczowy od 30%, czerwony od 40%), 5h, 7d i cache (minuty do wygaÄąâ€şniĂ„â„˘cia; obramowane piguÄąâ€ški w drugiej linii) oraz przyciski Progress (Ă‚Â·N = subagenci w pracy, ÄąÄ˝Ä‚Ĺ‚Äąâ€šte Ă˘â‚¬ĹľzgodaĂ˘â‚¬ĹĄ = ktÄ‚Ĺ‚ryÄąâ€ş czeka na zgodĂ„â„˘; panel: etap z STAN.md, Subagenci na ÄąÄ˝ywo, Historia tur ze znaczkiem Ă˘â‚¬ĹľĂ˘Ĺ›Ĺ˝ zmianyĂ˘â‚¬ĹĄ i przyciskiem Time Machine (tylko w repozytorium git), Zgody, na koÄąâ€žcu tabelka PostĂ„â„˘pu), Tools Ä‘Ĺşâ€ťÂ§, Explain Ä‘Ĺşâ€™Ë‡, /end Ä‘Ĺşâ€™Äľ (wyrÄ‚Ĺ‚ÄąÄ˝niony od 30%), /clear Ä‘Ĺşâ€”â€ÄŹÂ¸Ĺą (zielone Ă˘â‚¬ĹľbezpiecznieĂ˘â‚¬ĹĄ po /end), Continue i Do it (zgoda, ÄąÄ˝eby Claude sam wykonaÄąâ€š krok, o ktÄ‚Ĺ‚ry prosi). Dane z wÄąâ€šasnego folderu (dane/KATALOG.md, scripts/progress.py) - dziaÄąâ€ša teÄąÄ˝ w chmurze.",
   "author": { "name": "Sebastian" },
   "types": "./types/index.d.ts"

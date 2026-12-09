@@ -6,7 +6,10 @@
 //      zapis robi Claude dopiero po kliknięciu, zgodnie z minami (CLAUDE.md tylko z kopią .bak i diffem). Bez modelu.
 //  (f) /brain-dump <myśli>: Sonnet porządkuje luźny tekst (zadania, decyzje, pytania, pomysły) i dopisuje do
 //      docs/INBOX.md projektu - główny model nie płaci za to ani tokena.
-// Każdy mod da się wyłączyć: /mody-oszczedzajace (lista), /mody-oszczedzajace off zrzuty|router|reflect|dump.
+//  (g) Uporządkuj (0.2.0, użytkownik 09.12): długa wiadomość (dyktowana) → po Enterze okienko „Uporządkować?”;
+//      tak = Sonnet układa ją w strukturę i zadaje 1-3 pytania z odpowiedziami do kliknięcia, wynik wraca do pola
+//      (przeglądasz i wysyłasz Enterem); nie = wiadomość idzie bez zmian.
+// Każdy mod da się wyłączyć: /mody-oszczedzajace (lista), /mody-oszczedzajace off zrzuty|router|reflect|dump|porzadkuj.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 import type { Poprawka } from '../types'
@@ -15,7 +18,7 @@ const poprawka = atom({ plugin: 'mody-oszczedzajace', key: 'poprawka' } as const
 
 const MODEL_ROUTER = 'claude-sonnet-5-5' // jakość przed oszczędnością (07.12): Sonnet, nie Haiku
 const K_WYL = 'wylaczone'
-const MODY = ['zrzuty', 'router', 'reflect', 'dump'] as const
+const MODY = ['zrzuty', 'router', 'reflect', 'dump', 'porzadkuj'] as const
 type Mod = (typeof MODY)[number]
 
 const PROG_ROUTERA = 30_000 // znaków (~8 tys. tokenów); 0.1.2: Read sam ucina duży plik do ~37 tys. znaków, więc próg 60 tys. nigdy nie działał
@@ -93,6 +96,57 @@ ${tekst.slice(0, 60_000)}
   return `Zapisano w ${plik}:\n${wpis}`
 }
 
+// ---------- (g) Uporządkuj ----------
+// tekst, który mod sam wpisał do pola - jego wysłanie nie pyta drugi raz (zmienna modułu: po przeładowaniu pyta, co jest bezpieczne)
+let wpisanyPrzezMod = ''
+type Pytanie = { pytanie: string; opcje: string[] }
+export function parsujUporzadkowanie(surowe: string): { wiadomosc: string; pytania: Pytanie[] } | null {
+  const m = surowe.match(/\{[\s\S]*\}/)
+  if (!m) return null
+  try {
+    const j = JSON.parse(m[0]) as { wiadomosc?: unknown; pytania?: unknown }
+    if (typeof j.wiadomosc !== 'string' || !j.wiadomosc.trim()) return null
+    const pytania = lista<{ pytanie?: unknown; opcje?: unknown }>(j.pytania)
+      .map(q => ({
+        pytanie: String(q.pytanie ?? '').trim(),
+        opcje: lista<unknown>(q.opcje).map(o => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 4),
+      }))
+      .filter(q => q.pytanie && q.opcje.length >= 2)
+      .slice(0, 3)
+    return { wiadomosc: j.wiadomosc.trim(), pytania }
+  } catch {
+    return null
+  }
+}
+async function uporzadkuj($: EngineInterface, tekst: string): Promise<string | null> {
+  const prompt = `Użytkownik podyktował długą wiadomość do agenta AI (Claude Code). Uporządkuj ją, zanim trafi do agenta.
+Zasady: po polsku, w pierwszej osobie użytkownika, bez dopisywania faktów i bez gubienia żadnej prośby, liczby, nazwy ani warunku.
+Usuń powtórzenia i wtrącenia. Struktura w Markdown: "Cel:" (1-2 zdania), "Co zrobić:" (lista), "Warunki i ograniczenia:" (lista, pomiń, gdy brak), "Kontekst:" (pomiń, gdy brak).
+Potem do 3 pytań doprecyzowujących - tylko gdy odpowiedź naprawdę zmienia wynik (zero pytań to dobra odpowiedź).
+Każde pytanie: 2-4 krótkie odpowiedzi do kliknięcia (do 5 słów), rekomendowana pierwsza.
+Odpowiedz WYŁĄCZNIE JSON: {"wiadomosc": "...", "pytania": [{"pytanie": "...?", "opcje": ["...", "..."]}]}
+
+<wiadomosc>
+${tekst.slice(0, 40_000)}
+</wiadomosc>`
+  $.ui.status('Uporządkuj: Sonnet porządkuje wiadomość…')
+  const r = await $.model.complete({ model: MODEL_ROUTER, prompt, maxTokens: 3000, timeoutMs: 90_000 })
+  $.ui.status(undefined)
+  if (!r.isAnswered) return null
+  const u = parsujUporzadkowanie(r.text)
+  if (!u) return null
+  const odp: string[] = []
+  for (const q of u.pytania) {
+    try {
+      const a = await $.ui.ask(q.pytanie.endsWith('?') ? q.pytanie : `${q.pytanie}?`, { options: q.opcje, header: 'Doprecyzuj' })
+      odp.push(`- ${q.pytanie} → ${a}`)
+    } catch {
+      // pominięte pytanie - bez odpowiedzi
+    }
+  }
+  return odp.length ? `${u.wiadomosc}\n\nDoprecyzowania:\n${odp.join('\n')}` : u.wiadomosc
+}
+
 // ---------- (e) Reflect: wysłanie prośby o zapis ----------
 async function zapiszRegule($: EngineInterface, tekst: string) {
   const prosba = `Reflect: moja wcześniejsza poprawka brzmiała: „${tekst.slice(0, 600)}”. Zapisz ją jako stałą zasadę jednym zdaniem z dzisiejszą datą: w pamięci (memory), a jeśli dotyczy całego projektu - w CLAUDE.md projektu (najpierw kopia .bak i pokazany diff). Najpierw sprawdź, czy taka zasada już nie istnieje.`
@@ -104,6 +158,28 @@ async function zapiszRegule($: EngineInterface, tekst: string) {
   }
   const f = await $.prompt.fill({ text: prosba })
   $.ui.toast(f.isFilled ? 'Reflect: prośba jest w polu - naciśnij Enter' : 'Reflect: nie udało się wysłać prośby')
+}
+
+// (e) Reflect i (f) brain dump: tylko obserwują wysyłaną wiadomość
+async function obserwuj<T>($: EngineInterface, tekst: string, dalej: () => Promise<T>): Promise<T> {
+    try {
+      const t = tekst.trim()
+      if (wygladaNaProze(t) && (await wlaczony($, 'dump'))) {
+        $.ui.status('Brain dump: Sonnet porządkuje wiadomość do docs/INBOX.md')
+        void brainDump($, t)
+          .then(w => $.ui.toast(w.startsWith('Zapisano') ? 'Brain dump: długa wiadomość uporządkowana w docs/INBOX.md' : w))
+          .catch(() => $.ui.toast('Brain dump: nie udało się zapisać'))
+      }
+      const zwykly = t.length >= 8 && t.length <= 1500 && !t.startsWith('/') && !t.startsWith('Reflect:')
+      if (zwykly && POPRAWKA.test(t) && (await wlaczony($, 'reflect'))) {
+        await update($, poprawka, () => ({ tekst: t, at: Date.now() }))
+      } else if (!t.startsWith('Reflect:')) {
+        await update($, poprawka, () => null)
+      }
+    } catch {
+      // obserwator
+    }
+    return dalej()
 }
 
 export const register: Register = on => {
@@ -174,27 +250,37 @@ export const register: Register = on => {
     }
   })
 
-  // (e) Reflect: zapamiętaj polecenie-poprawkę; pasek pojawi się po turze
+  // (e) Reflect + (f) brain dump + (g) Uporządkuj - jeden hook (silnik nie pozwala na dwa bez matchera)
   on('prompt.submit', async ($, e, next) => {
+    const t = e.text.trim()
+    if (e.origin?.kind === 'plugin' || t === wpisanyPrzezMod.trim() || !wygladaNaProze(t) || !(await wlaczony($, 'porzadkuj'))) return obserwuj($, e.text, () => next(e))
+    let wybor = ''
     try {
-      const t = e.text.trim()
-      if (wygladaNaProze(t) && (await wlaczony($, 'dump'))) {
-        $.ui.status('Brain dump: Sonnet porządkuje wiadomość do docs/INBOX.md')
-        void brainDump($, t)
-          .then(w => $.ui.toast(w.startsWith('Zapisano') ? 'Brain dump: długa wiadomość uporządkowana w docs/INBOX.md' : w))
-          .catch(() => $.ui.toast('Brain dump: nie udało się zapisać'))
-      }
-      const zwykly = t.length >= 8 && t.length <= 1500 && !t.startsWith('/') && !t.startsWith('Reflect:')
-      if (zwykly && POPRAWKA.test(t) && (await wlaczony($, 'reflect'))) {
-        await update($, poprawka, () => ({ tekst: t, at: Date.now() }))
-      } else if (!t.startsWith('Reflect:')) {
-        await update($, poprawka, () => null)
-      }
+      wybor = await $.ui.ask('Długa wiadomość - uporządkować ją przed wysłaniem?', {
+        options: ['Uporządkuj', 'Wyślij jak jest'],
+        header: 'Uporządkuj',
+      })
     } catch {
-      // obserwator
+      return obserwuj($, e.text, () => next(e)) // zamknięte okienko albo claude -p: wysyłamy bez zmian
     }
-    return next(e)
+    if (wybor !== 'Uporządkuj') return obserwuj($, e.text, () => next(e))
+    try {
+      const nowy = await uporzadkuj($, t)
+      if (nowy) {
+        wpisanyPrzezMod = nowy
+        const f = await $.prompt.fill({ text: nowy })
+        if (f.isFilled) {
+          $.ui.toast('Uporządkowana wiadomość jest w polu - przejrzyj i naciśnij Enter')
+          return { drop: 'Uporządkuj: wiadomość wróciła do pola' }
+        }
+      }
+      $.ui.toast('Uporządkuj: nie udało się - wysyłam wiadomość bez zmian')
+    } catch {
+      $.ui.toast('Uporządkuj: błąd - wysyłam wiadomość bez zmian')
+    }
+    return obserwuj($, e.text, () => next(e))
   })
+
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const p = await read($, poprawka)
@@ -233,6 +319,7 @@ export const register: Register = on => {
       router: `input-router: dokumenty ≥ ${PROG_ROUTERA / 1000} tys. znaków → notatki ${MODEL_ROUTER}`,
       reflect: 'Reflect: poprawka → pytanie o stałą zasadę',
       dump: '/brain-dump → docs/INBOX.md',
+      porzadkuj: `Uporządkuj: wiadomość ≥ ${PROG_DUMP} znaków → pytanie, Sonnet układa i dopytuje`,
     }
     return { text: MODY.map(m => `${wyl.includes(m) ? '○ wył.' : '● wł. '} ${m} - ${opis[m]}`).join('\n') + '\nZmiana: /mody-oszczedzajace off|on <nazwa>' }
   })

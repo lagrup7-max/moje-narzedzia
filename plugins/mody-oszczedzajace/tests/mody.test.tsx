@@ -143,3 +143,46 @@ test('(e) Reflect 0.1.1: poprawka w środku zdania też wywołuje pasek', async 
   expect(await ui.find({ key: 'reflect-tak' })).toBeDefined()
   await ui.unmount()
 })
+
+test('(g) Uporządkuj: długa wiadomość → pytanie; tak = Sonnet + doprecyzowanie, wynik w polu; nie = bez zmian', async ($, on) => {
+  sklep(on as never)
+  mock.clock(on)
+  on('ui.status', () => ({ value: undefined }) as never)
+  on('ui.toast', () => ({ value: undefined }) as never)
+  on('fs.read', () => ({ deny: 'ENOENT' }) as never)
+  on('fs.write', () => ({ value: undefined }) as never)
+  const wyslane: string[] = []
+  on('prompt.submit', (_, e) => {
+    wyslane.push((e as never as { text: string }).text)
+    return e as never
+  })
+  const pole: string[] = []
+  on('prompt.fill', (_, e) => {
+    pole.push((e as never as { text: string }).text)
+    return { isFilled: true, text: '', cursor: 0 } as never
+  })
+  const odpowiedzi = ['Uporządkuj', 'Firmowa', 'Wyślij jak jest']
+  const pytania: string[] = []
+  on('tool.call', { tool: 'AskUserQuestion' } as never, (_, e) => {
+    const q = (e as never as { questions: { question: string }[] }).questions[0]?.question ?? ''
+    pytania.push(q)
+    return { result: { questions: [], answers: { [q]: odpowiedzi.shift() } } } as never
+  })
+  on('model.complete', () => ({ value: { isAnswered: true, text: '{"wiadomosc": "Cel: strona firmy.", "pytania": [{"pytanie": "Jaka strona", "opcje": ["Firmowa", "Prywatna"]}]}', model: 'claude-sonnet-5-5', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }) as never)
+  const dluga = 'No więc myślę, że trzeba by kupić domenę i zrobić stronę dla firmy. '.repeat(30)
+  await $.prompt.submit({ text: dluga } as never)
+  expect(wyslane.length).toBe(0)
+  expect(pole.at(-1)).toContain('Cel: strona firmy.')
+  expect(pole.at(-1)).toContain('Jaka strona → Firmowa')
+  // wysłanie uporządkowanej wiadomości nie pyta drugi raz
+  const n = pytania.length
+  await $.prompt.submit({ text: pole.at(-1) as string } as never)
+  expect(pytania.length).toBe(n)
+  // „Wyślij jak jest” = wiadomość bez zmian
+  await $.prompt.submit({ text: dluga } as never)
+  expect(wyslane.at(-1)).toBe(dluga)
+  // krótka wiadomość: bez pytania
+  const m = pytania.length
+  await $.prompt.submit({ text: 'krótko' } as never)
+  expect(pytania.length).toBe(m)
+})
