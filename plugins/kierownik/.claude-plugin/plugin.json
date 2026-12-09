@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "kierownik",
   "version": "0.9.1",
   "description": "Prowadzenie projektu od pomysłu do wydania: /pomysl (1), /projekt (2, makiety do wyboru), /plan-budowy (3), /budowa (4, krok po kroku z PR i niezależnym recenzentem), /kontrola (5, niezależny przegląd), /wdrozenie (6, wydanie wersji) i /co-dalej; bramki etapów kodem (etap.py).",
