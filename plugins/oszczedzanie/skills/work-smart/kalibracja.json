@@ -141,6 +141,16 @@
    "szacunek": "60-90 tys. tokenow, ponizej 1% okna 5h",
    "wynik": "0,002 USD; cache_write 9,5 tys., cache_read 16,7 tys., wyjscie 247",
    "uwagi": "--tools Write tnie narzut startu do ~26 tys. mimo wtyczek; szacunek zawyzony ~3x. Flaga --advisor none nie istnieje (blad)."
+  },
+  {
+   "data": "2026-12-09",
+   "projekt": "007srodowisko-d",
+   "zadanie": "audyt 4 modow (tokeny, tresc, widoki) i plan poprawek: kod fragmentami po grep (~18 tys. slow zrodel, przeczytane ~1100 linii), koszty z 159 transkrypcji skryptem, uruchomienie progress.py, 2 zrzuty przegladarki",
+   "model": "opus, effort sesji max",
+   "tryb": "ta sesja, bez subagentow, bez doradcy",
+   "szacunek": "5-8% okna 5h, ~1% tygodnia",
+   "wynik": "~14% okna 5h (okno zresetowalo sie na starcie: 0->14%), ~2% tygodnia (16->18%); kontekst 90->273 tys.",
+   "uwagi": "Szacunek zanizony ~2x: effort max (myslenie liczone jak wyjscie), 3 skille wczytane w trakcie (work-smart, przegladarka, computer-use) + schematy computer-use, ~1100 linii kodu. Przy pracy w sesji glownej uwzglednij effort sesji (max ok. 2x medium)."
   }
  ],
  "_waga_modelu": "15.11 wg cennika API (Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5 0,10/0,50 USD za mln; Haiku x5 powyzej 100 tys. tokenow promptu). Wczesniej sonnet 0.2, haiku 0.07. Wagi limitu abonamentu nieznane - koryguj pomiarami.",
