@@ -987,6 +987,14 @@ function startWyjasnij($: EngineInterface, dokladnie: boolean) {
 }
 
 // ---------- rejestracja ----------
+// komenda (/end, /rdzen:end) przychodzi jako znaczniki <command-name>: w Historii tur pokaż jej nazwę i argumenty
+const tekstTury = (t: string): string => {
+  const n = /<command-name>([\s\S]*?)<\/command-name>/.exec(t)
+  if (!n) return t
+  const a = /<command-args>([\s\S]*?)<\/command-args>/.exec(t)
+  return `${n[1].trim()}${a && a[1].trim() ? ' ' + a[1].trim() : ''}`
+}
+
 export const register: Register = on => {
   let zegar = 0
 
@@ -1130,7 +1138,7 @@ export const register: Register = on => {
   on('turn.start', async ($, e, next) => {
     try {
       if (!e.agentId) {
-        const p: Paragon = { turnId: e.turnId, tekst: maskuj(e.text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 100), od: await $.clock.now(), ms: 0, narzedzia: 0, edycje: 0, bledy: 0, agenci: 0, powod: '' }
+        const p: Paragon = { turnId: e.turnId, tekst: maskuj(tekstTury(e.text).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 100), od: await $.clock.now(), ms: 0, narzedzia: 0, edycje: 0, bledy: 0, agenci: 0, powod: '' }
         await update($, tura, () => p)
       }
     } catch (err) {

@@ -292,3 +292,18 @@ test('Historia tur: pod turą tokeny i koszt po polsku (B10)', async ($, on) => 
   expect(t).toContain('cache 98%')
   await ui.unmount()
 })
+
+test('Historia tur: komenda jako nazwa, bez znaczników command-message', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: 'ok', usage: [{ input_tokens: 1, output_tokens: 1 }] }))
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  await $.turn.start({ text: '<command-message>rdzen:end</command-message>\n<command-name>/rdzen:end</command-name>\n<command-args>przerwa</command-args>', turnId: 't1' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  await zegar.advance(0)
+  const t = ((await ui.find({ key: 'paragon-0' }))?.text ?? '').replace(/\s+/g, ' ')
+  expect(t).toContain('/rdzen:end przerwa')
+  expect(t).not.toContain('command-message')
+})
