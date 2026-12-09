@@ -2,6 +2,9 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-09 pasek-kierownika 0.3.68: progi koloru kontekstu wg opłacalności restartu - <15% zielony, 15-20 niebieski, 20-25 żółty, 25-30 pomarańczowy, od 30% czerwony (pasek pełny przy 30%); /end wyróżniony od 25%; testy 12/12
+- 2026-12-09 rdzen 0.4.19: KATALOG - pasek pełny przy 30%, /end od 25%
+- 2026-12-09 mody-oszczedzajace 0.1.3: brain dump sam przy wiadomości ≥ 1500 znaków (bez kodu i wklejek) → docs/INBOX.md; Reflect łapie poprawkę w środku zdania; input-router od 30 tys. znaków, Sonnet dostaje cały plik; testy 6/6
 - 2026-12-10 mody-oszczedzajace 0.1.0: nowy plugin - zrzuty przeglądarki w skali 0,5 (wbudowana i Chrome), input-router (Sonnet: notatki z dokumentów ≥ 60 tys. znaków; bez kodu, HTML, danych, docs/ i subagentów), Reflect (poprawka → pytanie o stałą zasadę, zapis po kliknięciu), /brain-dump → docs/INBOX.md, /mody-oszczedzajace (wł./wył.); testy 4/4
 - 2026-12-10 pasek-kierownika 0.3.66: Keep warm - klik w ramkę cache = +1 h (ukryte zapytanie tuż przed wygaśnięciem odnawia cache), licznik kliknięć w indeksie górnym, kasuje się po nowym poleceniu; testy 12/12
 - 2026-12-10 rdzen 0.4.18: KATALOG - mody-oszczedzajace i Keep warm
