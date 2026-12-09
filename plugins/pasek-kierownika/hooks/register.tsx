@@ -8,7 +8,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Puls, Rozwin, Stan, Tokeny, Wpis, Zgoda } from '../types'
+import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Rozwin, Stan, Tokeny, Wpis, Zgoda } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -34,7 +34,6 @@ const ZOLTY = '#e3b341'
 const POMARANCZ = '#f0883e'
 const K_HISTORIA = 'historia-wyjasnien'
 const K_SLOWA = 'poznane-slowa'
-const K_PULS = 'puls-sesji' // Inne czaty: ostatnie 8 sesji z paskiem (wspólny store konta)
 
 const liczniki = atom({ plugin: 'pasek-kierownika', key: 'liczniki' } as const, null as Liczniki | null)
 const naglowek = atom({ plugin: 'pasek-kierownika', key: 'naglowek' } as const, null as Naglowek | null)
@@ -823,25 +822,13 @@ function widokRdzenia($: EngineInterface, ui: UI, d: { karty: AgentKarta[]; para
   }
 }
 
-// ---------- wygląd: Kontekst i cache, Aktywność plików, Inne czaty (0.3.36, decyzje 9-11 z rozdz. 12) ----------
-// Brak store albo id sesji nie może zatrzymać panelu: wtedy sekcja Inne czaty jest po prostu pusta.
-async function pulsyInnych($: EngineInterface): Promise<{ puls: Puls[]; ta: string }> {
-  try {
-    const puls = lista<Puls>(await $.store.get(K_PULS))
-    return { puls, ta: await $.session.id() }
-  } catch (err) {
-    void dziennik($, `puls odczyt: ${String(err).slice(0, 200)}`)
-    return { puls: [], ta: '' }
-  }
-}
+// ---------- wygląd: Kontekst i cache, Aktywność plików (0.3.36, decyzje 9-11 z rozdz. 12) ----------
 // Zero wywołań modelu: dane z liczników, naglowka, tool.call i store. Panelu zmian aplikacji mod nie otworzy (API nie sięga paneli desktopu, /diff tylko w terminalu) - 0.3.39.
-
-const CZATY_OKNO = 6 * 3600_000 // inne sesje starsze niż 6 h nie są pokazywane
 
 function widokDodatkow(
   $: EngineInterface,
   ui: UI,
-  d: { lic: Liczniki | null; nag: Naglowek | null; pliki: Plik[]; puls: Puls[]; ta: string; teraz: number; rozwin: Rozwin; tok: Tokeny | null },
+  d: { lic: Liczniki | null; nag: Naglowek | null; pliki: Plik[]; teraz: number; rozwin: Rozwin; tok: Tokeny | null },
 ) {
   const { Box, Text, Button } = ui
   const zwijana = (klucz: keyof Rozwin, ikona: string, tytul: string, kolorT: string, opis: string, tresc: RenderChildren) => (
@@ -926,31 +913,9 @@ function widokDodatkow(
       ))}    </Box>
   )
 
-  // Inne czaty: puls sesji z paskiem (store, ostatnie 6 h), bez tokenów; odświeżenie = ponowny odczyt progress.py
-  const inne = d.puls.filter(p => p.sesja !== d.ta && d.teraz - p.ostatni < CZATY_OKNO).slice().reverse()
-  const pierwszyInny = inne[0]
-  const opisC = pierwszyInny ? `${inne.length} innych · ostatnia ${godzina(pierwszyInny.ostatni)}` : 'brak innych'
-  const trescC = (
-    <Box flexDirection="column" rowGap="xs">
-      {inne.length ? (
-        inne.map(p => (
-          <Box key={`czat-${p.sesja}`} flexDirection="row" alignItems="center" columnGap="xs">
-            <Text color={KOLP.niebieski}>●</Text>
-            <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{skroc(p.projekt || 'sesja', 40)}</Text></Box>
-            <Text size="caption" color="subtle" tabular>{`${p.prompty} prompt. · ${godzina(p.ostatni)}`}</Text>
-          </Box>
-        ))
-      ) : (
-        <Text size="footnote" color="subtle">Brak innych sesji z paskiem w ostatnich 6 h. Pełna tabelka sesji jest w sekcji Postęp.</Text>
-      )}
-      <Box flexDirection="row"><Button key="czaty-odswiez" label="🔄 Odśwież" onPress={() => void odswiezPostep($)} /></Box>
-    </Box>
-  )
-
   return [
     zwijana('kontekst', '📊', 'Kontekst i cache', KOLP.niebieski, opisK, trescK),
     d.pliki.length ? zwijana('pliki', '📁', 'Aktywność plików', KOLP.zolty, opisP, trescP) : null, // B3
-    inne.length ? zwijana('czaty', '💬', 'Inne czaty', KOLP.rozowy, opisC, trescC) : null,
   ]
 }
 
@@ -1197,15 +1162,6 @@ export const register: Register = on => {
         tokIn: (nagT?.tokIn ?? 0) + t.tin,
         tokOut: (nagT?.tokOut ?? 0) + t.tout,
       })
-      // Inne czaty (0.3.36): puls tej sesji w store, bez wywołań modelu
-      try {
-        const sid = await $.session.id()
-        const nagP = await read($, naglowek)
-        const dotad = lista<Puls>(await $.store.get(K_PULS)).filter(p => p.sesja !== sid)
-        await $.store.set(K_PULS, [...dotad, { sesja: sid, projekt: nagP?.projekt ?? '', ostatni: await $.clock.now(), prompty: nagP?.polecen ?? 0 }].slice(-8))
-      } catch (err) {
-        void dziennik($, `puls: ${String(err).slice(0, 200)}`)
-      }
       await odswiez($)
       await odswiezEtap($)
       // A3: progress.py tylko przy otwartym panelu Progress (zamknięty odświeża się przy kliknięciu)
@@ -1445,9 +1401,8 @@ export const register: Register = on => {
       : undefined
     const r = widokRdzenia($, ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), rozwin: rw, timeline })
     const tabelkaPostepu = widokPostepu($, ui, await read($, postep), rw.postep)
-    const inne = await pulsyInnych($)
-    const dodatkiW = widokDodatkow($, ui, { lic: await read($, liczniki), nag: await read($, naglowek), pliki: await read($, pliki), puls: inne.puls, ta: inne.ta, teraz: await $.clock.now(), rozwin: rw, tok: await read($, tokeny) })
-    // Kolejność (użytkownik, 09.12): Etap → Subagenci → Postęp → Następny krok → Historia tur → Zgody.
+    const dodatkiW = widokDodatkow($, ui, { lic: await read($, liczniki), nag: await read($, naglowek), pliki: await read($, pliki), teraz: await $.clock.now(), rozwin: rw, tok: await read($, tokeny) })
+    // Kolejność (użytkownik, 09.12): Etap → Subagenci → Postęp → Następny krok → Historia tur → Kontekst i cache → Aktywność plików → Zgody (Inne czaty usunięte 09.12).
     if (!et) {
       return (
         <Box flexDirection="column" padding={1} rowGap="md">
@@ -1458,8 +1413,8 @@ export const register: Register = on => {
           {r.agenci}
           {tabelkaPostepu}
           {r.historia}
-          {r.zgody}
           {dodatkiW}
+          {r.zgody}
         </Box>
       )
     }
@@ -1507,8 +1462,8 @@ export const register: Register = on => {
           <Text color="subtle" size="caption">{`Źródło: ${et.plik} · odświeża się po każdej odpowiedzi`}</Text>
         </Box>
         {r.historia}
-        {r.zgody}
         {dodatkiW}
+        {r.zgody}
       </Box>
     )
   })

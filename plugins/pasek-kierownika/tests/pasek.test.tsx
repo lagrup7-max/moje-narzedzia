@@ -214,7 +214,7 @@ test('Progress: następny krok z listy numerowanej w STAN.md', async ($, on) => 
   await ui.unmount()
 })
 
-test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez modelu)', async ($, on) => {
+test('Progress: Kontekst i cache, Aktywność plików (zwijane, bez modelu), bez Inne czaty', async ($, on) => {
   const zegar = mock.clock(on)
   const teraz = zegar.now()
   on('agent.list', () => ({ value: [] }))
@@ -233,17 +233,11 @@ test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez 
   await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   await zegar.advance(0)
 
-  // trzy sekcje są, ale zwinięte: treść nie jest rysowana
+  // dwie sekcje są, ale zwinięte: treść nie jest rysowana
   expect((await ui.find({ type: 'Text', text: /Kontekst i cache/ }))?.text).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /Aktywność plików/ }))?.text).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /Inne czaty/ }))?.text).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /projekt-b/ })).toBeUndefined()
-
-  // Inne czaty: puls innej sesji z minutą wstecz; odświeżenie tylko przez przycisk
-  await ui.press({ key: 'rozwin-czaty' })
-  await zegar.advance(0)
-  expect((await ui.find({ type: 'Text', text: /projekt-b/ }))?.text).toBeDefined()
-  expect((await ui.find({ type: 'Text', text: /3 prompt/ }))?.text).toBeDefined()
+  // Inne czaty usunięte (użytkownik, 09.12)
+  expect(await ui.find({ type: 'Text', text: /Inne czaty/ })).toBeUndefined()
 
   // Aktywność plików: ostatnio zmieniony plik z licznikiem edycji
   await ui.press({ key: 'rozwin-pliki' })
