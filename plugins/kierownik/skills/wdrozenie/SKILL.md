@@ -23,7 +23,7 @@ Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/C
 ## 3. Zapis
 1. `docs/STAN.md`: Faza „wydane v<numer> - utrzymanie”, Następny krok „nowe funkcje: `/plan-budowy` z listą życzeń” albo „nic - używaj”, Ostatnia zmiana.
 2. `docs/decyzje.md`: `RRRR-MM-DD - wydana wersja <numer>`.
-3. `sprawdz stan`, potem commit `etap 6: wydanie v<numer>` na gałęzi `wydanie-v<numer>` i PR do `main` według `wspolne.md` (szkic → gotowy, autor - nigdy prawdziwy e-mail). Po scaleniu przez użytkownika: znacznik `v<numer>` na `main` i push znacznika. Gdy sesja nie może zrobić push znacznika, podaj polecenie dla laptopa.
+3. `sprawdz stan`, potem commit `etap 6: wydanie v<numer>` na gałęzi `wydanie-v<numer>` i PR do `main` według `wspolne.md` (szkic → gotowy, autor - nigdy prawdziwy e-mail). Po scaleniu przez użytkownika znacznik `v<numer>` i wydanie (GitHub Release) robi sam Action `.github/workflows/wydanie.yml` z szablonu. Sprawdź: `gh release view v<numer>` - jest = podaj link w zakończeniu. Projekt bez tego Action (założony przed 2026-12-09) albo Action czerwony: znacznik `v<numer>` na `main` i push znacznika; gdy sesja nie może, podaj polecenie dla laptopa i zaproponuj skopiowanie `wydanie.yml` z szablonu (`../../../rdzen/szablon/github/workflows/`; Codex: `D:/Claude/moje-narzedzia/plugins/rdzen/szablon/github/workflows/`) do `.github/workflows/`.
 
 ## Zakończenie
 3 linijki: wydana wersja i adres, gdzie instrukcja, co zostało do decyzji (sprzątanie, wygasające rzeczy z datami).

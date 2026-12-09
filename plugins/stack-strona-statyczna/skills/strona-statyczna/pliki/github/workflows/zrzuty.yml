@@ -1,0 +1,73 @@
+# Zrzuty ekranów w szerokości telefonu w każdym PR (paczka stack-strona-statyczna).
+# Obrazki trafiają na gałąź "zrzuty" (nigdy main - z main publikuje GitHub Pages), a komentarz w PR je pokazuje:
+# zmianę oglądasz na telefonie przed scaleniem. Wymaga repo publicznego (adresy raw.githubusercontent.com).
+name: Zrzuty ekranów
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zrzuty-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  zrzuty:
+    # PR z cudzego forka nie dostaje prawa zapisu - pomijamy go.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Playwright z przeglądarką Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.65.2
+          npx playwright install --with-deps chromium
+      - name: Zrzuty
+        run: node .github/zrzuty.mjs . "$RUNNER_TEMP/zrzuty"
+      - name: Gałąź zrzuty i komentarz w PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          Z="$RUNNER_TEMP/galaz"
+          if git ls-remote --exit-code --heads origin zrzuty >/dev/null; then
+            git fetch --depth 1 origin zrzuty:refs/remotes/origin/zrzuty
+            git worktree add -B zrzuty "$Z" origin/zrzuty
+          else
+            git worktree add --orphan -b zrzuty "$Z"
+          fi
+          D="pr-$PR/${SHA:0:7}"
+          mkdir -p "$Z/$D"
+          cp "$RUNNER_TEMP"/zrzuty/*.png "$Z/$D/"
+          git -C "$Z" add -A
+          git -C "$Z" commit -q -m "zrzuty PR #$PR (${SHA:0:7})"
+          git -C "$Z" push -q origin zrzuty
+          {
+            echo "### Zrzuty ekranów (telefon 390 px) - commit ${SHA:0:7}"
+            echo
+            cat "$RUNNER_TEMP/zrzuty/raport.md"
+            echo
+            for f in "$Z/$D"/*.png; do
+              n=$(basename "$f" .png)
+              echo "**$n**"
+              echo
+              echo "<img src=\"https://raw.githubusercontent.com/$REPO/zrzuty/$D/$n.png\" width=\"300\" alt=\"$n\">"
+              echo
+            done
+          } > "$RUNNER_TEMP/komentarz.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/komentarz.md"
+          cat "$RUNNER_TEMP/zrzuty/raport.md" >> "$GITHUB_STEP_SUMMARY"

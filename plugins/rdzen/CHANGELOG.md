@@ -2,6 +2,9 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-09 stack-strona-statyczna 0.2.0: pliki/github do repo strony - Action kontrola (testy tests/*.mjs z Playwright, gitleaks) i zrzuty ekranów 390 px w komentarzu PR (gałąź zrzuty, nigdy main; tabela: błędy konsoli, przewijanie w bok); renderowanie na telefonie do sprawdzenia w pilotażu
+- 2026-12-09 kierownik 0.9.0: /budowa czeka na wynik Action w PR (czerwony = poprawka, sekret = nie scalać); /wdrozenie - znacznik i wydanie robi Action wydanie.yml, sesja sprawdza gh release view, ręczny znacznik tylko awaryjnie
+- 2026-12-09 rdzen 0.4.13: szablon projektu z .github - Action kontrola (testy: npm/pytest/node tests, gitleaks 8.30.1 na całej historii; brak testów = zielony z notką) i wydanie (po scaleniu PR wydanie-v* znacznik i GitHub Release z docs/INSTRUKCJA.md); nowy_projekt.py kopiuje github/ jako .github/
 - 2026-12-09 time-machine 0.1.1: panel i komunikaty po polsku (cofnij/ponów, wybierz/przejdź, jesteś tutaj, stany, początek sesji; /timeline przyjmuje też cofnij i ponów); nazwa tury bez wstrzykniętych <system-reminder>; testy 55/55 + 39/39
 - 2026-12-09 straznik-kolizji 0.1.0: nowy plugin z Collision Guard (nateherkai/claude-code-mods, MIT, LICENSE w folderze) - przed Write/Edit/NotebookEdit sprawdza rejestry innych otwartych sesji (~/.claude/mods-data/straznik-kolizji) i przy zmianie tego pliku w ostatnich 30 min zwraca „ask” (decyduje człowiek, także w trybie auto); po zgodzie ta sama zmiana nie pyta drugi raz; doradczy - błąd sprawdzenia albo claude -p przepuszcza; /kolizje on|off|okno; 9 testów
 - 2026-12-09 rdzen 0.4.12: KATALOG - wiersz strażnika kolizji (straznik-kolizji, laptop i konto claude.ai)

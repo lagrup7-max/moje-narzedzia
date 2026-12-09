@@ -35,6 +35,7 @@ Gdy testy kroku przechodzą, zanim oznaczysz krok jako zrobiony. Przegląd jest 
 1. `docs/plan.md`: zmień `[ ]` na `[x]` i dopisz „Dowód: <wynik testu / adres podglądu>”. Gdy nie możesz sam otworzyć adresu albo zmienić ustawienia (np. GitHub Pages z chmury), podaj użytkownikowi jedno polecenie do wklejenia na laptopie (np. `curl -s -o NUL -w "%{http_code}" <adres>`) albo dokładne kliknięcia. Jego wynik wpisz jako „Dowód (od użytkownika)”.
 2. `docs/STAN.md`: Faza „etap 4 budowa - krok N z M”, Następny krok „/budowa (krok N+1: <cel>) - <klasa z planu: Opus/Sonnet>” albo „/kontrola - Opus” po ostatnim kroku, Ostatnia zmiana.
 3. `sprawdz stan`, potem commit, push gałęzi i PR do `main` według `wspolne.md` (przekaz, merge tylko przez użytkownika, szkic → gotowy, brak remote, autor - nigdy prawdziwy e-mail). W opisie PR: co działa, **Jak sprawdzisz**, dowód, linia „Przegląd: <model>, N uwag, poprawione X, odrzucone Y (powody)” i drobne uwagi.
+4. Gdy repo ma `.github/workflows/` (szablon: testy i skan sekretów; paczka stacku: też zrzuty ekranów), poczekaj na wynik: `gh pr checks <numer> --watch` (w tle). Czerwony = popraw przed oznaczeniem PR jako gotowy; znaleziony sekret = nie scalaj, zgłoś użytkownikowi (klucz trzeba unieważnić, samo usunięcie z kodu nie wystarczy). Wynik dopisz do opisu PR: „Action: zielony” albo co nie przeszło.
 
 ## Przerwa w połowie kroku
 Gdy kończy się kontekst albo limit: commit tego, co działa, a w `docs/przekaz.md` zapisz, co zrobione, co nie i które pliki. Zaproponuj `/end`.

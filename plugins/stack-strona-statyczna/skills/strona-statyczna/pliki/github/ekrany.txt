@@ -1,0 +1,3 @@
+# Ekrany do zrzutów w PR: "nazwa ścieżka" w każdej linii (nazwa bez spacji = nazwa pliku PNG).
+# Dopisz kluczowe ekrany z docs/projekt.md, np. "lista /#lista" albo "o-nas /o-nas.html".
+start /

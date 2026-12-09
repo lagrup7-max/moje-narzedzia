@@ -4,7 +4,7 @@ Użycie (Python 3.8+, bez bibliotek, Windows i Linux):
   python nowy_projekt.py <nazwa> [--opis "jedno zdanie"] [--gdzie DIR] [--bez-numeru] [--bez-github] [--publiczne]
 Folder: <gdzie>/<NNN><nazwa> (NNN = kolejny numer, jak 008test-framework); repo GitHub: <nazwa>.
 --gdzie domyślnie: zmienna MOJE_PROJEKTY, potem D:/Claude/Claude-Code/PROJEKTY (jeśli istnieje), potem bieżący katalog.
-Szablon: ../szablon (CLAUDE.md, AGENTS.md, docs/decyzje.md, gitignore, gitattributes) + wzór STAN z ../skills/end/STAN-wzor.md.
+Szablon: ../szablon (CLAUDE.md, AGENTS.md, docs/decyzje.md, gitignore, gitattributes, github/ -> .github/: Action kontrola i wydanie) + wzór STAN z ../skills/end/STAN-wzor.md.
 Narzędzia w chmurze dają pluginy z katalogu moje-narzedzia dodanego na koncie claude.ai (od 2026-12-06).
 Dawna kopia narzędzi w repo (--kopia) jest w znaczniku git `zapas-kopia` repo moje-narzedzia.
 """
@@ -71,6 +71,8 @@ def main():
         if f.is_file():
             rel = f.relative_to(SZABLON).as_posix()
             rel = {"gitignore": ".gitignore", "gitattributes": ".gitattributes"}.get(rel, rel)
+            if rel.startswith("github/"):  # w pluginie bez kropki, w projekcie .github (Action: kontrola, wydanie)
+                rel = "." + rel
             cel = folder / rel
             cel.parent.mkdir(parents=True, exist_ok=True)
             cel.write_text(wstaw(f.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")

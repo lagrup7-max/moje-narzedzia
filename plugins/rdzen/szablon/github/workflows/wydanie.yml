@@ -1,0 +1,42 @@
+# Wydanie po scaleniu PR z gałęzi wydanie-v<numer> do main (szablon moje-narzedzia, etap /wdrozenie).
+# Sam tworzy znacznik v<numer> na scalonym commicie i wydanie (GitHub Release) z treścią docs/INSTRUKCJA.md.
+# Nie trzeba wracać do sesji ani laptopa. Drugi przebieg dla tej samej wersji nic nie zmienia.
+name: Wydanie
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  wydanie:
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'wydanie-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - name: Znacznik i wydanie
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GALAZ: ${{ github.event.pull_request.head.ref }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          WERSJA="${GALAZ#wydanie-}"
+          if ! [[ "$WERSJA" =~ ^v[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::Z nazwy gałęzi $GALAZ nie wynika numer wersji (wzór: wydanie-v1.0)."
+            exit 1
+          fi
+          if gh release view "$WERSJA" >/dev/null 2>&1; then
+            echo "Wydanie $WERSJA już jest - nic do zrobienia." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -f docs/INSTRUKCJA.md ]; then cp docs/INSTRUKCJA.md "$RUNNER_TEMP/notatki.md"; else echo "Wydanie z PR #$PR." > "$RUNNER_TEMP/notatki.md"; fi
+          gh release create "$WERSJA" --target "$SHA" --title "Wersja ${WERSJA#v}" --notes-file "$RUNNER_TEMP/notatki.md"
+          echo "Wydanie $WERSJA utworzone: znacznik na $SHA (PR #$PR)." | tee -a "$GITHUB_STEP_SUMMARY"
