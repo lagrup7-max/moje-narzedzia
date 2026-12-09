@@ -610,7 +610,7 @@ def sesja_claude(p):
     if c and c[0] == znak:
         return c[1]
     cwd = tytul = nazwa_agenta = None
-    plan, kandydaci, w_tle, koniec = [], {}, {}, set()
+    plan, kandydaci, w_tle, koniec, widziane = [], {}, {}, set(), set()
     wzmianki = collections.defaultdict(list)  # nazwa pliku -> czasy (epoch) polecen, ktore ja zawieraly
     with open(p, encoding="utf-8", errors="replace") as f:
         for linia in f:
@@ -647,6 +647,11 @@ def sesja_claude(p):
                     continue
                 rodzaj = c.get("type")
                 if rodzaj == "tool_use":
+                    # A1: wywolania tylko z rekordow assistant i kazde raz (api-request-blob powtarza tool_use,
+                    # wtedy advance liczylby sie podwojnie)
+                    if typ != "assistant" or c.get("id") in widziane:
+                        continue
+                    widziane.add(c.get("id"))
                     n, we = c.get("name") or "", c.get("input") or {}
                     t_wz = iso_na_epoch(d.get("timestamp"))
                     if narzedzie and t_wz and n not in CZYTANIE:
@@ -1481,8 +1486,8 @@ def kiedy(tekst):
 
 def sekcje_stanu(projekt):
     """Z STAN.md: punkty z 'Następny krok' i 'Czeka na ciebie', bez polecen i znacznikow Markdown."""
-    p = projekt / "STAN.md"
-    if not p.is_file():
+    p = plik_stanu(projekt)
+    if p is None:
         return None, [], []
     tekst = p.read_text(encoding="utf-8", errors="replace")
     data = (re.search(r"(?m)^ostatnia_praca:\s*(\S+)", tekst) or [None, ""])[1]
@@ -1782,18 +1787,86 @@ def kom_kontekst(a, projekt):
     return 0
 
 
+def plik_stanu(kat):
+    """A2: plik stanu projektu - najpierw docs/STAN.md (obecny wzor), potem STAN.md; brak: None."""
+    for rel in ("docs/STAN.md", "STAN.md"):
+        if (Path(kat) / rel).is_file():
+            return Path(kat) / rel
+    return None
+
+
 def znajdz_projekt(start):
-    """Najblizszy folder w gore od `start` z _robocze/postep/zadania.json albo STAN.md; gdy brak: `start`."""
+    """Najblizszy folder w gore od `start` z _robocze/postep/zadania.json albo docs/STAN.md / STAN.md; gdy brak: `start`."""
     p = Path(start).resolve()
     for kat in (p, *p.parents):
-        if (katalog_postepu(kat) / "zadania.json").is_file() or (kat / "STAN.md").is_file():
+        if (katalog_postepu(kat) / "zadania.json").is_file() or plik_stanu(kat):
             return kat
     return p
 
 
+def kom_tokeny(a, projekt):
+    """B9: tokeny z zapisow sesji Claude na tym komputerze (~/.claude/projects): ta sesja, dzis, 7 i 30 dni.
+    Kazda odpowiedz modelu raz (po message.id, ostatni zapis wygrywa - zapisy powtarzaja rekordy).
+    Wynik JSON: okres -> {modele: {model: [odczyt, zapis, wejscie, wyjscie]}, sesje, tury}. Ceny liczy pasek (tabela CENY)."""
+    teraz = time.time()
+    lt = time.localtime(teraz)
+    polnoc = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+    progi = {"dzis": polnoc, "d7": teraz - 7 * 86400, "d30": teraz - 30 * 86400}
+    sesja_id = a.id or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+    baza = Path.home() / ".claude" / "projects"
+    okresy = {k: {"modele": {}, "sesje": set(), "tury": 0} for k in ("sesja", "dzis", "d7", "d30")}
+    for f in baza.glob("*/*.jsonl"):
+        try:
+            if f.stat().st_mtime < progi["d30"]:
+                continue
+            sciezka = str(f.resolve())
+            if os.name == "nt" and len(sciezka) >= 250:
+                sciezka = "\\\\?\\" + sciezka
+            ta = f.stem == sesja_id
+            odp = {}  # message.id -> (czas, model, usage)
+            tury = []
+            with open(sciezka, encoding="utf-8", errors="replace") as fh:
+                for linia in fh:
+                    if '"assistant"' not in linia and '"user"' not in linia:
+                        continue
+                    try:
+                        d = json.loads(linia)
+                    except ValueError:
+                        continue
+                    if not isinstance(d, dict):
+                        continue
+                    t = iso_na_epoch(d.get("timestamp"))
+                    if t is None or t < progi["d30"]:
+                        continue
+                    m = d.get("message") or {}
+                    if d.get("type") == "assistant" and m.get("id") and m.get("usage"):
+                        odp[m["id"]] = (t, str(m.get("model") or ""), m["usage"])
+                    elif d.get("type") == "user" and not d.get("isMeta") and not d.get("isSidechain")                             and isinstance(m.get("content"), str):
+                        tury.append(t)
+        except OSError:
+            continue
+        for t, model, u in odp.values():
+            if model.startswith("<"):  # <synthetic> - bez tokenow
+                continue
+            w = [u.get("cache_read_input_tokens") or 0, u.get("cache_creation_input_tokens") or 0,
+                 u.get("input_tokens") or 0, u.get("output_tokens") or 0]
+            for k, o in okresy.items():
+                if (k == "sesja" and ta) or (k != "sesja" and t >= progi[k]):
+                    s = o["modele"].setdefault(model, [0, 0, 0, 0])
+                    for i in range(4):
+                        s[i] += w[i]
+                    o["sesje"].add(f.stem)
+        for k, o in okresy.items():
+            o["tury"] += sum(1 for t in tury if (k == "sesja" and ta) or (k != "sesja" and t >= progi[k]))
+    for o in okresy.values():
+        o["sesje"] = len(o["sesje"])
+    print(json.dumps(okresy, ensure_ascii=False))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Postęp zadań w tle: odczyt (/progress) i live (/progress-live).")
-    ap.add_argument("komenda", nargs="?", default="odczyt", choices=["odczyt", "live", "dodaj", "usun", "kontekst"])
+    ap.add_argument("komenda", nargs="?", default="odczyt", choices=["odczyt", "live", "dodaj", "usun", "kontekst", "tokeny"])
     ap.add_argument("--projekt")
     ap.add_argument("--id")
     ap.add_argument("--zakonczone", action="store_true")
@@ -1815,7 +1888,7 @@ def main():
     if a.komenda == "dodaj" and not a.id:
         ap.error("dodaj wymaga --id")
     return {"odczyt": kom_odczyt, "live": kom_live, "dodaj": kom_dodaj, "usun": kom_usun,
-            "kontekst": kom_kontekst}[a.komenda](a, projekt)
+            "kontekst": kom_kontekst, "tokeny": kom_tokeny}[a.komenda](a, projekt)
 
 
 if __name__ == "__main__":
