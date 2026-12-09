@@ -1,5 +1,5 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): projekt · gałąź · czas sesji · liczba poleceń · koszt (cena API) · ile % limitu 5h zużyła ta sesja · ostatnia odpowiedź · model · trafienia cache
+// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · czas sesji · liczba poleceń · koszt (cena API) · ile % limitu 5h zużyła ta sesja · ostatnia odpowiedź · trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
 // linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
@@ -955,7 +955,6 @@ export const register: Register = on => {
       l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
       h5Tej,
       nag?.ostatnia ? `ostatnia ${czas(teraz - nag.ostatnia)} temu` : null,
-      nag?.model || null,
       nag?.trafienia != null ? `trafienia ${nag.trafienia}%` : null,
     ]
       .filter(Boolean)
@@ -964,9 +963,8 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
         <Text>
-          <Text weight="bold">{nag?.projekt ?? ''}</Text>
-          {nag?.galaz ? <Text color={ZIELONY}>{` ⎇ ${nag.galaz}`}</Text> : null}
-          <Text color="subtle">{` ${szczegoly}`}</Text>
+          {nag?.galaz ? <Text color={ZIELONY}>{`⎇ ${nag.galaz} `}</Text> : null}
+          <Text color="subtle">{szczegoly}</Text>
         </Text>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={0.45}>
           {l ? (
