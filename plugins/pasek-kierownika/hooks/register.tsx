@@ -248,6 +248,18 @@ async function odswiezEtap($: EngineInterface) {
       }
     }
   } catch {}
+  // Zapas: $.fs nie sięga na D: (laptop) - wtedy czyta Python. W chmurze $.fs działa i tu nie dochodzi.
+  try {
+    const cwd = await $.session.cwd()
+    const f = await folderPluginu($)
+    const kod = 'import sys,pathlib\nfor r in ("docs/STAN.md","STAN.md"):\n p=pathlib.Path(sys.argv[1],r)\n if p.is_file():\n  print(r);print(p.read_text(encoding="utf-8"));break'
+    const w = await $.process.run([f.python, '-I', '-X', 'utf8', '-c', kod, cwd], { cwd, timeoutMs: 15_000 })
+    const [rel, ...reszta] = (w.stdout ?? '').split(/\r?\n/)
+    if (w.exitCode === 0 && rel && reszta.length) {
+      await update($, etap, () => przeczytajEtap(reszta.join('\n'), rel))
+      return
+    }
+  } catch {}
   await update($, etap, () => null)
 }
 
@@ -525,10 +537,30 @@ function kolorGrupy(punkty: string[]): string {
 }
 // Tabelka Postępu: na końcu panelu Progress (i w starym panelu Postęp, jeśli jest jeszcze otwarty).
 type UI = ReturnType<EngineInterface['ui']['resolve']>
-function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null) {
+// Zwijane sekcje panelu Progress (domyślnie zwinięte; klik rozwija).
+type Rozwin = { postep: boolean; historia: boolean; zgody: boolean; etap: boolean }
+const rozwin = atom({ plugin: 'pasek-kierownika', key: 'rozwin' } as const, { postep: false, historia: false, zgody: false, etap: false } as Rozwin)
+const przelacz = ($: EngineInterface, k: keyof Rozwin) => update($, rozwin, s => ({ ...s, [k]: !s[k] }))
+const skroc = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
+function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null, otwarte = true) {
   const { Box, Text, Button } = ui
   const r = o && !o.isError ? rozbierzPostep(o.text) : null
   const spokoj = r ? /nic nie pracuje/i.test(r.podsumowanie) : false
+  if (!otwarte) {
+    return (
+      <Box key="postep" flexDirection="column" rowGap="xs" borderStyle="round" borderColor={spokoj ? 'promptBorder' : KOLP.zolty} paddingX="sm" paddingY="xs">
+        <Box flexDirection="row" alignItems="center" columnGap="sm">
+          <Text color={KOLP.niebieski} weight="semibold">📈 Postęp</Text>
+          <Text color="subtle" size="caption">{o ? o.at : 'czytam…'}</Text>
+          <Box flexGrow={1} />
+          <Button key="odswiez" label="🔄" onPress={() => odswiezPostep($)} />
+          <Button key="rozwin-p" label="Szczegóły ▾" onPress={() => przelacz($, 'postep')} />
+        </Box>
+        {o?.isError ? <Text color="error" size="footnote">{skroc(o.text, 160)}</Text> : null}
+        {r && r.podsumowanie ? <Text size="footnote">{`${spokoj ? '😌' : '⚙️'} ${skroc(r.podsumowanie, 160)}`}</Text> : null}
+      </Box>
+    )
+  }
   return (
     <Box key="postep" flexDirection="column" rowGap="md">
       <Box flexDirection="row" alignItems="center" columnGap="sm">
@@ -536,6 +568,7 @@ function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null) {
         <Text color="subtle" size="caption">{o ? `odczyt ${o.at}` : 'czytam…'}</Text>
         <Box flexGrow={1} />
         <Button key="odswiez" label="🔄 Odśwież" onPress={() => odswiezPostep($)} />
+        <Button key="rozwin-p" label="Zwiń ▴" onPress={() => przelacz($, 'postep')} />
       </Box>
       {o?.isError && <Text color="error">{o.text}</Text>}
       {r && r.podsumowanie ? (
@@ -572,70 +605,85 @@ function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null) {
 const KOLOR_STANU: Record<AgentKarta['stan'], string> = { działa: KOLP.niebieski, czeka: KOLP.zolty, gotowy: KOLP.zielony, błąd: 'error' }
 const KOLOR_DECYZJI: Record<Zgoda['decyzja'], string> = { allow: KOLP.zielony, ask: KOLP.zolty, deny: 'error' }
 const godzina = (ms: number) => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })
-function widokRdzenia(ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tura: Paragon | null; zgody: Zgoda[]; teraz: number; timeline?: () => void }) {
+function widokRdzenia($: EngineInterface, ui: UI, d: { karty: AgentKarta[]; paragony: Paragon[]; tura: Paragon | null; zgody: Zgoda[]; teraz: number; rozwin: Rozwin; timeline?: () => void }) {
   const { Box, Text, Button } = ui
   const wPracy = d.karty.filter(k => k.stan === 'działa' || k.stan === 'czeka').length
   const naglowekSekcji = (ikona: string, tytul: string, kolorT: string, opis: string) => (
-    <Box flexDirection="row" alignItems="center" columnGap="xs">
+    <Box flexDirection="row" alignItems="center" columnGap="xs" flexGrow={1} flexShrink={1}>
       <Text color={kolorT} weight="semibold">{`${ikona} ${tytul}`}</Text>
       <Text color="subtle" size="caption">{opis}</Text>
     </Box>
   )
+  // Tura = jeden wiersz: kropka, godzina, liczby (bez zer), początek tekstu.
   const paragon = (p: Paragon, klucz: string, wToku: boolean) => {
     const kolorP = wToku ? KOLP.niebieski : p.bledy > 0 || p.powod === 'error' ? 'warning' : p.powod === 'aborted' ? KOLP.szary : KOLP.zielony
     const ms = wToku ? d.teraz - p.od : p.ms
-    const liczby = `${godzina(p.od)} · ${czas(ms)} · ${p.narzedzia} narz. · ${p.edycje} edycji · ${p.bledy} błędów · ${p.agenci} subag.${wToku ? ' · w toku' : p.powod === 'aborted' ? ' · przerwana' : ''}`
+    const cz = [czas(ms), `${p.narzedzia} narz.`]
+    if (p.edycje) cz.push(`✎${p.edycje}`)
+    if (p.bledy) cz.push(`${p.bledy} ${p.bledy === 1 ? 'błąd' : 'błędy'}`)
+    if (p.agenci) cz.push(`${p.agenci} subag.`)
+    if (wToku) cz.push('w toku')
+    else if (p.powod === 'aborted') cz.push('przerwana')
     return (
-      <Box key={klucz} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
-        <Box flexDirection="row" alignItems="center" columnGap="xs">
-          <Text color={kolorP}>●</Text>
-          <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold" tabular>{liczby}</Text></Box>
-          {p.edycje > 0 ? <Text size="caption" color={KOLP.zolty} weight="semibold">✎ zmiany</Text> : null}
-        </Box>
-        {p.tekst ? <Text color="subtle" size="caption">{p.tekst}</Text> : null}
+      <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs">
+        <Text color={kolorP}>●</Text>
+        <Text size="footnote" weight="semibold" tabular>{godzina(p.od)}</Text>
+        <Text size="caption" color={p.edycje ? KOLP.zolty : 'subtle'} tabular>{cz.join(' · ')}</Text>
+        <Box flexGrow={1} flexShrink={1}><Text size="caption" color="subtle">{skroc(p.tekst ?? '', 50)}</Text></Box>
       </Box>
     )
   }
-  return (
-    <Box key="rdzen" flexDirection="column" rowGap="md">
-      <Box key="agenci" flexDirection="column" rowGap="xs">
-        {naglowekSekcji('🤖', 'SUBAGENCI', KOLP.niebieski, d.karty.length ? `${wPracy} w pracy · ${d.karty.length} w tej sesji` : 'brak w tej sesji')}
-        {d.karty.slice(-10).reverse().map(k => (
-          <Box key={`karta-${k.id}`} flexDirection="column" borderStyle="round" borderColor={KOLOR_STANU[k.stan]} paddingX="sm" paddingY="xs">
-            <Box flexDirection="row" alignItems="center" columnGap="xs">
-              <Text color={KOLOR_STANU[k.stan]}>●</Text>
-              <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{k.opis || k.id}</Text></Box>
-              <Text size="caption" color={KOLOR_STANU[k.stan]} weight="semibold">{k.stan}</Text>
-            </Box>
-            <Text color="subtle" size="caption">{`${k.typ} · ${czas((k.koniec ?? d.teraz) - k.od)}${k.narzedzie ? ` · ${k.narzedzie}` : ''}`}</Text>
-          </Box>
-        ))}
-      </Box>
-      <Box key="historia" flexDirection="column" rowGap="xs">
-        <Box flexDirection="row" alignItems="center" columnGap="xs">
-          <Box flexGrow={1} flexShrink={1}>{naglowekSekcji('🧾', 'HISTORIA TUR', KOLP.rozowy, d.paragony.length ? `${d.paragony.length} zakończonych · najnowsze na górze` : 'pierwsza tura jeszcze trwa')}</Box>
-          {d.timeline ? <Button key="timeline" label="⏪ Time Machine" onPress={d.timeline} /> : null}
+  const agenci = (
+    <Box key="agenci" flexDirection="column" rowGap="xs" {...(wPracy ? { borderStyle: 'round', borderColor: KOLP.niebieski, paddingX: 'sm', paddingY: 'xs' } : {})}>
+      {naglowekSekcji('🤖', 'Subagenci', KOLP.niebieski, d.karty.length ? `${wPracy} w pracy · ${d.karty.length} w tej sesji` : 'brak')}
+      {d.karty.slice(-5).reverse().map(k => (
+        <Box key={`karta-${k.id}`} flexDirection="row" alignItems="center" columnGap="xs">
+          <Text color={KOLOR_STANU[k.stan]}>●</Text>
+          <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{skroc(k.opis || k.id, 50)}</Text></Box>
+          <Text size="caption" color="subtle" tabular>{`${czas((k.koniec ?? d.teraz) - k.od)}${k.narzedzie ? ` · ${k.narzedzie}` : ''}`}</Text>
+          <Text size="caption" color={KOLOR_STANU[k.stan]} weight="semibold">{k.stan}</Text>
         </Box>
-        {d.tura ? paragon(d.tura, 'tura', true) : null}
-        {d.paragony.slice(-10).reverse().map((p, n) => paragon(p, `paragon-${n}`, false))}
-      </Box>
-      <Box key="zgody" flexDirection="column" rowGap="xs">
-        {naglowekSekcji('🔐', 'ZGODY', KOLP.zolty, d.zgody.length ? `${d.zgody.length} decyzji · bez automatycznych odczytów` : 'brak decyzji do pokazania')}
-        {d.zgody.slice(-15).reverse().map((z, n) => (
-          <Box key={`zgoda-${n}`} flexDirection="column">
-            <Box flexDirection="row" alignItems="center" columnGap="xs">
-              <Text color={KOLOR_DECYZJI[z.decyzja]}>●</Text>
-              <Text size="footnote" weight="semibold">{z.narzedzie}</Text>
-              <Text size="caption" color={KOLOR_DECYZJI[z.decyzja]}>{z.zrodlo}</Text>
-              <Box flexGrow={1} />
-              <Text size="caption" color="subtle" tabular>{`${godzina(z.czas)}${z.agent ? ' · subagent' : ''}`}</Text>
-            </Box>
-            {z.polecenie ? <Text color="subtle" size="caption">{z.polecenie}</Text> : null}
-          </Box>
-        ))}
-      </Box>
+      ))}
     </Box>
   )
+  const wszystkieTury = d.paragony.slice(-10).reverse()
+  const widoczneTury = d.rozwin.historia ? wszystkieTury : wszystkieTury.slice(0, d.tura ? 2 : 3)
+  const historia = (
+    <Box key="historia" flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+      <Box flexDirection="row" alignItems="center" columnGap="xs">
+        {naglowekSekcji('🧾', 'Historia tur', KOLP.rozowy, d.paragony.length ? `${d.paragony.length} zakończonych` : 'pierwsza tura trwa')}
+        {d.timeline ? <Button key="timeline" label="⏪ Time Machine" onPress={d.timeline} /> : null}
+      </Box>
+      {d.tura ? paragon(d.tura, 'tura', true) : null}
+      {widoczneTury.map((p, n) => paragon(p, `paragon-${n}`, false))}
+      {wszystkieTury.length > widoczneTury.length || d.rozwin.historia ? (
+        <Box flexDirection="row"><Button key="rozwin-h" label={d.rozwin.historia ? 'Zwiń ▴' : `Pokaż wszystkie (${wszystkieTury.length}) ▾`} onPress={() => przelacz($, 'historia')} /></Box>
+      ) : null}
+    </Box>
+  )
+  const ile = (x: Zgoda['decyzja']) => d.zgody.filter(z => z.decyzja === x).length
+  const ost = d.zgody[d.zgody.length - 1]
+  const podzial = [ile('allow') && `${ile('allow')} przepuszczone`, ile('ask') && `${ile('ask')} Auto/okienko`, ile('deny') && `${ile('deny')} odmowy`].filter(Boolean).join(' · ')
+  const zgody = (
+    <Box key="zgody" flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+      <Box flexDirection="row" alignItems="center" columnGap="xs">
+        {naglowekSekcji('🔐', `Zgody: ${d.zgody.length}`, KOLP.zolty, d.zgody.length ? `${podzial}${ost ? ` · ostatnia ${godzina(ost.czas)} ${ost.narzedzie}` : ''}` : 'brak')}
+        {d.zgody.length ? <Button key="rozwin-z" label={d.rozwin.zgody ? '▴' : '▾'} onPress={() => przelacz($, 'zgody')} /> : null}
+      </Box>
+      {d.rozwin.zgody
+        ? d.zgody.slice(-15).reverse().map((z, n) => (
+            <Box key={`zgoda-${n}`} flexDirection="row" alignItems="center" columnGap="xs">
+              <Text color={KOLOR_DECYZJI[z.decyzja]}>●</Text>
+              <Text size="caption" color="subtle" tabular>{godzina(z.czas)}</Text>
+              <Text size="footnote" weight="semibold">{z.narzedzie}</Text>
+              <Text size="caption" color={KOLOR_DECYZJI[z.decyzja]}>{z.zrodlo}</Text>
+              <Box flexGrow={1} flexShrink={1}><Text size="caption" color="subtle">{skroc(`${z.polecenie ?? ''}${z.agent ? ' · subagent' : ''}`, 60)}</Text></Box>
+            </Box>
+          ))
+        : null}
+    </Box>
+  )
+  return { agenci, historia, zgody }
 }
 
 // ---------- Wyjaśnij ----------
@@ -845,6 +893,7 @@ export const register: Register = on => {
       await odswiezNaglowek($, { ostatnia: await $.clock.now(), trafienia: trafieniaZ(wynik) ?? (await read($, naglowek))?.trafienia ?? null })
       await odswiez($)
       await odswiezEtap($)
+      void odswiezPostep($) // bez czekania; gdy poprzedni odczyt trwa, ten się nie uruchamia (postepTrwa)
     }
     return wynik
   })
@@ -1035,60 +1084,72 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANEL_E }, async ($, e) => {
     const ui = $.ui.resolve(e)
-    const { Box, Text } = ui
+    const { Box, Text, Button } = ui
     const et = await read($, etap)
     await read($, tik) // czas pracy subagentów i bieżącej tury odświeża się co 15 s
-    const rdzen = widokRdzenia(ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), timeline: () => { void dziennik($, 'klik timeline'); poKliknieciu($, () => uruchom($, ['timeline', 'time-machine:timeline'])) } })
-    const tabelkaPostepu = widokPostepu($, ui, await read($, postep))
+    const rw = await read($, rozwin)
+    const r = widokRdzenia($, ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), rozwin: rw, timeline: () => { void dziennik($, 'klik timeline'); poKliknieciu($, () => uruchom($, ['timeline', 'time-machine:timeline'])) } })
+    const tabelkaPostepu = widokPostepu($, ui, await read($, postep), rw.postep)
+    // Kolejność (użytkownik, 09.12): Etap → Subagenci → Postęp → Następny krok → Historia tur → Zgody.
     if (!et) {
       return (
-        <Box flexDirection="column" padding={1} rowGap="sm">
-          <Text weight="semibold" color={KOL.niebieski}>🧭 Etap projektu</Text>
-          <Text color="subtle">Ten folder nie ma docs/STAN.md ani STAN.md.</Text>
-          {rdzen}
+        <Box flexDirection="column" padding={1} rowGap="md">
+          <Box flexDirection="column" rowGap="xs">
+            <Text weight="semibold" color={KOL.niebieski}>🧭 Etap projektu</Text>
+            <Text color="subtle" size="footnote">Ten folder nie ma docs/STAN.md ani STAN.md.</Text>
+          </Box>
+          {r.agenci}
           {tabelkaPostepu}
+          {r.historia}
+          {r.zgody}
         </Box>
       )
     }
     const statusy = et.statusy ?? []
     const gotowe = statusy.filter(s => kolorStatusu(s.status) === KOL.zielony).length
+    const maSzczegoly = statusy.length > 0 || et.decyzje.length > 0
     return (
       <Box flexDirection="column" padding={1} rowGap="md">
         <Box flexDirection="column" rowGap="xs">
-          <Text color={KOL.niebieski} weight="semibold">🧭 Faza</Text>
+          <Text color={KOL.niebieski} weight="semibold">🧭 Etap</Text>
           <Text size="heading" weight="bold">{et.faza}</Text>
           {et.cel ? <Text color="subtle" size="footnote">{`Cel: ${et.cel}`}</Text> : null}
         </Box>
-        <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor={KOL.zolty} paddingX="sm" paddingY="xs">
-          <Text color={KOL.zolty} weight="semibold">👉 NASTĘPNY KROK</Text>
-          <Text>{et.nastepny}</Text>
-        </Box>
-        {statusy.length > 0 && (
-          <Box flexDirection="column" rowGap="xs">
-            <Box flexDirection="row" alignItems="center" columnGap="xs">
-              <Text color={KOL.zielony} weight="semibold">📊 STATUSY</Text>
-              <Text color="subtle" size="caption">{`${gotowe} z ${statusy.length} gotowe`}</Text>
-            </Box>
-            {statusy.map((s, i) => (
-              <Box key={`s${i}`} flexDirection="row" alignItems="center" columnGap="xs">
-                <Text color={kolorStatusu(s.status)}>●</Text>
-                <Box flexGrow={1} flexShrink={1}><Text size="footnote">{s.element}</Text></Box>
-                <Text size="caption" color={kolorStatusu(s.status)} weight="semibold">{s.status}</Text>
-              </Box>
-            ))}
-          </Box>
-        )}
-        {et.decyzje.length > 0 && (
-          <Box flexDirection="column" rowGap="xs">
-            <Text color={KOL.rozowy} weight="semibold">✅ OSTATNIE DECYZJE</Text>
-            {et.decyzje.map((d, i) => (
-              <Text key={`d${i}`} size="footnote">{'• '}{akcentuj(Text, d)}</Text>
-            ))}
-          </Box>
-        )}
-        <Text color="subtle" size="caption">{`Źródło: ${et.plik} · odświeża się po każdej odpowiedzi`}</Text>
-        {rdzen}
+        {r.agenci}
         {tabelkaPostepu}
+        <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor={KOL.zolty} paddingX="sm" paddingY="xs">
+          <Box flexDirection="row" alignItems="center" columnGap="xs">
+            <Box flexGrow={1}><Text color={KOL.zolty} weight="semibold">👉 Następny krok</Text></Box>
+            {maSzczegoly ? <Button key="rozwin-e" label={rw.etap ? 'Zwiń ▴' : 'Statusy i decyzje ▾'} onPress={() => przelacz($, 'etap')} /> : null}
+          </Box>
+          <Text>{et.nastepny}</Text>
+          {rw.etap && statusy.length > 0 && (
+            <Box flexDirection="column" rowGap="xs">
+              <Box flexDirection="row" alignItems="center" columnGap="xs">
+                <Text color={KOL.zielony} weight="semibold">📊 Statusy</Text>
+                <Text color="subtle" size="caption">{`${gotowe} z ${statusy.length} gotowe`}</Text>
+              </Box>
+              {statusy.map((s, i) => (
+                <Box key={`s${i}`} flexDirection="row" alignItems="center" columnGap="xs">
+                  <Text color={kolorStatusu(s.status)}>●</Text>
+                  <Box flexGrow={1} flexShrink={1}><Text size="footnote">{s.element}</Text></Box>
+                  <Text size="caption" color={kolorStatusu(s.status)} weight="semibold">{s.status}</Text>
+                </Box>
+              ))}
+            </Box>
+          )}
+          {rw.etap && et.decyzje.length > 0 && (
+            <Box flexDirection="column" rowGap="xs">
+              <Text color={KOL.rozowy} weight="semibold">✅ Ostatnie decyzje</Text>
+              {et.decyzje.map((d, i) => (
+                <Text key={`d${i}`} size="footnote">{'• '}{akcentuj(Text, d)}</Text>
+              ))}
+            </Box>
+          )}
+          <Text color="subtle" size="caption">{`Źródło: ${et.plik} · odświeża się po każdej odpowiedzi`}</Text>
+        </Box>
+        {r.historia}
+        {r.zgody}
       </Box>
     )
   })

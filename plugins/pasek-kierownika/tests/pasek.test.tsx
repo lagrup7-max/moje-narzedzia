@@ -155,23 +155,27 @@ test('Progress: karta subagenta, paragon tury i zgoda z tool.check', async ($, o
   await $.tool.call({ tool: 'Edit', file_path: 'a.txt', old_string: 'a', new_string: 'b' } as never)
   await $.turn.complete({ answer: 'ok', durationMs: 4000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   await zegar.advance(0)
-  expect(await tekst('paragon-0')).toContain('1 narz. · 1 edycji · 0 błędów')
-  expect(await tekst('paragon-0')).toContain('✎ zmiany')
+  expect(await tekst('paragon-0')).toContain('1 narz. · ✎1')
+  expect((await tekst('paragon-0')).includes('błąd')).toBe(false)
 
   // tura bez edycji → bez znaczka (najnowsza na górze: paragon-0)
   await $.turn.start({ text: '<system-reminder>You are operating in a git worktree.</system-reminder>\nTylko pytanie', turnId: 't2' } as never)
   await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't2', reason: 'answer' } as never)
   await zegar.advance(0)
-  expect(await tekst('paragon-0')).toContain('0 edycji')
   expect((await tekst('paragon-0')).includes('✎')).toBe(false)
   // przypomnienie systemowe w tekście polecenia nie trafia do paragonu
   expect(await tekst('paragon-0')).toContain('Tylko pytanie')
   expect((await tekst('paragon-0')).includes('system-reminder')).toBe(false)
-  expect(await tekst('paragon-1')).toContain('✎ zmiany')
+  expect(await tekst('paragon-1')).toContain('✎1')
 
   // decyzja o uprawnieniu: zapisana z regułą, decyzja silnika oddana bez zmian, token zamaskowany
   const v = await $.tool.check({ tool: 'Bash', input: { command: 'git push https://x:ghp_abcdefghijklmnop@github.com' }, tool_use_id: 'u1' } as never)
   expect((v as { decision?: string }).decision).toBe('allow')
+  await zegar.advance(0)
+  // zgody domyślnie zwinięte: pasek z liczbą, lista po kliknięciu
+  expect(await tekst('zgody')).toContain('przepuszczone · ostatnia')
+  expect(await ui.find({ key: 'zgoda-0' })).toBeFalsy()
+  await ui.press({ key: 'rozwin-z' })
   await zegar.advance(0)
   const z = await tekst('zgoda-0')
   expect(z).toContain('reguła Bash(git push:*)')

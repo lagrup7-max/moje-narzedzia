@@ -63,6 +63,7 @@ declare module 'claude-code' {
       ogladany: number
       etap: Etap | null
       postep: Odczyt | null
+      rozwin: { postep: boolean; historia: boolean; zgody: boolean; etap: boolean }
       agenci: Agenci
       karty: AgentKarta[]
       paragony: Paragon[]
