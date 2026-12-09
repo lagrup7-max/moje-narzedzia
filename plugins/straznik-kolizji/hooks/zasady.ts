@@ -52,3 +52,16 @@ export const temu = (ms: number) => (ms < MIN ? 'przed chwilą' : `${Math.round(
 export const nazwaSesji = (r: Rejestr) => r.tytul || nazwaPliku(r.cwd) || 'inna sesja'
 // Tekst polecenia bez wstrzykniętych przypomnień systemowych
 export const czystyTytul = (t: string) => t.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').replace(/\s+/g, ' ').trim()
+
+// Zapasowa nazwa z polecenia, gdy silnik nie podał tytułu sesji: komenda („/…”) nie nazywa sesji,
+// a z briefu sesji uruchomionej przez inną sesję („Background …” + „Task:”) liczy się samo zadanie.
+export function tytulZPolecenia(t: string): string {
+  let s = String(t || '').replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ')
+  if (/^\s*Background \(from the session that started this one\):/.test(s)) {
+    const i = s.search(/\n\s*Task:\s*\n/)
+    if (i < 0) return ''
+    s = s.slice(i).replace(/^\s*Task:\s*/, '')
+  }
+  s = czystyTytul(s)
+  return s.startsWith('/') ? '' : s
+}

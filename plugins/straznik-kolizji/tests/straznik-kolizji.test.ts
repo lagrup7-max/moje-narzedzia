@@ -4,7 +4,7 @@
 // kontrola-repo: dysk D celowo - ścieżki D:\ to dane testowe.
 import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
-import { kolizja, normujSciezke, type Rejestr } from '../hooks/zasady.ts'
+import { kolizja, normujSciezke, tytulZPolecenia, type Rejestr } from '../hooks/zasady.ts'
 
 const MIN = 60_000
 const TERAZ = 1000 * MIN
@@ -27,6 +27,7 @@ function silnik(on: On, inne: Rejestr[], opcje: { zepsutyDysk?: boolean } = {}) 
   on('store.get', () => ({ value: undefined }))
   on('tool.check', () => ({ decision: 'allow' }) as never)
   on('tool.call', () => ({ result: {} }) as never)
+  on('classic.UserPromptSubmit', () => ({}) as never)
   on('fs.list', () => (opcje.zepsutyDysk ? { deny: 'EACCES' } : { value: Object.keys(pliki).map(name => ({ name, kind: 'file', size: 1, mtimeMs: 1, isLink: false })) }) as never)
   on('fs.read', (_$, e) => {
     const nazwa = e.path.replace(/\\/g, '/').split('/').pop() ?? ''
@@ -58,6 +59,12 @@ describe('zasady', () => {
     expect(kolizja(k, [rejestr('x', { [k]: TERAZ - 31 * MIN })], TERAZ, 30, zatw)).toBe(null)
     zatw.set(`${k}|x`, TERAZ - 5 * MIN)
     expect(kolizja(k, [rejestr('x', { [k]: TERAZ - 5 * MIN })], TERAZ, 30, zatw)).toBe(null)
+  })
+  test('nazwa z polecenia: komenda nie nazywa sesji, z briefu liczy się zadanie', () => {
+    expect(tytulZPolecenia('/aktualizuj.')).toBe('')
+    expect(tytulZPolecenia('  Popraw   STAN ')).toBe('Popraw STAN')
+    expect(tytulZPolecenia('Background (from the session that started this one):\nTo jest test.\n\nTask:\nDopisz linię do pliku.')).toBe('Dopisz linię do pliku.')
+    expect(tytulZPolecenia('Background (from the session that started this one):\nbez zadania')).toBe('')
   })
 })
 
@@ -110,5 +117,13 @@ describe('strażnik kolizji w silniku', () => {
     const ostatni = JSON.parse(zapisane.at(-1) ?? '{}') as Rejestr
     expect(ostatni.id).toBe('ja')
     expect(Object.keys(ostatni.pliki)).toContain('d:/claude/projekt/g.txt')
+  })
+
+  test('tytuł sesji od silnika trafia do rejestru jako nazwa tej sesji', async ($, on) => {
+    const { zapisane } = silnik(on, [])
+    await $.classic.UserPromptSubmit({ prompt: '/aktualizuj', session_title: 'Pozostałe zadania audytu' } as never)
+    await wykonaj($, 'D:\\Claude\\projekt\\h.txt')
+    const ostatni = JSON.parse(zapisane.at(-1) ?? '{}') as Rejestr
+    expect(ostatni.tytul).toBe('Pozostałe zadania audytu')
   })
 })

@@ -8,7 +8,7 @@
 // Doradczy: błąd samego sprawdzenia albo brak człowieka do zapytania (claude -p) przepuszcza zmianę.
 // Znane luki: zmiany przez Bash/PowerShell nie są liczone; sesje w różnych worktree mają różne ścieżki, więc się nie zderzają (tak ma być).
 import type { EngineInterface, Register } from 'claude-code'
-import { czystyTytul, kolizja, MIN, nazwaPliku, nazwaSesji, normujSciezke, przytnij, temu, zywy, type Rejestr, type Trafienie } from './zasady.ts'
+import { czystyTytul, kolizja, MIN, nazwaPliku, nazwaSesji, normujSciezke, przytnij, temu, tytulZPolecenia, zywy, type Rejestr, type Trafienie } from './zasady.ts'
 
 const PLIKOWE = new Map([['Write', 'file_path'], ['Edit', 'file_path'], ['MultiEdit', 'file_path'], ['NotebookEdit', 'notebook_path']])
 const FOLDER = '/.claude/mods-data/straznik-kolizji'
@@ -23,6 +23,7 @@ const ustawienia = {
 const ja: Rejestr = { id: '', tytul: '', cwd: '', at: 0, koniec: false, pliki: {} }
 let folder = ''
 let zapisany = false
+let maTytul = false // tytuł od silnika wygrywa z nazwą z polecenia
 // „klucz|idInnej” → czas zmiany tamtej sesji, którą zatwierdziłeś; nowsza zmiana pyta znowu
 const zatwierdzone = new Map<string, number>()
 // trafienie z tool.check, czekające na wykonanie zmiany (tool.call rusza tylko po zgodzie)
@@ -117,9 +118,36 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // pierwsze polecenie nazywa tę sesję w pytaniach innych sesji
+  // Nazwa tej sesji w pytaniach innych sesji: tytuł sesji od silnika (ten z listy sesji; zmiana nazwy też się liczy),
+  // a gdy go brak - pierwsze zwykłe polecenie (bez komend „/…” i bez nagłówka briefu).
+  const zTytulu = (t: unknown) => {
+    if (typeof t !== 'string' || !czystyTytul(t)) return
+    ja.tytul = przytnij(czystyTytul(t), 80)
+    maTytul = true
+  }
+  on('classic.SessionStart', async ($, e, next) => {
+    try {
+      zTytulu(e.session_title)
+    } catch {
+      // bez tytułu: zostaje nazwa z polecenia
+    }
+    return next(e)
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
+  on('classic.UserPromptSubmit', async ($, e, next) => {
+    try {
+      zTytulu(e.session_title)
+    } catch {
+      // bez tytułu: zostaje nazwa z polecenia
+    }
+    return next(e)
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
   on('prompt.submit', async ($, e, next) => {
-    if (!ja.tytul && e.origin && ['composer', 'bridge', 'sdk'].includes(e.origin.kind) && e.text) ja.tytul = przytnij(czystyTytul(e.text), 80)
+    if (!maTytul && !ja.tytul && e.origin && ['composer', 'bridge', 'sdk'].includes(e.origin.kind) && e.text) {
+      const t = tytulZPolecenia(e.text)
+      if (t) ja.tytul = przytnij(t, 80)
+    }
     return next(e)
   }).catch(($, e, next) => (next.called ? undefined : next(e)))
 
