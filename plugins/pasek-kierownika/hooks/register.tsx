@@ -1372,12 +1372,10 @@ export const register: Register = on => {
           ) : null}
           {cachePozostalo != null ? (
             <Button key="cache" label={`Keep warm: +1 h cache${gz.klik ? ` (dodano ${gz.klik} h)` : ''}`} onPress={() => dodajGodzine($)}>
-            <Box flexDirection="row" alignItems="center" borderStyle="round" borderColor={gz.klik ? ZIELONY : 'promptBorder'} paddingX="sm" paddingY={0.45}>
-              <Text color="subtle" size="footnote" weight="semibold" tabular>cache</Text>
-              {nag?.trafienia != null ? <Text color={nag.trafienia >= 90 ? ZIELONY : nag.trafienia >= 70 ? ZOLTY : 'error'} size="footnote" weight="semibold" tabular>{` ${nag.trafienia}%`}</Text> : null}
-              <Text color={cachePozostalo <= 0 ? 'warning' : cachePozostalo <= 5 * 60_000 ? 'error' : cachePozostalo <= 15 * 60_000 ? ZOLTY : ZIELONY} size="footnote" weight="semibold" tabular>{` (${odliczanie(cachePozostalo)})`}</Text>
-              {gz.klik ? <Text color={ZIELONY} size="footnote" weight="semibold">{gorny(gz.klik)}</Text> : null}
-            </Box>
+              <Text color="subtle" tabular>cache</Text>
+              {nag?.trafienia != null ? <Text color={nag.trafienia >= 90 ? ZIELONY : nag.trafienia >= 70 ? ZOLTY : 'error'} tabular>{` ${nag.trafienia}%`}</Text> : null}
+              <Text color={cachePozostalo <= 0 ? 'warning' : cachePozostalo <= 5 * 60_000 ? 'error' : cachePozostalo <= 15 * 60_000 ? ZOLTY : ZIELONY} tabular>{` (${odliczanie(cachePozostalo)})`}</Text>
+              {gz.klik ? <Text color={ZIELONY}>{gorny(gz.klik)}</Text> : null}
             </Button>
           ) : null}
         </Box>
