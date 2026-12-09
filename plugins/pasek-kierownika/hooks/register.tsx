@@ -1252,7 +1252,7 @@ export const register: Register = on => {
     const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? `${zlK(l.koszt)}${h5Tej ? ` (${h5Tej})` : ''}` : null]
       .filter(Boolean)
       .join(' ')
-    const dane = [sesjaTxt, o ? `ost. ${zlK(kosztTok(o, nag?.model ?? '', mZap))}` : null, nag?.trafienia != null ? `C ${nag.trafienia}%` : null]
+    const dane = [sesjaTxt, o ? `ost. ${zlK(kosztTok(o, nag?.model ?? '', mZap))}` : null]
       .filter(Boolean)
       .join(' · ')
     const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 30%
@@ -1270,6 +1270,12 @@ export const register: Register = on => {
             <Text color="subtle" tabular>{` ${dane}`}</Text>
             {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}
           </Button>
+          {cachePozostalo != null ? (
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
+              <Text color={cacheKolor} size="footnote">●</Text>
+              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`cache${nag?.trafienia != null ? ` ${nag.trafienia}%` : ''} (${odliczanie(cachePozostalo)})`}</Text>
+            </Box>
+          ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={0.45}>
           {l ? (
@@ -1282,12 +1288,6 @@ export const register: Register = on => {
           ) : (
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
-          {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
-              <Text color={cacheKolor} size="footnote">●</Text>
-              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`cache (${odliczanie(cachePozostalo)})`}</Text>
-            </Box>
-          ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
           <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikonaE('🔧')}</Button>
