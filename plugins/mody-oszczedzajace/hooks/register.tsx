@@ -27,7 +27,15 @@ const NIE_RUSZAJ = /(^|[\\/])(CLAUDE|AGENTS|README|CHANGELOG|SKILL|MEMORY)\.md$|
 const pamiecNotatek = new Map<string, string>()
 
 // Reflect: zwroty typowe dla poprawki albo stałej prośby (bez modelu - regex, zero kosztu)
-const POPRAWKA = /^\s*(nie[,!. ]|nie tak|źle|zle|błąd|to nie|zawsze\b|nigdy\b|nie rób|nie używaj|przestań|pamiętaj|od teraz|na przyszłość|zamiast\b|mówiłem|mówiłam|prosiłem|prosiłam)/i
+// 0.1.1: początek wiadomości ALBO typowy zwrot w dowolnym miejscu (poprawki użytkownika rzadko zaczynają się od „nie”)
+const POPRAWKA = /^\s*(nie[,!. ]|nie tak|źle|zle|błąd|to nie|zamiast\b)|\b(zawsze|nigdy|nie rób|nie używaj|nie powinien|nie powinno|przestań|pamiętaj|od teraz|na przyszłość|mówiłem|mówiłam|prosiłem|prosiłam|powinien|powinno|ma być|nie ma być|zrób tak,? żeby|następnym razem|automatycznie)\b/i
+
+// brain dump automatyczny (0.1.1, użytkownik 11.12): długa, luźna wiadomość → Sonnet w tle porządkuje do docs/INBOX.md.
+// Wiadomość trafia do Claude bez zmian; pomijane: komendy, kod, wklejki.
+const PROG_DUMP = 1500
+const wygladaNaProze = (t: string) =>
+  t.length >= PROG_DUMP && !t.startsWith('/') && !t.startsWith('Reflect:') && !/```|<pasted_content|<!-- reply/.test(t) &&
+  (t.match(/[{};<>=]/g)?.length ?? 0) < t.length / 100
 
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 async function wlaczony($: EngineInterface, m: Mod): Promise<boolean> {
@@ -161,7 +169,13 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     try {
       const t = e.text.trim()
-      const zwykly = t.length >= 8 && t.length <= 600 && !t.startsWith('/') && !t.startsWith('Reflect:')
+      if (wygladaNaProze(t) && (await wlaczony($, 'dump'))) {
+        $.ui.status('Brain dump: Sonnet porządkuje wiadomość do docs/INBOX.md')
+        void brainDump($, t)
+          .then(w => $.ui.toast(w.startsWith('Zapisano') ? 'Brain dump: długa wiadomość uporządkowana w docs/INBOX.md' : w))
+          .catch(() => $.ui.toast('Brain dump: nie udało się zapisać'))
+      }
+      const zwykly = t.length >= 8 && t.length <= 1500 && !t.startsWith('/') && !t.startsWith('Reflect:')
       if (zwykly && POPRAWKA.test(t) && (await wlaczony($, 'reflect'))) {
         await update($, poprawka, () => ({ tekst: t, at: Date.now() }))
       } else if (!t.startsWith('Reflect:')) {
