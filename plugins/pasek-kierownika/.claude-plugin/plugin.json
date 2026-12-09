@@ -1,6 +1,6 @@
 {
   "name": "pasek-kierownika",
-  "version": "0.3.64",
+  "version": "0.3.65",
   "description": "Pasek nad polem wpisywania: w pierwszej linii m.in. koszt i ile % limitu 5h zuĹĽyĹ‚a ta sesja; chipy: pasek kontekstu (peĹ‚ny przy 400k = 40% okna 1M; zielony do 20%, niebieski od 20%, ĹĽĂłĹ‚ty od 25%, pomaraĹ„czowy od 30%, czerwony od 40%), 5h, 7d i cache (minuty do wygaĹ›niÄ™cia; obramowane piguĹ‚ki w drugiej linii) oraz przyciski Progress (Â·N = subagenci w pracy, ĹĽĂłĹ‚te â€žzgodaâ€ť = ktĂłryĹ› czeka na zgodÄ™; panel: etap z STAN.md, Subagenci na ĹĽywo, Historia tur ze znaczkiem â€žâśŽ zmianyâ€ť i przyciskiem Time Machine (tylko w repozytorium git), Zgody, na koĹ„cu tabelka PostÄ™pu), Tools đź”§, Explain đź’ˇ, /end đź’ľ (wyrĂłĹĽniony od 30%), /clear đź—‘ď¸Ź (zielone â€žbezpiecznieâ€ť po /end), Continue i Do it (zgoda, ĹĽeby Claude sam wykonaĹ‚ krok, o ktĂłry prosi). Dane z wĹ‚asnego folderu (dane/KATALOG.md, scripts/progress.py) - dziaĹ‚a teĹĽ w chmurze.",
   "author": { "name": "Sebastian" },
   "types": "./types/index.d.ts"

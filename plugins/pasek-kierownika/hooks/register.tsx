@@ -615,6 +615,9 @@ async function odswiezTokeny($: EngineInterface, wymus = false) {
     const r = await $.process.run([f.python, '-I', '-X', 'utf8', `${f.root}/${SKRYPT_P}`, 'tokeny', '--id', await $.session.id()], { cwd, timeoutMs: 90_000 })
     const okresy = r.exitCode === 0 ? (JSON.parse(r.stdout) as Record<string, OkresTok>) : null
     await update($, tokeny, () => ({ at: teraz, okresy, blad: okresy ? '' : (r.stderr || 'brak wyniku').slice(0, 200) }))
+    // rząd 1 = ta sama liczba co „Ta sesja” w karcie (zapis całej sesji, także sprzed restartu); dalej tury dopisują się same
+    const st = (await read($, liczniki))?.start
+    if (okresy?.sesja && st != null) await update($, kosztApi, () => ({ od: st, suma: sumaOkresu(okresy.sesja!).koszt }))
   } catch (err) {
     await update($, tokeny, () => ({ at: teraz, okresy: null, blad: String(err).slice(0, 200) }))
   } finally {
@@ -1177,7 +1180,10 @@ export const register: Register = on => {
           const gotowy: Paragon = { ...p, ms: e.durationMs, powod: e.isAborted ? 'aborted' : e.reason, tok: tk, koszt: kosztTok(tk, model, ttl === 5 * 60_000 ? 1.25 : 2), trafienia: trafieniaZ(wynik), model }
           await update($, paragony, l => [...l, gotowy].slice(-MAKS))
           const st = (await read($, liczniki))?.start
-          if (st != null) await update($, kosztApi, k => (k && k.od === st ? { od: st, suma: k.suma + (gotowy.koszt ?? 0) } : { od: st, suma: gotowy.koszt ?? 0 }))
+          const kaP = await read($, kosztApi)
+          if (st != null && kaP && kaP.od === st) await update($, kosztApi, () => ({ od: st, suma: kaP.suma + (gotowy.koszt ?? 0) }))
+          // nowa sesja albo restart: bazę bierzemy z zapisu sesji (wymuszone przeliczenie, raz)
+          else if (st != null) void odswiezTokeny($, true)
           await update($, tura, () => null)
         }
       } catch (err) {
