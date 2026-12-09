@@ -1,8 +1,8 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), układ B8.4 (użytkownik 09.12), 3 rzędy:
 // rząd 1: przycisk Progress (ikona niebieska) z danymi sesji „3 pyt. 1h 12m 5,88$ (23% z 5h) · ost. 1,90$ · C 99%”
 //   (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z docs/STAN.md, subagenci, Postęp, historia tur z tokenami, zgody, kontekst z tabelą tokenów)
-// rząd 2 (obramowane pigułki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache
-// rząd 3: Tools (ikona niebieska) · Explain (ikona żółta) · /end (ikona zielona, wyróżniony od 30%) · /clear (ikona szara, zielona po /end) · Continue · Do it (ikona + napis, żółte)
+// rząd 2 (obramowane pigułki): pasek kontekstu (pełny przy 30% okna = 300k przy 1M; niebieski od 15%, żółty od 20%, pomarańczowy od 25%, czerwony od 30%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache
+// rząd 3: Tools (ikona niebieska) · Explain (ikona żółta) · /end (ikona zielona, wyróżniony od 25%) · /clear (ikona szara, zielona po /end) · Continue · Do it (ikona + napis, żółte)
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End? usunięty w 0.3.41 (B11): zamiast pytania /clear pokazuje, że jest bezpieczny, gdy od ostatniego /end nie było nowego polecenia.
 import { atom, read, update } from 'claude-code'
@@ -13,8 +13,8 @@ import type { AgentKarta, Agenci, Etap, Grzanie, H5Sesja, Liczniki, Naglowek, Od
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
 const MODEL_TANI = 'claude-haiku-5-5'
-const PROG_END = 40 // pasek kontekstu pełny i czerwony
-const PROG_SWIECI = 30 // B1: od tylu % /end jest wyróżniony (powyżej ~300 tys. każde wywołanie ~2× droższe)
+const PROG_END = 30 // pasek kontekstu pełny i czerwony
+const PROG_SWIECI = 25 // B1: od tylu % /end jest wyróżniony (powyżej ~300 tys. każde wywołanie ~2× droższe)
 // Do it (B12, tekst z planu 09.12): zgoda na jeden krok z ostatniej odpowiedzi; logowanie, hasła, płatności i okienka zgody zostają u użytkownika.
 const ZROB_TO =
   'Do it: masz moją zgodę. Wykonaj sam to, co zaproponowałeś albo o co mnie prosiłeś w ostatniej odpowiedzi; ' +
@@ -25,11 +25,11 @@ const ZROB_TO =
 const TO_END = /^\s*\/(rdzen:)?end\b|<command-name>\/?(rdzen:)?end<\/command-name>/
 const NIEBIESKI = '#4c6ef5'
 const ZIELONY = '#3fb950'
-// Sesja: progi niższe niż przy limitach - cel to sesja do 40% kontekstu (od 40% świeci też Koniec).
-// progi użytkownika 09.12: <20 zielony, 20-25 niebieski, 25-30 żółty, 30-40 pomarańczowy, od 40 czerwony
-const SESJA_NIEBIESKI = 20
-const SESJA_ZOLTY = 25
-const SESJA_POMARANCZ = 30
+// Sesja: progi niższe niż przy limitach - cel to sesja do 30% kontekstu (od 30% świeci też Koniec).
+// progi użytkownika 09.12 (wg opłacalności restartu): <15 zielony, 15-20 niebieski, 20-25 żółty, 25-30 pomarańczowy, od 30 czerwony
+const SESJA_NIEBIESKI = 15
+const SESJA_ZOLTY = 20
+const SESJA_POMARANCZ = 25
 const ZOLTY = '#e3b341'
 const POMARANCZ = '#f0883e'
 const K_HISTORIA = 'historia-wyjasnien'
@@ -1305,9 +1305,9 @@ export const register: Register = on => {
     }
 
     // kontekst: pasek (tło + wypełnienie z dwóch Boxów; dokumentacja modów zaleca to do poziomu zużycia zamiast Progress).
-    // Pełny przy PROG_END% okna (400k przy 1M) - wtedy też czerwony; tokeny mogą rosnąć dalej, pasek stoi pełny.
+    // Pełny przy PROG_END% okna (300k przy 1M) - wtedy też czerwony; tokeny mogą rosnąć dalej, pasek stoi pełny.
     const sesja = (k: string) => {
-      const pelny = (l?.ctxOkno ? (l.ctxOkno * PROG_END) / 100 : 0) || 400_000
+      const pelny = (l?.ctxOkno ? (l.ctxOkno * PROG_END) / 100 : 0) || 300_000
       // pełne procenty: silnik odrzuca szerokość z ułamkiem („30.864%”) i wtedy nie rysuje całego paska
       const wyp = l?.ctxTok != null ? Math.round(Math.min(100, Math.max(0, (l.ctxTok / pelny) * 100))) : 0
       return (
@@ -1348,7 +1348,7 @@ export const register: Register = on => {
     // kolory warunkowe (09.12): zielony = tanio/OK, żółty = uważaj, czerwony = działaj
     // ost. (użytkownik 09.12): <1 $ zielony, 1-2 niebieski, 2-5 żółty, 5-7 pomarańczowy, od 7 czerwony
     const ostKolor = ostK == null ? 'subtle' : ostK >= 7 ? 'error' : ostK >= 5 ? POMARANCZ : ostK >= 2 ? ZOLTY : ostK >= 1 ? NIEBIESKI : ZIELONY
-    const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 30%
+    const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 25%
     const bezpiecznyClear = await read($, poEnd) // B11
     // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
     const ikona = (znak: string, k: string) => <Text color={k}>{znak}</Text>
