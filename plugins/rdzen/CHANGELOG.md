@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-09 kierownik 0.9.1: /budowa w zakończeniu nazywa każdą uwagę krytyczną i ważną z przeglądu (nie tylko liczby); evals 13/13 3×
 - 2026-12-09 pasek-kierownika 0.3.68: progi koloru kontekstu wg opłacalności restartu - <15% zielony, 15-20 niebieski, 20-25 żółty, 25-30 pomarańczowy, od 30% czerwony (pasek pełny przy 30%); /end wyróżniony od 25%; testy 12/12
 - 2026-12-09 rdzen 0.4.19: KATALOG - pasek pełny przy 30%, /end od 25%
 - 2026-12-09 mody-oszczedzajace 0.1.3: brain dump sam przy wiadomości ≥ 1500 znaków (bez kodu i wklejek) → docs/INBOX.md; Reflect łapie poprawkę w środku zdania; input-router od 30 tys. znaków, Sonnet dostaje cały plik; testy 6/6
