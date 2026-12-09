@@ -970,8 +970,9 @@ export const register: Register = on => {
           {l ? (
             [
               sesja(kolorSesji(l.ctxPct)),
-              chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor(l.h5Pct, 75, 90)),
-              chip('tydz', '7d', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
+              // po /clear (kontekst nieznany) silnik podaje stare 5h/7d z ostatniej odpowiedzi tej sesji - nie pokazuj ich
+              l.ctxPct == null ? null : chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor(l.h5Pct, 75, 90)),
+              l.ctxPct == null ? null : chip('tydz', '7d', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
             ]
           ) : (
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
