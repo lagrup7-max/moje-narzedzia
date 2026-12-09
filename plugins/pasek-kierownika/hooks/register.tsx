@@ -1214,7 +1214,8 @@ export const register: Register = on => {
       return (
         <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
           <Text color={k} size="footnote">●</Text>
-          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
+          <Text size="footnote" weight="semibold" tabular>{nazwa}</Text>
+          <Text size="footnote" weight="semibold" color={k} tabular>{`(${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
           {opis ? <Text size="footnote" color="subtle" tabular>{opis}</Text> : null}
         </Box>
       )
@@ -1231,7 +1232,7 @@ export const register: Register = on => {
           <Box width={5} height={0.45} flexShrink={0} backgroundColor="promptBorder">
             <Box width={`${wyp}%`} height="100%" backgroundColor={k} />
           </Box>
-          <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`(${l?.ctxPct == null ? '?' : `${Math.round(l.ctxPct)}%`})`}</Text>
+          <Text size="footnote" weight="semibold" color={k} tabular>{`(${l?.ctxPct == null ? '?' : `${Math.round(l.ctxPct)}%`})`}</Text>
           <Text size="footnote" color="subtle" tabular>{`${tys(l?.ctxTok ?? null)}/${tys(l?.ctxOkno ?? null)}`}</Text>
         </Box>
       )
@@ -1253,7 +1254,10 @@ export const register: Register = on => {
       .filter(Boolean)
       .join(' ')
     const dane = sesjaTxt
-    const ostTxt = o ? `ost. ${zlK(kosztTok(o, nag?.model ?? '', mZap))}` : null
+    const ostK = o ? kosztTok(o, nag?.model ?? '', mZap) : null
+    const ostTxt = ostK != null ? zlK(ostK) : null
+    // kolory warunkowe (09.12): zielony = tanio/OK, żółty = uważaj, czerwony = działaj
+    const ostKolor = ostK == null ? 'subtle' : ostK >= 2 ? 'error' : ostK >= 0.5 ? ZOLTY : ZIELONY
     const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 30%
     const bezpiecznyClear = await read($, poEnd) // B11
     // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
@@ -1271,12 +1275,15 @@ export const register: Register = on => {
           </Button>
           {ostTxt ? (
             <Box key="ost" flexDirection="row" alignItems="center" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
-              <Text color="subtle" size="footnote" weight="semibold" tabular>{ostTxt}</Text>
+              <Text color="subtle" size="footnote" weight="semibold" tabular>ost.</Text>
+              <Text color={ostKolor} size="footnote" weight="semibold" tabular>{` ${ostTxt}`}</Text>
             </Box>
           ) : null}
           {cachePozostalo != null ? (
             <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
-              <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`cache${nag?.trafienia != null ? ` ${nag.trafienia}%` : ''} (${odliczanie(cachePozostalo)})`}</Text>
+              <Text color="subtle" size="footnote" weight="semibold" tabular>cache</Text>
+              {nag?.trafienia != null ? <Text color={nag.trafienia >= 90 ? ZIELONY : nag.trafienia >= 70 ? ZOLTY : 'error'} size="footnote" weight="semibold" tabular>{`${nag.trafienia}%`}</Text> : null}
+              <Text color={cachePozostalo <= 0 ? 'warning' : cachePozostalo <= 5 * 60_000 ? 'error' : cachePozostalo <= 15 * 60_000 ? ZOLTY : ZIELONY} size="footnote" weight="semibold" tabular>{`(${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
@@ -1300,7 +1307,7 @@ export const register: Register = on => {
             {wazne ? <Text>{pora ? ' zapisz i /clear' : ' zapisz'}</Text> : null}
           </Button>
           <Button key="wyczysc" label="/clear" onPress={() => wpisz($, '/clear')}>
-            {ikonaE('🧽')}
+            {ikonaE('🗑️')}
             {bezpiecznyClear ? <Text color={ZIELONY}> bezpiecznie</Text> : null}
           </Button>
           <Button key="dzialamy" label="Continue" onPress={() => poKliknieciu($, () => wyslij($, 'Działamy dalej'))}>
