@@ -209,7 +209,7 @@ test('Progress: następny krok z listy numerowanej w STAN.md', async ($, on) => 
   await $.turn.start({ text: 'x', turnId: 't1' } as never)
   await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   await zegar.advance(0)
-  expect((await ui.find({ type: 'Text', text: /strażnik/ }))?.text).toBe('Mody - strażnik')
+  expect((await ui.find({ type: 'Text', text: /strażnik/ }))?.text).toBe('1. Mody - strażnik')
   expect(await ui.find({ type: 'Text', text: /nie podano/ })).toBeUndefined()
   await ui.unmount()
 })

@@ -1338,22 +1338,29 @@ def ekran_krotki(projekt, obs, wyniki):
     pracuje = [w for w in glowne if w.get("status") in ("TRWA", "ZAWIESZONE?")]
     reszta = [w for w in glowne if w not in pracuje]
 
-    # 1) teraz w tle
-    if not glowne and not obs.programy:
-        linie.append(k("W tle: nic nie pracuje.", "1"))
-    else:
-        linie.append(k("W tle:", "1"))
+    # Panel Progress (09.12): pierwsza linia = krotki stan „W tle · Zaplanowane · Dysk”;
+    # szczegoly tylko, gdy cos jest. Kroki ze STAN.md pokazuje karta „Nastepne kroki” - tu ich nie ma.
+    plan_win = harmonogram_windows(projekt)
+    plan_cl = kontekst_sesji(projekt).get("claude_harmonogram") or []
+    cicho = not glowne and not obs.programy
+    stan = ["W tle: nic" if cicho else f"W tle: {len(glowne) + len(obs.programy)}",
+            "Zaplanowane: brak" if not plan_win and not plan_cl else f"Zaplanowane: {len(plan_win) + len(plan_cl)}",
+            dyski(projekt, wczytaj_zadania(projekt))]
+    linie.append(" · ".join(x for x in stan if x))
+
+    if not cicho:
+        linie += ["", k("W TLE", "1")]
         for w in pracuje + reszta:
-            linie.append("• " + zdanie_zadania(w))
+            linie.append(zdanie_zadania(w))
         for p in obs.programy:
             od = f" od {godzina(p['start'])}" if p.get("start") else ""
-            linie.append(f"• program „{przytnij(krotkie_polecenie(p['cl']), 70)}” działa{od} (bez licznika).")
+            linie.append(f"program „{przytnij(krotkie_polecenie(p['cl']), 70)}” działa{od} (bez licznika).")
     if not obs.procesy_ok:
         linie.append(k("! Nie udało się odczytać listy procesów: stan programów niepewny.", "33"))
     if zakonczone:
-        linie.append("Zakończone w ostatnich 2 h: " + "; ".join(linia_zakonczonego(w, 200).strip() for w in zakonczone))
+        linie += ["", k("ZAKOŃCZONE (2 H)", "1")] + [linia_zakonczonego(w, 200).strip() for w in zakonczone]
 
-    # 2) sesje: tylko te z otwarta praca albo praca w tle
+    # sesje: tylko te z otwarta praca albo praca w tle
     otwarte = []
     for se in obs.sesje:
         plan = [i for i in se["plan"] if i["s"] != "completed"]
@@ -1368,37 +1375,24 @@ def ekran_krotki(projekt, obs, wyniki):
         for el in se.get("powiazane") or []:
             cz.append("w tle: " + (krotko_o_zadaniu(el["w"]) if el.get("w") is not None
                                    else f"program „{przytnij(krotkie_polecenie(el['p']['cl']), 50)}”"))
-        for opis, stan, _pol in se["tlo"]:
-            cz.append(f"w tle: „{opis}”" + ("" if stan == "działa" else " (bez informacji o końcu)"))
-        otwarte.append(f"• „{tytul}” ({kto}): " + " · ".join(cz))
+        for opis, st, _pol in se["tlo"]:
+            cz.append(f"w tle: „{opis}”" + ("" if st == "działa" else " (bez informacji o końcu)"))
+        otwarte.append(f"„{tytul}” ({kto}): " + " · ".join(cz))
     if otwarte:
-        linie += ["", k("Sesje z otwartą pracą:", "1")] + otwarte
+        linie += ["", k("SESJE Z OTWARTĄ PRACĄ", "1")] + otwarte
 
-    # 3) zaplanowane
-    plan_win = harmonogram_windows(projekt)
-    plan_cl = kontekst_sesji(projekt).get("claude_harmonogram") or []
-    if not plan_win and not plan_cl:
-        linie += ["", k("Zaplanowane: brak.", "1")]
-    else:
-        linie += ["", k("Zaplanowane:", "1")]
-        for nazwa, stan, nast in plan_win:
-            st = stan.lower()
-            linie.append(f"• „{nazwa}”: " + ("wyłączone" if st == "disabled" else "działa teraz" if st == "running"
-                                              else f"następne {kiedy(nast)}" if nast else "bez terminu"))
-        linie += ["• " + t for t in plan_cl]
+    if plan_win or plan_cl:
+        linie += ["", k("ZAPLANOWANE", "1")]
+        for nazwa, st, nast in plan_win:
+            st = st.lower()
+            linie.append(f"„{nazwa}”: " + ("wyłączone" if st == "disabled" else "działa teraz" if st == "running"
+                                           else f"następne {kiedy(nast)}" if nast else "bez terminu"))
+        linie += list(plan_cl)
 
-    # 4) przed toba (STAN.md): najpierw decyzje, potem kroki, kazdy punkt skrocony
-    data, kroki, czeka = sekcje_stanu(projekt)
-    if data is not None and (kroki or czeka):
-        dz = f" (STAN.md z {data})" if data else ""
-        linie += ["", k("Przed Tobą" + dz + ":", "1")]
-        if czeka:
-            linie.append("Do decyzji:")
-            linie += ["• " + przytnij(t, 140) for t in czeka]
-        if kroki:
-            linie.append("Następne kroki:")
-            linie += ["• " + przytnij(t, 140) for t in kroki]
-    linie += ["", dyski(projekt, wczytaj_zadania(projekt))]
+    # decyzje czekajace na uzytkownika (STAN.md) - jedyna rzecz ze STAN, ktorej nie ma w karcie krokow
+    _data, _kroki, czeka = sekcje_stanu(projekt)
+    if czeka:
+        linie += ["", k("CZEKA NA CIEBIE", "1")] + [przytnij(x, 140) for x in czeka]
     return "\n".join(linie)
 
 

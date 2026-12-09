@@ -34,6 +34,7 @@ export type Naglowek = {
 export type Etap = {
   faza: string
   nastepny: string
+  kroki?: string[]
   decyzje: string[]
   plik: string
   cel?: string

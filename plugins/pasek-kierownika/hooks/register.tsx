@@ -296,6 +296,7 @@ function przeczytajEtap(tekst: string, plik: string): Etap {
   const faza = tekst.match(/\*\*Faza:\*\*\s*(.+)/)?.[1] ?? tekst.match(/^faza:\s*(.+)$/m)?.[1] ?? 'nie podano'
   let nastepny = tekst.match(/^nast[eę]pny_krok:\s*(.+)$/m)?.[1] ?? ''
   const decyzje: string[] = []
+  const kroki: string[] = []
   let sekcja = ''
   for (const l of tekst.split(/\r?\n/)) {
     const nag = l.match(/^#+\s*(.+)/)
@@ -305,7 +306,10 @@ function przeczytajEtap(tekst: string, plik: string): Etap {
     }
     const punkt = l.match(/^\s*(?:[-*]|\d+[.)])\s+(.+)/)?.[1] // punkty z myślnikiem albo numerowane („1.”, „2)”)
     if (!punkt) continue
-    if (!nastepny && sekcja.startsWith('następny krok')) nastepny = punkt
+    if (sekcja.startsWith('następny krok')) {
+      if (!nastepny) nastepny = punkt
+      if (kroki.length < 3) kroki.push(punkt)
+    }
     if (sekcja.startsWith('decyzje') && decyzje.length < 5) decyzje.push(punkt)
   }
   const cel = tekst.match(/\*\*Cel:\*\*\s*(.+)/)?.[1]?.trim()
@@ -321,7 +325,9 @@ function przeczytajEtap(tekst: string, plik: string): Etap {
   }
   // A10: bez backticków i pogrubień (Progress to tekst dla człowieka, nie Markdown)
   const bez = (t: string) => t.replace(/\*\*|`/g, '').trim()
-  return { faza: bez(faza), nastepny: bez(nastepny) || 'nie podano', decyzje, plik, cel, statusy }
+  // Etap (09.12): tylko pierwsze zdanie „Fazy” (dalej bywają wersje i dziennik zmian)
+  const fazaKrotka = bez(faza).split(/(?<=[.;])\s|\s-\s(?=[A-ZĄĆĘŁŃÓŚŹŻ0-9])/)[0]?.replace(/[.;]$/, '') ?? ''
+  return { faza: fazaKrotka || bez(faza), nastepny: bez(nastepny) || 'nie podano', kroki: kroki.map(bez), decyzje, plik, cel, statusy }
 }
 
 async function odswiezEtap($: EngineInterface) {
@@ -668,26 +674,27 @@ const skroc = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).tri
 function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null, otwarte = true) {
   const { Box, Text, Button } = ui
   const r = o && !o.isError ? rozbierzPostep(o.text) : null
-  const spokoj = r ? /nic nie pracuje/i.test(r.podsumowanie) : false
-  if (!otwarte) {
+  const spokoj = r ? /W tle: nic/i.test(r.podsumowanie) : false
+  const maSzcz = (r?.sekcje.length ?? 0) > 0
+  if (!otwarte || !maSzcz) {
     return (
       <Box key="postep" flexDirection="column" rowGap="xs" borderStyle="round" borderColor={spokoj ? 'promptBorder' : KOLP.zolty} paddingX="sm" paddingY="xs">
         <Box flexDirection="row" alignItems="center" columnGap="sm">
-          <Text color={KOLP.niebieski} weight="semibold">📈 Postęp</Text>
+          <Text color={KOLP.niebieski} weight="semibold">📈 Teraz</Text>
           <Text color="subtle" size="caption">{o ? o.at : 'czytam…'}</Text>
           <Box flexGrow={1} />
           <Button key="odswiez" label="🔄" onPress={() => odswiezPostep($)} />
-          <Button key="rozwin-p" label="Szczegóły ▾" onPress={() => przelacz($, 'postep')} />
+          {maSzcz ? <Button key="rozwin-p" label="Szczegóły ▾" onPress={() => przelacz($, 'postep')} /> : null}
         </Box>
         {o?.isError ? <Text color="error" size="footnote">{skroc(o.text, 160)}</Text> : null}
-        {r && r.podsumowanie ? <Text size="footnote">{`${spokoj ? '😌' : '⚙️'} ${skroc(r.podsumowanie, 160)}`}</Text> : null}
+        {r && r.podsumowanie ? <Text size="footnote" color={spokoj ? 'subtle' : undefined}>{`${spokoj ? '😌' : '⚙️'} ${skroc(r.podsumowanie, 160)}`}</Text> : null}
       </Box>
     )
   }
   return (
     <Box key="postep" flexDirection="column" rowGap="md">
       <Box flexDirection="row" alignItems="center" columnGap="sm">
-        <Text color={KOLP.niebieski} weight="semibold">📈 Postęp</Text>
+        <Text color={KOLP.niebieski} weight="semibold">📈 Teraz</Text>
         <Text color="subtle" size="caption">{o ? `odczyt ${o.at}` : 'czytam…'}</Text>
         <Box flexGrow={1} />
         <Button key="odswiez" label="🔄 Odśwież" onPress={() => odswiezPostep($)} />
@@ -695,16 +702,14 @@ function widokPostepu($: EngineInterface, ui: UI, o: Odczyt | null, otwarte = tr
       </Box>
       {o?.isError && <Text color="error">{o.text}</Text>}
       {r && r.podsumowanie ? (
-        <Box borderStyle="round" borderColor={spokoj ? KOLP.zielony : KOLP.zolty} paddingX="sm" paddingY="xs">
-          <Text>{`${spokoj ? '😌' : '⚙️'} ${r.podsumowanie}`}</Text>
-        </Box>
+        <Text size="footnote">{`${spokoj ? '😌' : '⚙️'} ${r.podsumowanie}`}</Text>
       ) : null}
       {r?.sekcje.map((sek, n) => (
         <Box key={`s${n}`} flexDirection="column" rowGap="sm">
           <Text color={n === 0 ? KOLP.zolty : KOLP.rozowy} weight="semibold">{`${n === 0 ? '📋' : '📌'} ${sek.tytul}`}</Text>
           {sek.grupy.map((g, m) =>
             g.punkty.length === 0 ? (
-              <Text key={`g${m}`} color="subtle" size="footnote">{`💾 ${g.tytul}`}</Text>
+              <Text key={`g${m}`} size="footnote">{`• ${g.tytul}`}</Text>
             ) : (
               <Box key={`g${m}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
                 <Box flexDirection="row" alignItems="center" columnGap="xs">
@@ -894,8 +899,8 @@ function widokDodatkow(
       <Text size="footnote">{`Okno: ${l?.ctxTok != null ? tok(l.ctxTok) : '?'} z ${tok(l?.ctxOkno ?? 0)} tokenów`}</Text>
       <Text size="footnote">{`Cache: ${cachePoz != null && cachePoz > 0 ? `zostało ${odliczanie(cachePoz)}` : 'wygasł - następny prompt zapisze go od nowa'} · okno ${l?.cacheTtl === 5 * 60_000 ? '5 min' : '1 h'}`}</Text>
       {nag?.trafienia != null ? <Text size="footnote">{`Trafienia cache: ${nag.trafienia}%`}</Text> : null}
-      <Text size="footnote">{`Od restartu: odczyt ${tok(nag?.tokOdczyt ?? 0)} · zapis ${tok(nag?.tokZapis ?? 0)} · wejście ${tok(nag?.tokIn ?? 0)} · wyjście ${tok(nag?.tokOut ?? 0)}`}</Text>
-      {l?.koszt != null ? <Text size="footnote">{`Koszt sesji (cena API): ${zl(l.koszt)}`}</Text> : null}
+      <Text size="footnote">{`Od restartu paska: odczyt ${tok(nag?.tokOdczyt ?? 0)} · zapis ${tok(nag?.tokZapis ?? 0)} · wejście ${tok(nag?.tokIn ?? 0)} · wyjście ${tok(nag?.tokOut ?? 0)} → ${zl(kosztTok({ odc: nag?.tokOdczyt ?? 0, zap: nag?.tokZapis ?? 0, in: nag?.tokIn ?? 0, out: nag?.tokOut ?? 0 }, ''))}`}</Text>
+      {l?.koszt != null ? <Text size="caption" color="subtle">{`Licznik aplikacji: ${zl(l.koszt)} - liczony przez aplikację inną metodą (m.in. z wyjaśnieniami Explain), więc różni się od tabeli niżej, liczonej z zapisów rozmowy i cennika API.`}</Text> : null}
       {tabelaTokenow}
     </Box>
   )
@@ -1425,17 +1430,19 @@ export const register: Register = on => {
       <Box flexDirection="column" padding={1} rowGap="md">
         <Box flexDirection="column" rowGap="xs">
           <Text color={KOL.niebieski} weight="semibold">🧭 Etap</Text>
-          <Text size="heading" weight="bold">{et.faza}</Text>
-          {et.cel ? <Text color="subtle" size="footnote">{`Cel: ${et.cel}`}</Text> : null}
+          <Text size="heading" weight="bold">{skroc(et.faza, 90)}</Text>
+          {et.cel ? <Text color="subtle" size="footnote">{`Cel: ${skroc(et.cel, 110)}`}</Text> : null}
         </Box>
         {r.agenci}
         {tabelkaPostepu}
         <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor={KOL.zolty} paddingX="sm" paddingY="xs">
           <Box flexDirection="row" alignItems="center" columnGap="xs">
-            <Box flexGrow={1}><Text color={KOL.zolty} weight="semibold">👉 Następny krok</Text></Box>
+            <Box flexGrow={1}><Text color={KOL.zolty} weight="semibold">{(et.kroki?.length ?? 0) > 1 ? '👉 Następne kroki' : '👉 Następny krok'}</Text></Box>
             {maSzczegoly ? <Button key="rozwin-e" label={rw.etap ? 'Zwiń ▴' : 'Statusy i decyzje ▾'} onPress={() => przelacz($, 'etap')} /> : null}
           </Box>
-          <Text>{et.nastepny}</Text>
+          {(et.kroki?.length ? et.kroki : [et.nastepny]).map((k, n) => (
+            <Text key={`krok-${n}`} weight={n === 0 ? 'semibold' : undefined} color={n === 0 ? undefined : 'subtle'} size={n === 0 ? undefined : 'footnote'}>{`${n + 1}. ${skroc(k, 110)}`}</Text>
+          ))}
           {rw.etap && statusy.length > 0 && (
             <Box flexDirection="column" rowGap="xs">
               <Box flexDirection="row" alignItems="center" columnGap="xs">
