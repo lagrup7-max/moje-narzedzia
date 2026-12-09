@@ -1232,7 +1232,7 @@ export const register: Register = on => {
     // ile % limitu 5h zużyła ta sesja (od jej początku, jak czas sesji)
     const ag = await read($, agenci)
     const h5s = await read($, h5sesja)
-    const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)}/5h` : null
+    const h5Tej = h5s && l && h5s.od === l.start ? `${zuzyte5h(h5s)} z 5h` : null
 
     // cache: tylko ile minut zostało (długość okna 1 h / 5 min nie jest pokazywana)
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
@@ -1255,7 +1255,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
-          <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)}`) }}>
+          <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); if ((await read($, rozwin)).kontekst) void odswiezTokeny($); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)}`) }}>
             {ikona('▤', NIEBIESKI)}
             <Text color="subtle" tabular>{` ${dane}`}</Text>
             {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}

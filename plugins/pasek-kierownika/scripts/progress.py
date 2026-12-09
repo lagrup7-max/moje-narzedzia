@@ -1815,14 +1815,17 @@ def kom_tokeny(a, projekt):
     sesja_id = a.id or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
     baza = Path.home() / ".claude" / "projects"
     okresy = {k: {"modele": {}, "sesje": set(), "tury": 0} for k in ("sesja", "dzis", "d7", "d30")}
-    for f in baza.glob("*/*.jsonl"):
+    # sesje glowne i ich subagenci (osobne pliki <sesja>/subagents/*.jsonl, liczeni do sesji-rodzica)
+    pliki = [(f, f.stem) for f in baza.glob("*/*.jsonl")] + \
+            [(f, f.parent.parent.name) for f in baza.glob("*/*/subagents/*.jsonl")]
+    for f, sesja in pliki:
         try:
             if f.stat().st_mtime < progi["d30"]:
                 continue
             sciezka = str(f.resolve())
             if os.name == "nt" and len(sciezka) >= 250:
                 sciezka = "\\\\?\\" + sciezka
-            ta = f.stem == sesja_id
+            ta = sesja == sesja_id
             odp = {}  # message.id -> (czas, model, usage)
             tury = []
             with open(sciezka, encoding="utf-8", errors="replace") as fh:
@@ -1855,7 +1858,7 @@ def kom_tokeny(a, projekt):
                     s = o["modele"].setdefault(model, [0, 0, 0, 0])
                     for i in range(4):
                         s[i] += w[i]
-                    o["sesje"].add(f.stem)
+                    o["sesje"].add(sesja)
         for k, o in okresy.items():
             o["tury"] += sum(1 for t in tury if (k == "sesja" and ta) or (k != "sesja" and t >= progi[k]))
     for o in okresy.values():
