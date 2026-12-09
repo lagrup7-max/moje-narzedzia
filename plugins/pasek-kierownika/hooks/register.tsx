@@ -1204,7 +1204,7 @@ export const register: Register = on => {
     // wysokość jak przyciski: mała czcionka + odstęp „xs” w pionie (wybrane z testu A-F w 0.3.8, wariant C)
     const chip = (klucz: string, nazwa: string, pct: number | null, opis: string, k: string) => {
       return (
-        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+        <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.4}>
           <Text color={k} size="footnote">●</Text>
           <Text size="footnote" weight="semibold" color={k === NIEBIESKI ? undefined : k} tabular>{`${nazwa} (${pct == null ? '?' : `${Math.round(pct)}%`})`}</Text>
           {opis ? <Text size="footnote" color="subtle" tabular>{opis}</Text> : null}
@@ -1219,7 +1219,7 @@ export const register: Register = on => {
       // pełne procenty: silnik odrzuca szerokość z ułamkiem („30.864%”) i wtedy nie rysuje całego paska
       const wyp = l?.ctxTok != null ? Math.round(Math.min(100, Math.max(0, (l.ctxTok / pelny) * 100))) : 0
       return (
-        <Box key="ctx" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+        <Box key="ctx" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.4}>
           <Box width={5} height={0.45} flexShrink={0} backgroundColor="promptBorder">
             <Box width={`${wyp}%`} height="100%" backgroundColor={k} />
           </Box>
@@ -1275,7 +1275,7 @@ export const register: Register = on => {
             <Text color="subtle">liczniki pojawią się po pierwszej odpowiedzi</Text>
           )}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0}>
+            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.4}>
               <Text color={cacheKolor} size="footnote">●</Text>
               <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`cache (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
