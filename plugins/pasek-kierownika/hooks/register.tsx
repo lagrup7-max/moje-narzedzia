@@ -1496,6 +1496,12 @@ export const register: Register = on => {
     const w = wszystkie[i]
     const ileSlow = lista<string>(await $.store.get(K_SLOWA)).length
     const potwierdz = await read($, potwierdzWyczysc)
+    // A7: szacunek „Dokładniej” = cały kontekst rozmowy (odczyt z cache, gdy żywy; inaczej zapis) + ~1,5k wyjścia
+    const lw = await read($, liczniki)
+    const nw = await read($, naglowek)
+    const tokW = lw?.ctxTok ?? 0
+    const cacheZywy = (lw?.cacheWygasa ?? 0) > (await $.clock.now())
+    const dokKoszt = tokW ? kosztTok({ odc: cacheZywy ? tokW : 0, zap: cacheZywy ? 0 : tokW, in: 0, out: 1500 }, nw?.model ?? '', lw?.cacheTtl === 5 * 60_000 ? 1.25 : 2) : null
     const linia = (k: string) => <Text key={k} color="inactive">{'─'.repeat(28)}</Text>
     const czesci = w ? rozbierz(w.tekst) : null
     const sekcja = (k: string, ikona: string, tytul: string, kolorT: string, tresc: unknown) => (
@@ -1532,7 +1538,7 @@ export const register: Register = on => {
               <Button key="nowe" label="🔄 Wyjaśnij najnowsze" onPress={() => startWyjasnij($, false)} />
               <Button key="star" label="← Starsze" dimColor={i <= 0} onPress={() => update($, ogladany, n => Math.max(0, n - 1))} />
               <Button key="now" label="Nowsze →" dimColor={i >= wszystkie.length - 1} onPress={() => update($, ogladany, n => Math.min(wszystkie.length - 1, n + 1))} />
-              <Button key="dok" label="Dokładniej (droższe)" onPress={() => startWyjasnij($, true)} />
+              <Button key="dok" label={dokKoszt != null ? `Dokładniej (~${zlK(dokKoszt)})` : 'Dokładniej (droższe)'} onPress={() => startWyjasnij($, true)} />
               <Button
                 key="wyc"
                 label={potwierdz ? `Usunąć ${wszystkie.length} ${wszystkie.length === 1 ? 'wyjaśnienie' : 'wyjaśnień'}? Kliknij ponownie` : 'Wyczyść historię'}
