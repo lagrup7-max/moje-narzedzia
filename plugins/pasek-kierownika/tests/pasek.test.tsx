@@ -343,10 +343,14 @@ test('Keep warm: klik w cache = +1 h, podtrzymanie fork przed wygaśnięciem, ze
   // 10 min cache - 1,5 min zapasu → pierwszy fork; potem co godzinę aż do celu (+2 h)
   await zegar.advance(9 * 60_000)
   expect(forki).toBe(1)
-  await zegar.advance(60 * 60_000)
+  // odliczanie nie cofa się po minutowym odczycie liczników (silnik nie zna forków)
+  expect(((await ui.find({ key: 'cache' }))?.text ?? '')).toMatch(/\((59|60) min\)/)
+  await zegar.advance(59 * 60_000)
   expect(forki).toBe(2)
+  await zegar.advance(59 * 60_000)
+  expect(forki).toBe(3) // 8,5 + 67 + 125,5 min: cel t0+130 min
   await zegar.advance(60 * 60_000)
-  expect(forki).toBe(2) // cel osiągnięty: cache żyje do t0+10min+2h
+  expect(forki).toBe(3) // cel osiągnięty
   // nowe polecenie kasuje licznik
   await $.prompt.submit({ text: 'dalej' } as never)
   await zegar.advance(0)

@@ -13,6 +13,7 @@ claude plugin install oszczedzanie@moje-narzedzia
 claude plugin install prompty@moje-narzedzia
 claude plugin install powiadomienia@moje-narzedzia
 claude plugin install pasek-kierownika@moje-narzedzia
+claude plugin install mody-oszczedzajace@moje-narzedzia
 claude plugin install straznik-d@moje-narzedzia
 claude plugin install straznik-kolizji@moje-narzedzia
 ```

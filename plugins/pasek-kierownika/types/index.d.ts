@@ -62,7 +62,7 @@ export type Puls = { sesja: string; projekt: string; ostatni: number; prompty: n
 // B9: tokeny okresów z progress.py tokeny: okres -> modele [odczyt, zapis, wejście, wyjście], sesje, tury
 export type OkresTok = { modele: Record<string, number[]>; sesje: number; tury: number }
 export type Tokeny = { at: number; okresy: Record<string, OkresTok> | null; blad: string }
-export type Grzanie = { klik: number; do: number | null; podtrzymania: number }
+export type Grzanie = { klik: number; do: number | null; podtrzymania: number; cieplyDo: number | null }
 export type Rozwin = { postep: boolean; historia: boolean; zgody: boolean; etap: boolean; kontekst: boolean; pliki: boolean; czaty: boolean }
 
 declare module 'claude-code' {

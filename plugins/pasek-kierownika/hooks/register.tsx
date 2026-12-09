@@ -58,7 +58,7 @@ const poEnd = atom({ plugin: 'pasek-kierownika', key: 'poEnd' } as const, false)
 // /end w toku: „bezpiecznie” dopiero po zakończeniu jego tury (zapis STAN/przekaz skończony) - 09.12
 const endTrwa = atom({ plugin: 'pasek-kierownika', key: 'endTrwa' } as const, false)
 const potwierdzWyczysc = atom({ plugin: 'pasek-kierownika', key: 'potwierdzWyczysc' } as const, false)
-const grzanie = atom({ plugin: 'pasek-kierownika', key: 'grzanie' } as const, { klik: 0, do: null, podtrzymania: 0 } as Grzanie)
+const grzanie = atom({ plugin: 'pasek-kierownika', key: 'grzanie' } as const, { klik: 0, do: null, podtrzymania: 0, cieplyDo: null } as Grzanie)
 const tokeny = atom({ plugin: 'pasek-kierownika', key: 'tokeny' } as const, null as Tokeny | null)
 // A12: przycisk Time Machine zwiększa licznik, time-machine słucha zapisu (state.set) i otwiera swój panel
 const sygnalTM = atom({ plugin: 'pasek-kierownika', key: 'sygnalTM' } as const, 0)
@@ -146,9 +146,12 @@ type PC = { expiresAt?: number; ttl: '5m' | '1h' } | undefined
 let alarmCache: { cancel: () => void } | undefined
 async function zapiszCache($: EngineInterface, pc: PC) {
   if (!pc) return
-  await update($, liczniki, l => (l ? { ...l, cacheWygasa: pc.expiresAt ?? null, cacheTtl: pc.ttl === '5m' ? 5 * 60_000 : 60 * 60_000 } : l))
+  // Keep warm: silnik nie liczy forków - jego expiresAt nie może cofnąć odliczania po podtrzymaniu
+  const cieply = (await read($, grzanie)).cieplyDo ?? 0
+  const wygasa = pc.expiresAt != null ? Math.max(pc.expiresAt, cieply) : cieply || null
+  await update($, liczniki, l => (l ? { ...l, cacheWygasa: wygasa, cacheTtl: pc.ttl === '5m' ? 5 * 60_000 : 60 * 60_000 } : l))
   alarmCache?.cancel() // przerysuj dokładnie w chwili wygaśnięcia
-  const zostalo = (pc.expiresAt ?? 0) - (await $.clock.now())
+  const zostalo = (wygasa ?? 0) - (await $.clock.now())
   if (zostalo > 0) alarmCache = $.clock.after(zostalo + 500, () => void update($, tik, n => n + 1))
   await planujGrzanie($)
 }
@@ -183,13 +186,20 @@ async function podtrzymaj($: EngineInterface) {
     await dziennik($, `grzanie: ${r.isAnswered ? 'ok' : r.reason} odczyt ${odc}`)
     if (r.isAnswered && odc > 0) {
       const ttl = (await read($, liczniki))?.cacheTtl ?? 60 * 60_000
+      await update($, grzanie, x => ({ ...x, podtrzymania: x.podtrzymania + 1, cieplyDo: teraz + ttl }))
       await update($, liczniki, l => (l ? { ...l, cacheWygasa: teraz + ttl } : l))
-      await update($, grzanie, x => ({ ...x, podtrzymania: x.podtrzymania + 1 }))
       await update($, tik, n => n + 1)
       await planujGrzanie($)
     } else {
-      await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0 }))
-      $.ui.toast(`Keep warm przerwane: ${r.isAnswered ? 'cache nie został odczytany' : r.reason}`)
+      // nieudany fork (np. trwa tura, która i tak grzeje cache): ponów za minutę, póki cache żyje
+      const zyje = ((await read($, liczniki))?.cacheWygasa ?? 0) > (await $.clock.now())
+      if (zyje) {
+        alarmGrzania?.cancel()
+        alarmGrzania = $.clock.after(60_000, () => void podtrzymaj($))
+      } else {
+        await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0, cieplyDo: null }))
+        $.ui.toast(`Keep warm przerwane: ${r.isAnswered ? 'cache nie został odczytany' : r.reason}`)
+      }
     }
   } catch (err) {
     void dziennik($, `grzanie: ${String(err).slice(0, 200)}`)
@@ -202,7 +212,7 @@ async function dodajGodzine($: EngineInterface) {
     $.ui.toast('Cache już wygasł - Keep warm działa tylko na żywym cache (następna odpowiedź zapisze go od nowa).')
     return
   }
-  await update($, grzanie, g => ({ klik: g.klik + 1, do: Math.max(g.do ?? 0, l.cacheWygasa ?? teraz) + 60 * 60_000, podtrzymania: g.podtrzymania }))
+  await update($, grzanie, g => ({ ...g, klik: g.klik + 1, do: Math.max(g.do ?? 0, l.cacheWygasa ?? teraz) + 60 * 60_000 }))
   await planujGrzanie($)
 }
 
@@ -1104,7 +1114,7 @@ export const register: Register = on => {
       await update($, polecenie, () => e.text.slice(0, 500))
       await update($, akcje, () => [])
       // Keep warm: nowe polecenie samo odświeża cache - licznik kliknięć do zera
-      if ((await read($, grzanie)).klik) { await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0 })); alarmGrzania?.cancel() }
+      if ((await read($, grzanie)).klik) { await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0, cieplyDo: null })); alarmGrzania?.cancel() }
       // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
       await update($, poEnd, () => false)
       await update($, endTrwa, () => TO_END.test(e.text))
