@@ -240,7 +240,7 @@ test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez 
   await ui.press({ key: 'rozwin-pliki' })
   await zegar.advance(0)
   expect((await ui.find({ type: 'Text', text: /x\/a\.txt/ }))?.text).toBeDefined()
-  expect(await ui.find({ key: 'zmiany' })).toBeTruthy()
+  expect(await ui.find({ key: 'zmiany' })).toBeUndefined() // 0.3.39: bez przycisku panelu zmian
 
   // Kontekst i cache: stan okna i tokeny od restartu
   await ui.press({ key: 'rozwin-kontekst' })

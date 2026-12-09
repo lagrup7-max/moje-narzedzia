@@ -755,18 +755,7 @@ async function pulsyInnych($: EngineInterface): Promise<{ puls: Puls[]; ta: stri
     return { puls: [], ta: '' }
   }
 }
-// Zero wywołań modelu: dane z liczników, naglowka, tool.call i store. Panel-zmian: próbujemy znane nazwy poleceń, bez wpisywania ich w pole.
-async function otworzZmiany($: EngineInterface) {
-  for (const command of ['diff', 'changes']) {
-    try {
-      await $.command.run({ command })
-      return
-    } catch (err) {
-      void dziennik($, `panel zmian ${command}: ${String(err).slice(0, 200)}`)
-    }
-  }
-  $.ui.toast('Nie udało się otworzyć panelu zmian - otwórz go w aplikacji ręcznie')
-}
+// Zero wywołań modelu: dane z liczników, naglowka, tool.call i store. Panelu zmian aplikacji mod nie otworzy (API nie sięga paneli desktopu, /diff tylko w terminalu) - 0.3.39.
 
 const CZATY_OKNO = 6 * 3600_000 // inne sesje starsze niż 6 h nie są pokazywane
 
@@ -815,9 +804,7 @@ function widokDodatkow(
           <Box flexGrow={1} flexShrink={1}><Text size="footnote" weight="semibold">{skroc(p.sciezka.split(/[\\/]/).slice(-2).join('/'), 60)}</Text></Box>
           <Text size="caption" color="subtle" tabular>{`×${p.ile} · ${godzina(p.czas)}`}</Text>
         </Box>
-      ))}
-      {d.pliki.length ? <Box flexDirection="row"><Button key="zmiany" label="📂 Panel zmian aplikacji" onPress={() => void otworzZmiany($)} /></Box> : null}
-    </Box>
+      ))}    </Box>
   )
 
   // Inne czaty: puls sesji z paskiem (store, ostatnie 6 h), bez tokenów; odświeżenie = ponowny odczyt progress.py
