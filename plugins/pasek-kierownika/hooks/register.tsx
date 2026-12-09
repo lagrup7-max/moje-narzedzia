@@ -1252,9 +1252,8 @@ export const register: Register = on => {
     const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? `${zlK(l.koszt)}${h5Tej ? ` (${h5Tej})` : ''}` : null]
       .filter(Boolean)
       .join(' ')
-    const dane = [sesjaTxt, o ? `ost. ${zlK(kosztTok(o, nag?.model ?? '', mZap))}` : null]
-      .filter(Boolean)
-      .join(' · ')
+    const dane = sesjaTxt
+    const ostTxt = o ? `ost. ${zlK(kosztTok(o, nag?.model ?? '', mZap))}` : null
     const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 30%
     const bezpiecznyClear = await read($, poEnd) // B11
     // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
@@ -1270,6 +1269,11 @@ export const register: Register = on => {
             <Text color="subtle" tabular>{` ${dane}`}</Text>
             {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}
           </Button>
+          {ostTxt ? (
+            <Box key="ost" flexDirection="row" alignItems="center" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
+              <Text color="subtle" size="footnote" weight="semibold" tabular>{ostTxt}</Text>
+            </Box>
+          ) : null}
           {cachePozostalo != null ? (
             <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
               <Text color={cacheKolor} size="footnote">●</Text>
@@ -1301,10 +1305,10 @@ export const register: Register = on => {
             {bezpiecznyClear ? <Text color={ZIELONY}> bezpiecznie</Text> : null}
           </Button>
           <Button key="dzialamy" label="Continue" onPress={() => poKliknieciu($, () => wyslij($, 'Działamy dalej'))}>
-            <Text color={ZOLTY}>▶ Continue</Text>
+            <Text color={ZOLTY}>▶️ Continue</Text>
           </Button>
           <Button key="zrob-to" label="Do it" onPress={() => poKliknieciu($, () => wyslij($, ZROB_TO))}>
-            <Text color={ZOLTY}>✔ Do it</Text>
+            <Text color={ZOLTY}>✅ Do it</Text>
           </Button>
         </Box>
       </Box>
