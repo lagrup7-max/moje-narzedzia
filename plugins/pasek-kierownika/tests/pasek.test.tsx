@@ -245,10 +245,12 @@ test('Progress: Kontekst i cache, Aktywność plików (zwijane, bez modelu), bez
   expect((await ui.find({ type: 'Text', text: /x\/a\.txt/ }))?.text).toBeDefined()
   expect(await ui.find({ key: 'zmiany' })).toBeUndefined() // 0.3.39: bez przycisku panelu zmian
 
-  // Kontekst i cache: stan okna i tokeny od restartu
+  // Kontekst i cache (09.12): pasek okna + jedna linia cache, bez „Od restartu”
   await ui.press({ key: 'rozwin-kontekst' })
   await zegar.advance(0)
-  expect((await ui.find({ type: 'Text', text: /Od restartu/ }))?.text).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /^Okno$/ }))?.text).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /^Cache / }))?.text).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Od restartu/ })).toBeUndefined()
   await ui.unmount()
 })
 

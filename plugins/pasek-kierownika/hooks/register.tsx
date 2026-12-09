@@ -857,12 +857,13 @@ function widokDodatkow(
   const opisK = `${ctx == null ? 'brak odczytu' : `${ctx}% okna`}${cachePoz != null ? ` · cache ${odliczanie(cachePoz)}` : ''}`
   // B9: tabela tokenów i kosztu dla okresów; pasek = udział kosztu (odczyt / zapis / wejście / wyjście)
   const KOL_UDZ = [KOLP.niebieski, KOLP.zolty, KOLP.szary, KOLP.rozowy]
+  const NAZWY_UDZ = ['odczyt', 'zapis', 'wejście', 'wyjście']
   const NAZWY_OKR: [string, string][] = [['sesja', 'Ta sesja'], ['dzis', 'Dziś'], ['d7', '7 dni'], ['d30', '30 dni']]
   const przec = (s: string) => s.replace(/(\d)\.(\d)/g, '$1,$2')
   const tabelaTokenow = (
     <Box key="tabela-tok" flexDirection="column" rowGap="xs">
       <Box flexDirection="row" alignItems="center" columnGap="xs">
-        <Box flexGrow={1}><Text size="footnote" weight="semibold">Tokeny i koszt (cena API)</Text></Box>
+        <Box flexGrow={1}><Text size="footnote" weight="semibold">Koszt (cena API)</Text></Box>
         <Button key="tok-odswiez" label="🔄" onPress={() => void odswiezTokeny($, true)} />
       </Box>
       {!d.tok ? <Text size="caption" color="subtle">Liczę z zapisów sesji na tym komputerze…</Text> : null}
@@ -872,35 +873,42 @@ function widokDodatkow(
             const o = d.tok?.okresy?.[k]
             if (!o) return null
             const s = sumaOkresu(o)
-            const [odc = 0, zap = 0, wej = 0, wyj = 0] = s.t
+            const [odc = 0, zap = 0, wej = 0] = s.t
             const traf = odc + zap + wej > 0 ? Math.round((odc / (odc + zap + wej)) * 100) : null
             const udz = s.k.map(x => (s.koszt > 0 ? Math.round((x / s.koszt) * 100) : 0))
             return (
-              <Box key={`okr-${k}`} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+              <Box key={`okr-${k}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
                 <Box flexDirection="row" alignItems="center" columnGap="xs">
                   <Box flexGrow={1}><Text size="footnote" weight="semibold">{nazwa}</Text></Box>
                   <Text size="footnote" weight="semibold" tabular>{zl(s.koszt)}</Text>
                 </Box>
-                <Text size="caption" color="subtle" tabular>{przec(`odczyt ${tok(odc)} · zapis ${tok(zap)} · wejście ${tok(wej)} · wyjście ${tok(wyj)} · razem ${tok(odc + zap + wej + wyj)}`)}</Text>
-                <Box flexDirection="row" height={0.45} width="100%">
-                  {udz.map((w, i) => (w > 0 ? <Box key={`u${i}`} width={`${w}%`} height="100%" backgroundColor={KOL_UDZ[i]} /> : null))}
+                <Box flexDirection="row" width="100%">
+                  {udz.map((w, i) =>
+                    w > 0 ? (
+                      <Box key={`u${i}`} width={`${w}%`} backgroundColor={KOL_UDZ[i]} paddingX="xs" overflow="hidden">
+                        <Text size="caption" weight="semibold" color="#0d1117" wrap="truncate">{w >= 22 ? `${NAZWY_UDZ[i]} ${zl(s.k[i] ?? 0)}` : w >= 10 ? zl(s.k[i] ?? 0) : ' '}</Text>
+                      </Box>
+                    ) : null,
+                  )}
                 </Box>
-                <Text size="caption" color="subtle" tabular>{`koszt: odczyt ${zl(s.k[0] ?? 0)} · zapis ${zl(s.k[1] ?? 0)} · wejście ${zl(s.k[2] ?? 0)} · wyjście ${zl(s.k[3] ?? 0)}`}</Text>
-                <Text size="caption" color="subtle" tabular>{`${o.sesje} ${o.sesje === 1 ? 'sesja' : 'sesji'} · ${o.tury} tur${traf != null ? ` · trafienia cache ${traf}%` : ''}`}</Text>
+                <Text size="caption" color="subtle" tabular>{`${o.sesje} ${o.sesje === 1 ? 'sesja' : 'sesji'} · ${o.tury} tur${traf != null ? ` · cache ${traf}%` : ''} · ${przec(tok(s.t.reduce((a, b) => a + b, 0)))} tokenów`}</Text>
               </Box>
             )
           })
         : null}
-      {d.tok?.okresy ? <Text size="caption" color="subtle">{`Kolory paska: odczyt cache niebieski, zapis żółty, wejście szary, wyjście różowy. Sesje z tego komputera (bez chmury), z subagentami. Odczyt ${godzina(d.tok.at)}, ważny 10 min.`}</Text> : null}
+      {d.tok?.okresy ? <Text size="caption" color="subtle">Sesje z tego komputera (bez chmury), z subagentami; ceny z cennika API.</Text> : null}
     </Box>
   )
   const trescK = (
     <Box flexDirection="column" rowGap="xs">
-      <Text size="footnote">{`Okno: ${l?.ctxTok != null ? tok(l.ctxTok) : '?'} z ${tok(l?.ctxOkno ?? 0)} tokenów`}</Text>
-      <Text size="footnote">{`Cache: ${cachePoz != null && cachePoz > 0 ? `zostało ${odliczanie(cachePoz)}` : 'wygasł - następny prompt zapisze go od nowa'} · okno ${l?.cacheTtl === 5 * 60_000 ? '5 min' : '1 h'}`}</Text>
-      {nag?.trafienia != null ? <Text size="footnote">{`Trafienia cache: ${nag.trafienia}%`}</Text> : null}
-      <Text size="footnote">{`Od restartu paska: odczyt ${tok(nag?.tokOdczyt ?? 0)} · zapis ${tok(nag?.tokZapis ?? 0)} · wejście ${tok(nag?.tokIn ?? 0)} · wyjście ${tok(nag?.tokOut ?? 0)} → ${zl(kosztTok({ odc: nag?.tokOdczyt ?? 0, zap: nag?.tokZapis ?? 0, in: nag?.tokIn ?? 0, out: nag?.tokOut ?? 0 }, ''))}`}</Text>
-      {l?.koszt != null ? <Text size="caption" color="subtle">{`Licznik aplikacji: ${zl(l.koszt)} - liczony przez aplikację inną metodą (m.in. z wyjaśnieniami Explain), więc różni się od tabeli niżej, liczonej z zapisów rozmowy i cennika API.`}</Text> : null}
+      <Box flexDirection="row" alignItems="center" columnGap="xs">
+        <Text size="footnote">Okno</Text>
+        <Box flexDirection="row" flexGrow={1} height={0.45} backgroundColor="promptBorder">
+          {ctx != null && ctx > 0 ? <Box width={`${Math.min(100, Math.max(1, ctx))}%`} height="100%" backgroundColor={ctx < 20 ? KOLP.zielony : ctx < 25 ? KOLP.niebieski : ctx < 30 ? KOLP.zolty : ctx < 40 ? POMARANCZ : 'error'} /> : null}
+        </Box>
+        <Text size="footnote" tabular>{`${l?.ctxTok != null ? tok(l.ctxTok) : '?'} z ${tok(l?.ctxOkno ?? 0)}${ctx != null ? ` (${ctx}%)` : ''}`}</Text>
+      </Box>
+      <Text size="footnote">{`Cache ${nag?.trafienia != null ? `${nag.trafienia}% trafień · ` : ''}${cachePoz != null && cachePoz > 0 ? `zostało ${odliczanie(cachePoz)}` : 'wygasł - następna odpowiedź zapisze go od nowa'}`}</Text>
       {tabelaTokenow}
     </Box>
   )
@@ -975,7 +983,8 @@ const tekstTury = (t: string): string => {
   const n = /<command-name>([\s\S]*?)<\/command-name>/.exec(t)
   if (!n) return t
   const a = /<command-args>([\s\S]*?)<\/command-args>/.exec(t)
-  return `${n[1].trim()}${a && a[1].trim() ? ' ' + a[1].trim() : ''}`
+  const arg = a?.[1]?.trim() ?? ''
+  return `${(n[1] ?? '').trim()}${arg ? ' ' + arg : ''}`
 }
 
 export const register: Register = on => {
@@ -1167,6 +1176,9 @@ export const register: Register = on => {
         tokIn: (nagT?.tokIn ?? 0) + t.tin,
         tokOut: (nagT?.tokOut ?? 0) + t.tout,
       })
+      // Kontekst i cache (09.12): wiersz „Ta sesja” ma być świeży po każdej odpowiedzi
+      await update($, tokeny, s => (s ? { ...s, at: 0 } : s))
+      if ((await read($, rozwin))?.kontekst) void odswiezTokeny($)
       await odswiez($)
       await odswiezEtap($)
       // A3: progress.py tylko przy otwartym panelu Progress (zamknięty odświeża się przy kliknięciu)
