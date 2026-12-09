@@ -1276,7 +1276,6 @@ export const register: Register = on => {
           ) : null}
           {cachePozostalo != null ? (
             <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
-              <Text color={cacheKolor} size="footnote">●</Text>
               <Text color={cacheKolor} size="footnote" weight="semibold" tabular>{`cache${nag?.trafienia != null ? ` ${nag.trafienia}%` : ''} (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
