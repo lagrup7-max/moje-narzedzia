@@ -18,7 +18,7 @@ const K_WYL = 'wylaczone'
 const MODY = ['zrzuty', 'router', 'reflect', 'dump'] as const
 type Mod = (typeof MODY)[number]
 
-const PROG_ROUTERA = 60_000 // znaków (~15 tys. tokenów)
+const PROG_ROUTERA = 30_000 // znaków (~8 tys. tokenów); 0.1.2: Read sam ucina duży plik do ~37 tys. znaków, więc próg 60 tys. nigdy nie działał
 // tylko dokumenty do czytania; HTML, JSON, YAML, XML to pliki do edycji albo dane z dokładnymi wartościami - nigdy streszczenia
 const DOKUMENTY = /\.(md|markdown|txt|log|csv|tsv|srt|vtt|rst)$/i
 // pliki, które agent edytuje: pamięć i konfiguracja projektu, cały docs/ (STAN, plany, audyty, INBOX)
