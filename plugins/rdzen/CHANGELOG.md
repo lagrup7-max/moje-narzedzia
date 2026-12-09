@@ -2,6 +2,10 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-09 pasek-kierownika 0.3.41: nowy układ w 3 rzędach (Progress z danymi sesji, liczniki z węższymi odstępami, ikony Tools/Explain//end//clear + Continue i Do it); End? usunięty - /clear zielony „bezpiecznie” po /end do następnego polecenia; /end wyróżniony od 30%; nowy prompt Do it (propozycja albo rekomendacja, zgoda na 1 krok); Progress: tokeny i koszt pod każdą turą, tabela tokenów i kosztu (sesja, dziś, 7 i 30 dni) w Kontekst i cache, puste sekcje ukryte, plan sesji bez podwójnego liczenia, docs/STAN.md; skrypt Postępu tylko przy otwartym panelu; kwoty po polsku; Explain - czyszczenie historii w 2 krokach, Starsze/Nowsze przyciszone na końcach; dziennik paska tylko w trybie debug; Time Machine otwierany sygnałem (bez komendy), przycisk tylko w repozytorium git; testy 10/10
+- 2026-12-09 time-machine 0.1.2: otwiera panel na sygnał z paska (pasek-kierownika 0.3.41); komunikat poza git „To nie jest repozytorium git - Time Machine nie robi tu zdjęć.”; testy 55/55
+- 2026-12-09 rdzen 0.4.15: KATALOG prostszym językiem (bez nazw hooków i poleceń), wiersz paska wg 0.3.41
+- 2026-12-09 straznik-kolizji 0.1.1: nazwa sesji z tytułu sesji (wpis uzupełniony 09.12)
 - 2026-12-10 rdzen 0.4.14, pasek-kierownika 0.3.40: usunięty plugin panel-postepu (zastąpiony sekcją „Inne czaty” w pasku); KATALOG, README, /aktualizuj bez niego
 - 2026-12-09 stack-strona-statyczna 0.2.0: pliki/github do repo strony - Action kontrola (testy tests/*.mjs z Playwright, gitleaks) i zrzuty ekranów 390 px w komentarzu PR (gałąź zrzuty, nigdy main; tabela: błędy konsoli, przewijanie w bok); renderowanie na telefonie do sprawdzenia w pilotażu
 - 2026-12-09 kierownik 0.9.0: /budowa czeka na wynik Action w PR (czerwony = poprawka, sekret = nie scalać); /wdrozenie - znacznik i wydanie robi Action wydanie.yml, sesja sprawdza gh release view, ręczny znacznik tylko awaryjnie

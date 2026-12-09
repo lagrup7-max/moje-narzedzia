@@ -64,6 +64,8 @@ const SELECTED = atom({ plugin: 'time-machine', key: 'selected' } as const, null
 const PREVIEW = atom({ plugin: 'time-machine', key: 'preview' } as const, null as Preview | null)
 const LIVE = atom({ plugin: 'time-machine', key: 'live' } as const, null as Live | null)
 const NOTE = atom({ plugin: 'time-machine', key: 'note' } as const, null as string | null)
+// A12: ile razy panel otworzył się na sygnał paska (pasek czeka na zmianę; bez niej wpisuje /timeline)
+const OTWARCIA = atom({ plugin: 'time-machine', key: 'otwarciaSygnalem' } as const, 0)
 
 let repo: Repo | null = null
 let sessionId = ''
@@ -258,7 +260,7 @@ async function refresh ($: Engine) {
 
 /** Puts the files as they were in state `id`; the person's unsaved changes become a state first. */
 async function goTo ($: Engine, id: number, read0?: { tree: string; head: string | null }): Promise<string> {
-  if (!repo) return 'Time Machine: ten folder nie jest repozytorium git.'
+  if (!repo) return 'To nie jest repozytorium git - Time Machine nie robi tu zdjęć.'
   // Mid-turn, Claude works on files it has read: moving them under it would go unnoticed
   if (turn && !turn.outside) return 'Time Machine: trwa tura. Przejdź, gdy się skończy.'
   // A background agent's tool may be writing right now: the files would move under it
@@ -310,7 +312,7 @@ async function goTo ($: Engine, id: number, read0?: { tree: string; head: string
 
 /** Undo: the cursor's parent, or the cursor itself when the files moved off it. */
 async function undo ($: Engine): Promise<string> {
-  if (!repo) return 'Time Machine: ten folder nie jest repozytorium git.'
+  if (!repo) return 'To nie jest repozytorium git - Time Machine nie robi tu zdjęć.'
   const now = await refresh($)
   const here = await current($)
   if (!here) return 'Time Machine: na razie nie ma czego cofnąć.'
@@ -321,7 +323,7 @@ async function undo ($: Engine): Promise<string> {
 
 /** Redo: the newest state that came from the cursor. */
 async function redo ($: Engine): Promise<string> {
-  if (!repo) return 'Time Machine: ten folder nie jest repozytorium git.'
+  if (!repo) return 'To nie jest repozytorium git - Time Machine nie robi tu zdjęć.'
   const now = await refresh($)
   if (await read($, DIRTY)) return 'Time Machine: pliki zmieniły się od tego czasu; najpierw cofnij albo wybierz stan.'
   const cursor = await read($, CURSOR)
@@ -366,7 +368,7 @@ async function timeline ($: Engine, args: string): Promise<{ text: string }> {
   }
   await $.ui.open({ id: PANE, title: 'Time Machine' })
   paneOpen = true
-  if (!repo) return { text: 'Time Machine: ten folder nie jest repozytorium git.' }
+  if (!repo) return { text: 'To nie jest repozytorium git - Time Machine nie robi tu zdjęć.' }
   await exclusive(() => refresh($))
   const states = await read($, STATES)
   if (states.length === 0) return { text: 'Time Machine: żadna tura jeszcze nie zmieniła plików.' }
@@ -446,6 +448,18 @@ async function jumpNote ($: Engine, from: string) {
 
 export const register: Register = (on, options) => {
   keepMs = (Number(options.keepDays) > 0 ? Number(options.keepDays) : 7) * DAY_MS
+
+  // A12: przycisk Time Machine w pasku (pasek-kierownika) zapisuje sygnał w swoim stanie - tu otwieramy panel bez komendy
+  on('state.set', { plugin: 'pasek-kierownika', key: 'sygnalTM' }, async ($, e, next) => {
+    const wynik = await next(e)
+    try {
+      await $.ui.open({ id: PANE, title: 'Time Machine', focus: true })
+      paneOpen = true
+      if (repo) await exclusive(() => refresh($))
+      await update($, OTWARCIA, n => n + 1)
+    } catch {}
+    return wynik
+  })
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -610,7 +624,7 @@ export const register: Register = (on, options) => {
 /** The pane: the states as a timeline, and a footer of fixed height pinned to its bottom. */
 async function drawPane ($: Engine, e: RenderOf<'Pane'>) {
   const { Box, Button, Text } = $.ui.resolve(e)
-  if (!repo) return <Text dimColor>Not a git repository: nothing to snapshot.</Text>
+  if (!repo) return <Text dimColor>To nie jest repozytorium git - Time Machine nie robi tu zdjęć.</Text>
   const wasOpen = paneOpen
   paneOpen = true
   const [states, cursor, dirty, selected, shown, note, live, departed, now] = await Promise.all([

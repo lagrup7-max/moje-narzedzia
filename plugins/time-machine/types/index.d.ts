@@ -40,6 +40,11 @@ declare module 'claude-code' {
       preview: Preview | null
       live: Live | null
       note: string | null
+      otwarciaSygnalem: number
+    }
+    // A12: sygnał z paska pasek-kierownika (przycisk Time Machine w Progress) - tylko odczyt
+    'pasek-kierownika': {
+      sygnalTM: number
     }
   }
 }
