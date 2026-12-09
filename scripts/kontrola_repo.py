@@ -29,7 +29,6 @@ POMIJANE = {".git", "node_modules", "__pycache__", "results"}
 # kopia -> oryginał: plugin w chmurze widzi tylko własny folder, więc pasek nosi kopie
 KOPIE = {
     "plugins/pasek-kierownika/dane/KATALOG.md": "plugins/rdzen/skills/narzedzia/KATALOG.md",
-    "plugins/pasek-kierownika/scripts/progress.py": "plugins/panel-postepu/scripts/progress.py",
 }
 LITERA = "A-Za-z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
 

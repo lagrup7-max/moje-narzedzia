@@ -12,7 +12,6 @@ claude plugin install stack-strona-statyczna@moje-narzedzia
 claude plugin install oszczedzanie@moje-narzedzia
 claude plugin install prompty@moje-narzedzia
 claude plugin install powiadomienia@moje-narzedzia
-claude plugin install panel-postepu@moje-narzedzia
 claude plugin install pasek-kierownika@moje-narzedzia
 claude plugin install straznik-d@moje-narzedzia
 claude plugin install straznik-kolizji@moje-narzedzia

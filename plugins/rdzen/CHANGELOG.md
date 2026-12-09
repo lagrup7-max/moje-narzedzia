@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-10 rdzen 0.4.14, pasek-kierownika 0.3.40: usunięty plugin panel-postepu (zastąpiony sekcją „Inne czaty” w pasku); KATALOG, README, /aktualizuj bez niego
 - 2026-12-09 stack-strona-statyczna 0.2.0: pliki/github do repo strony - Action kontrola (testy tests/*.mjs z Playwright, gitleaks) i zrzuty ekranów 390 px w komentarzu PR (gałąź zrzuty, nigdy main; tabela: błędy konsoli, przewijanie w bok); renderowanie na telefonie do sprawdzenia w pilotażu
 - 2026-12-09 kierownik 0.9.0: /budowa czeka na wynik Action w PR (czerwony = poprawka, sekret = nie scalać); /wdrozenie - znacznik i wydanie robi Action wydanie.yml, sesja sprawdza gh release view, ręczny znacznik tylko awaryjnie
 - 2026-12-09 rdzen 0.4.13: szablon projektu z .github - Action kontrola (testy: npm/pytest/node tests, gitleaks 8.30.1 na całej historii; brak testów = zielony z notką) i wydanie (po scaleniu PR wydanie-v* znacznik i GitHub Release z docs/INSTRUKCJA.md); nowy_projekt.py kopiuje github/ jako .github/

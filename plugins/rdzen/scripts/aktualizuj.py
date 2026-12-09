@@ -35,7 +35,7 @@ def pluginy():
     except Exception:
         pass
     return ["rdzen", "kierownik", "jakosc", "stack-strona-statyczna", "oszczedzanie", "prompty",
-            "powiadomienia", "panel-postepu", "pasek-kierownika"]
+            "powiadomienia", "pasek-kierownika"]
 
 
 def git(*args, timeout=8):

@@ -545,7 +545,7 @@ function rozbierz(tekst: string): Czesci {
 
 // ---------- Postęp (tabelka na końcu panelu Progress, bez wpisu w czacie) ----------
 const PANEL_P = 'pasek-kierownika-postep'
-const SKRYPT_P = 'scripts/progress.py' // kopia z panel-postepu (identyczność: kontrola_repo.py)
+const SKRYPT_P = 'scripts/progress.py'
 const postep = atom({ plugin: 'pasek-kierownika', key: 'postep' } as const, null as Odczyt | null)
 let postepTrwa = false
 async function odswiezPostep($: EngineInterface) {
