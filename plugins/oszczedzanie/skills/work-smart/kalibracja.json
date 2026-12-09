@@ -1,162 +1,172 @@
 {
- "_opis": "Parametry szacunków dla skilla work-smart (dawniej plan-agentow). Tokeny = tokeny raportowane przez subagenta (subagent_tokens, z cache). Wagi modeli i pojemność okna są przybliżone - koryguj je pomiarami.",
- "tokeny_na_slowo": 1.8,
- "mnoznik_bez_wsadu": 3.3,
- "_mnoznik_bez_wsadu": "zmierzone 15.11: 135 tys. tok. / (23 tys. slow x 1.8) przy ~10 wywolaniach",
- "mnoznik_z_wsadem": 1.8,
- "_mnoznik_z_wsadem": "szacunek (1 odczyt wsadu + zapis); zweryfikuj przy pierwszym uzyciu",
- "tokeny_wyjscia_na_jednostke": 8000,
- "okno_5h_opus_tokeny": 3500000,
- "_okno": "15.11: 3 okna na ~9,5 mln tok. subagentow + sesja glowna; okno nie bylo puste na starcie (praca sesji glownej)",
- "waga_modelu": {
-  "opus": 1.0,
-  "sonnet": 0.5,
-  "haiku": 0.025
- },
- "minuty_na_jednostke": {
-  "opus": 2.5,
-  "sonnet": 1.5,
-  "haiku": 1.0
- },
- "pomiary": [
-  {
-   "data": "2026-11-15",
-   "projekt": "scrap-centrumbadan-ai",
-   "zadanie": "notatki z kursu (transkrypcje + zalaczniki)",
-   "model": "opus",
-   "wsad": false,
-   "jednostki": 46,
-   "slowa_wejscia_srednio": 15000,
-   "tokeny_srednio": 135000,
-   "wywolania_srednio": 10,
-   "minuty_srednio": 2.5
+  "_opis": "Parametry szacunków dla skilla work-smart (dawniej plan-agentow). Tokeny = tokeny raportowane przez subagenta (subagent_tokens, z cache). Wagi modeli i pojemność okna są przybliżone - koryguj je pomiarami.",
+  "tokeny_na_slowo": 1.8,
+  "mnoznik_bez_wsadu": 3.3,
+  "_mnoznik_bez_wsadu": "zmierzone 15.11: 135 tys. tok. / (23 tys. slow x 1.8) przy ~10 wywolaniach",
+  "mnoznik_z_wsadem": 1.8,
+  "_mnoznik_z_wsadem": "szacunek (1 odczyt wsadu + zapis); zweryfikuj przy pierwszym uzyciu",
+  "tokeny_wyjscia_na_jednostke": 8000,
+  "okno_5h_opus_tokeny": 3500000,
+  "_okno": "15.11: 3 okna na ~9,5 mln tok. subagentow + sesja glowna; okno nie bylo puste na starcie (praca sesji glownej)",
+  "waga_modelu": {
+    "opus": 1.0,
+    "sonnet": 0.5,
+    "haiku": 0.025
   },
-  {
-   "data": "2026-11-15",
-   "projekt": "scrap-centrumbadan-ai",
-   "zadanie": "wyciag Q&A z miesiaca sesji",
-   "model": "opus",
-   "wsad": false,
-   "jednostki": 13,
-   "slowa_wejscia_srednio": 38000,
-   "tokeny_srednio": 200000,
-   "wywolania_srednio": 12,
-   "minuty_srednio": 4
+  "minuty_na_jednostke": {
+    "opus": 2.5,
+    "sonnet": 1.5,
+    "haiku": 1.0
   },
-  {
-   "data": "2026-11-15",
-   "projekt": "scrap-centrumbadan-ai",
-   "zadanie": "scalenie 13 wyciagow w FAQ",
-   "model": "opus",
-   "wsad": false,
-   "jednostki": 1,
-   "slowa_wejscia_srednio": 65000,
-   "tokeny_srednio": 415000,
-   "wywolania_srednio": 28,
-   "minuty_srednio": 18
+  "pomiary": [
+    {
+      "data": "2026-11-15",
+      "projekt": "scrap-centrumbadan-ai",
+      "zadanie": "notatki z kursu (transkrypcje + zalaczniki)",
+      "model": "opus",
+      "wsad": false,
+      "jednostki": 46,
+      "slowa_wejscia_srednio": 15000,
+      "tokeny_srednio": 135000,
+      "wywolania_srednio": 10,
+      "minuty_srednio": 2.5
+    },
+    {
+      "data": "2026-11-15",
+      "projekt": "scrap-centrumbadan-ai",
+      "zadanie": "wyciag Q&A z miesiaca sesji",
+      "model": "opus",
+      "wsad": false,
+      "jednostki": 13,
+      "slowa_wejscia_srednio": 38000,
+      "tokeny_srednio": 200000,
+      "wywolania_srednio": 12,
+      "minuty_srednio": 4
+    },
+    {
+      "data": "2026-11-15",
+      "projekt": "scrap-centrumbadan-ai",
+      "zadanie": "scalenie 13 wyciagow w FAQ",
+      "model": "opus",
+      "wsad": false,
+      "jednostki": 1,
+      "slowa_wejscia_srednio": 65000,
+      "tokeny_srednio": 415000,
+      "wywolania_srednio": 28,
+      "minuty_srednio": 18
+    },
+    {
+      "data": "2026-11-15",
+      "projekt": "scrap-centrumbadan-ai",
+      "zadanie": "obserwacja limitu",
+      "uwagi": "10 subagentow Opus naraz: limit 5 h konczyl sie po ok. 20-25 notatkach (~3 mln tokenow raportowanych); 3 okna na caly dzien pracy"
+    },
+    {
+      "data": "2026-11-15",
+      "zadanie": "grupowanie powtórzeń, 38 tematów, wsad",
+      "model": "sonnet/medium",
+      "tryb": "uruchom.ps1 (claude -p), 8 naraz",
+      "slowa_wejscia": 180844,
+      "szacunek_tokeny": 1500000,
+      "wynik_tokeny": 5379287,
+      "tokeny_na_jednostke": 141560,
+      "czas_min": 10,
+      "uwaga": "narzut claude -p ~100k+/wywołanie (większość cache_read) przy małych jednostkach ~5k słów; szacuj narzut na wywołanie, nie tylko słowa"
+    },
+    {
+      "data": "2026-11-15",
+      "zadanie": "test narzutu uruchom.ps1 (1 zdanie streszczenia)",
+      "model": "haiku/low",
+      "tryb": "lekki (--safe-mode --tools) vs pelny",
+      "tokeny": {
+        "lekki": 27811,
+        "pelny": 128857
+      },
+      "tury": 3,
+      "uwaga": "output tez nizszy (457 vs 844) - safe-mode wylacza styl odpowiedzi"
+    },
+    {
+      "data": "2026-11-16",
+      "projekt": "nauka",
+      "zadanie": "opisy materialow 2-3 zdania (wsad 13 tys. slow, 19 pozycji)",
+      "model": "sonnet",
+      "wsad": true,
+      "tryb": "lekki (safe-mode, Read+Write)",
+      "jednostki": 1,
+      "slowa_wejscia_srednio": 13000,
+      "tokeny_srednio": 138776,
+      "wywolania_srednio": 4,
+      "minuty_srednio": 0.6,
+      "uwaga": "szacunek 90 tys. zanizony 1.55x: wsad 106 tys. znakow czytany w 2 Read + kazda tura ponownie czyta kontekst"
+    },
+    {
+      "data": "2026-11-20",
+      "projekt": "003nauka",
+      "zadanie": "notatki z kursu (5 transkrypcji .srt, 3 h)",
+      "model": "sonnet",
+      "wsad": false,
+      "jednostki": 1,
+      "slowa_wejscia_srednio": 22000,
+      "tokeny_srednio": 169718,
+      "wywolania_srednio": 14,
+      "minuty_srednio": 3,
+      "uwagi": "subagent Agent bez skilla; narzut startu 62 tys.; cache_read 1,39 mln, cache_write 169 tys., wyjscie 23 tys.; jedno wywolanie z wsadem szacunkowo ~4x taniej"
+    },
+    {
+      "data": "2026-12-08",
+      "projekt": "007srodowisko-d",
+      "zadanie": "analiza 19 modow z 15 repo (README wszystkich, kod ok. 9 kandydatow, skan bezpieczenstwa skryptem, 2 testy claude plugin test)",
+      "model": "opus/medium",
+      "tryb": "ta sesja, bez subagentow, skrypty gh api + grep",
+      "szacunek": "Ekstra ~40% okna 5h, ~12% tygodnia",
+      "wynik": "~8% okna 5h (50->58%), ~1% tygodnia (80->81%)",
+      "uwagi": "README pobrane skryptem (27 tys. slow) i czytane w paczkach; kod czytany fragmentami po grep. Szacunek dla pracy w sesji glownej zawyzony ~5x."
+    },
+    {
+      "data": "2026-12-08",
+      "projekt": "007srodowisko-d",
+      "zadanie": "analiza 5 modow z 4 repo (runda 2; 3 repo pominiete jako duplikaty): README ~11 tys. slow, kod fragmentami po grep, skan bezpieczenstwa",
+      "model": "opus/medium",
+      "tryb": "ta sesja, bez subagentow, doradca 1x",
+      "szacunek": "5-7% okna 5h, ~1% tygodnia",
+      "wynik": "~5% okna 5h (64->69%), ~1% tygodnia (81->82%)",
+      "uwagi": "Szacunek trafny po kalibracji z rundy 1. Najwiecej tokenow: README skins (3,5 tys. slow) i terminal-browser - mozna bylo uciac po sekcji instalacji."
+    },
+    {
+      "data": "2026-12-08",
+      "projekt": "007srodowisko-d",
+      "zadanie": "test na zywo moda time-machine: claude -p tworzy 1 plik w repo git, mod robi zdjecia stanu",
+      "model": "haiku",
+      "tryb": "claude -p silnikiem aplikacji 2.1.335, --tools Write, bez --safe-mode (potrzebne pluginy), bez doradcy",
+      "szacunek": "60-90 tys. tokenow, ponizej 1% okna 5h",
+      "wynik": "0,002 USD; cache_write 9,5 tys., cache_read 16,7 tys., wyjscie 247",
+      "uwagi": "--tools Write tnie narzut startu do ~26 tys. mimo wtyczek; szacunek zawyzony ~3x. Flaga --advisor none nie istnieje (blad)."
+    },
+    {
+      "data": "2026-12-09",
+      "projekt": "007srodowisko-d",
+      "zadanie": "audyt 4 modow (tokeny, tresc, widoki) i plan poprawek: kod fragmentami po grep (~18 tys. slow zrodel, przeczytane ~1100 linii), koszty z 159 transkrypcji skryptem, uruchomienie progress.py, 2 zrzuty przegladarki",
+      "model": "opus, effort sesji max",
+      "tryb": "ta sesja, bez subagentow, bez doradcy",
+      "szacunek": "5-8% okna 5h, ~1% tygodnia",
+      "wynik": "~14% okna 5h (okno zresetowalo sie na starcie: 0->14%), ~2% tygodnia (16->18%); kontekst 90->273 tys.",
+      "uwagi": "Szacunek zanizony ~2x: effort max (myslenie liczone jak wyjscie), 3 skille wczytane w trakcie (work-smart, przegladarka, computer-use) + schematy computer-use, ~1100 linii kodu. Przy pracy w sesji glownej uwzglednij effort sesji (max ok. 2x medium)."
+    },
+    {
+      "data": "2026-12-09",
+      "projekt": "007srodowisko-d",
+      "zadanie": "wdrozenie poprawek modow: ok. 20 zmian w register.tsx paska (1400 linii czytane raz w calosci), progress.py (2 poprawki + nowa komenda), time-machine, KATALOG x2, testy, 3 wydania, sync claude.ai przegladarka",
+      "model": "opus 5.5, effort sesji niski/medium",
+      "tryb": "ta sesja, bez subagentow, doradca 1x na starcie",
+      "szacunek": "35-50% okna 5h",
+      "wynik": "13% okna 5h (30->43%), 2% tygodnia (22->24%); kontekst 90->250 tys.",
+      "uwagi": "Szacunek zawyzony ~3x: edycje punktowe (Edit) zamiast przepisywania plikow, jeden odczyt duzego pliku, testy skryptem. Przy wdrozeniu wg gotowego planu w sesji glownej: ok. 0,5-0,7% okna 5h na jedna poprawke."
+    }
+  ],
+  "_waga_modelu": "15.11 wg cennika API (Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5 0,10/0,50 USD za mln; Haiku x5 powyzej 100 tys. tokenow promptu). Wczesniej sonnet 0.2, haiku 0.07. Wagi limitu abonamentu nieznane - koryguj pomiarami.",
+  "narzut_claude_p_na_ture": {
+    "lekki_safe_mode": 9000,
+    "pelny": 43000
   },
-  {
-   "data": "2026-11-15",
-   "projekt": "scrap-centrumbadan-ai",
-   "zadanie": "obserwacja limitu",
-   "uwagi": "10 subagentow Opus naraz: limit 5 h konczyl sie po ok. 20-25 notatkach (~3 mln tokenow raportowanych); 3 okna na caly dzien pracy"
-  },
-  {
-   "data": "2026-11-15",
-   "zadanie": "grupowanie powtórzeń, 38 tematów, wsad",
-   "model": "sonnet/medium",
-   "tryb": "uruchom.ps1 (claude -p), 8 naraz",
-   "slowa_wejscia": 180844,
-   "szacunek_tokeny": 1500000,
-   "wynik_tokeny": 5379287,
-   "tokeny_na_jednostke": 141560,
-   "czas_min": 10,
-   "uwaga": "narzut claude -p ~100k+/wywołanie (większość cache_read) przy małych jednostkach ~5k słów; szacuj narzut na wywołanie, nie tylko słowa"
-  },
-  {
-   "data": "2026-11-15",
-   "zadanie": "test narzutu uruchom.ps1 (1 zdanie streszczenia)",
-   "model": "haiku/low",
-   "tryb": "lekki (--safe-mode --tools) vs pelny",
-   "tokeny": {
-    "lekki": 27811,
-    "pelny": 128857
-   },
-   "tury": 3,
-   "uwaga": "output tez nizszy (457 vs 844) - safe-mode wylacza styl odpowiedzi"
-  },
-  {
-   "data": "2026-11-16",
-   "projekt": "nauka",
-   "zadanie": "opisy materialow 2-3 zdania (wsad 13 tys. slow, 19 pozycji)",
-   "model": "sonnet",
-   "wsad": true,
-   "tryb": "lekki (safe-mode, Read+Write)",
-   "jednostki": 1,
-   "slowa_wejscia_srednio": 13000,
-   "tokeny_srednio": 138776,
-   "wywolania_srednio": 4,
-   "minuty_srednio": 0.6,
-   "uwaga": "szacunek 90 tys. zanizony 1.55x: wsad 106 tys. znakow czytany w 2 Read + kazda tura ponownie czyta kontekst"
-  },
-  {
-   "data": "2026-11-20",
-   "projekt": "003nauka",
-   "zadanie": "notatki z kursu (5 transkrypcji .srt, 3 h)",
-   "model": "sonnet",
-   "wsad": false,
-   "jednostki": 1,
-   "slowa_wejscia_srednio": 22000,
-   "tokeny_srednio": 169718,
-   "wywolania_srednio": 14,
-   "minuty_srednio": 3,
-   "uwagi": "subagent Agent bez skilla; narzut startu 62 tys.; cache_read 1,39 mln, cache_write 169 tys., wyjscie 23 tys.; jedno wywolanie z wsadem szacunkowo ~4x taniej"
-  },
-  {
-   "data": "2026-12-08",
-   "projekt": "007srodowisko-d",
-   "zadanie": "analiza 19 modow z 15 repo (README wszystkich, kod ok. 9 kandydatow, skan bezpieczenstwa skryptem, 2 testy claude plugin test)",
-   "model": "opus/medium",
-   "tryb": "ta sesja, bez subagentow, skrypty gh api + grep",
-   "szacunek": "Ekstra ~40% okna 5h, ~12% tygodnia",
-   "wynik": "~8% okna 5h (50->58%), ~1% tygodnia (80->81%)",
-   "uwagi": "README pobrane skryptem (27 tys. slow) i czytane w paczkach; kod czytany fragmentami po grep. Szacunek dla pracy w sesji glownej zawyzony ~5x."
-  },
-  {
-   "data": "2026-12-08",
-   "projekt": "007srodowisko-d",
-   "zadanie": "analiza 5 modow z 4 repo (runda 2; 3 repo pominiete jako duplikaty): README ~11 tys. slow, kod fragmentami po grep, skan bezpieczenstwa",
-   "model": "opus/medium",
-   "tryb": "ta sesja, bez subagentow, doradca 1x",
-   "szacunek": "5-7% okna 5h, ~1% tygodnia",
-   "wynik": "~5% okna 5h (64->69%), ~1% tygodnia (81->82%)",
-   "uwagi": "Szacunek trafny po kalibracji z rundy 1. Najwiecej tokenow: README skins (3,5 tys. slow) i terminal-browser - mozna bylo uciac po sekcji instalacji."
-  },
-  {
-   "data": "2026-12-08",
-   "projekt": "007srodowisko-d",
-   "zadanie": "test na zywo moda time-machine: claude -p tworzy 1 plik w repo git, mod robi zdjecia stanu",
-   "model": "haiku",
-   "tryb": "claude -p silnikiem aplikacji 2.1.335, --tools Write, bez --safe-mode (potrzebne pluginy), bez doradcy",
-   "szacunek": "60-90 tys. tokenow, ponizej 1% okna 5h",
-   "wynik": "0,002 USD; cache_write 9,5 tys., cache_read 16,7 tys., wyjscie 247",
-   "uwagi": "--tools Write tnie narzut startu do ~26 tys. mimo wtyczek; szacunek zawyzony ~3x. Flaga --advisor none nie istnieje (blad)."
-  },
-  {
-   "data": "2026-12-09",
-   "projekt": "007srodowisko-d",
-   "zadanie": "audyt 4 modow (tokeny, tresc, widoki) i plan poprawek: kod fragmentami po grep (~18 tys. slow zrodel, przeczytane ~1100 linii), koszty z 159 transkrypcji skryptem, uruchomienie progress.py, 2 zrzuty przegladarki",
-   "model": "opus, effort sesji max",
-   "tryb": "ta sesja, bez subagentow, bez doradcy",
-   "szacunek": "5-8% okna 5h, ~1% tygodnia",
-   "wynik": "~14% okna 5h (okno zresetowalo sie na starcie: 0->14%), ~2% tygodnia (16->18%); kontekst 90->273 tys.",
-   "uwagi": "Szacunek zanizony ~2x: effort max (myslenie liczone jak wyjscie), 3 skille wczytane w trakcie (work-smart, przegladarka, computer-use) + schematy computer-use, ~1100 linii kodu. Przy pracy w sesji glownej uwzglednij effort sesji (max ok. 2x medium)."
-  }
- ],
- "_waga_modelu": "15.11 wg cennika API (Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5 0,10/0,50 USD za mln; Haiku x5 powyzej 100 tys. tokenow promptu). Wczesniej sonnet 0.2, haiku 0.07. Wagi limitu abonamentu nieznane - koryguj pomiarami.",
- "narzut_claude_p_na_ture": {
-  "lekki_safe_mode": 9000,
-  "pelny": 43000
- },
- "_narzut": "15.11 test uruchom.ps1, haiku/low, 3 tury: lekki 27 811 tok., pelny 128 857 tok. (-78%), wynik identyczny. Wczesniejszy wpis ~100k/wywolanie dotyczyl trybu pelnego."
+  "_narzut": "15.11 test uruchom.ps1, haiku/low, 3 tury: lekki 27 811 tok., pelny 128 857 tok. (-78%), wynik identyczny. Wczesniejszy wpis ~100k/wywolanie dotyczyl trybu pelnego."
 }
