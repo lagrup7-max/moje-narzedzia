@@ -93,48 +93,6 @@ test('(e) Reflect: poprawka → pasek z pytaniem; Zapamiętaj wysyła prośbę; 
   await ui.unmount()
 })
 
-test('(f) /brain-dump: Sonnet porządkuje, wynik dopisany do docs/INBOX.md', async ($, on) => {
-  sklep(on as never)
-  mock.clock(on)
-  on('ui.status', () => ({ value: undefined }) as never)
-  on('ui.toast', () => ({ value: undefined }) as never)
-  const wyslane: string[] = []
-  on('prompt.submit', (_, e) => {
-    wyslane.push((e as never as { text: string }).text)
-    return e as never
-  })
-  const pliki: Record<string, string> = {}
-  on('fs.read', (_, e) => {
-    const p = (e as never as { path: string }).path
-    if (!(p in pliki)) return { deny: 'ENOENT' } as never
-    return { value: pliki[p] } as never
-  })
-  on('fs.write', (_, e) => {
-    const w = e as never as { path: string; text: string }
-    pliki[w.path] = w.text
-    return { value: undefined } as never
-  })
-  on('model.complete', () => ({ value: { isAnswered: true, text: '### Zadania\n- [ ] kupić domenę', model: 'claude-sonnet-5-5', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }) as never)
-  const r = (await $.command.run({ command: 'brain-dump', args: 'trzeba by kupić domenę chyba' } as never)) as never as { text: string }
-  expect(r.text).toContain('docs/INBOX.md')
-  const inbox = Object.entries(pliki).find(([k]) => k.endsWith('INBOX.md'))?.[1] ?? ''
-  expect(inbox).toContain('kupić domenę')
-  expect(inbox).toContain('# INBOX')
-  const pusty = (await $.command.run({ command: 'brain-dump', args: '' } as never)) as never as { text: string }
-  expect(pusty.text).toContain('Użycie')
-  // 0.1.1: długa luźna wiadomość → brain dump sam, wiadomość bez zmian; krótka i kod - nic
-  for (const k of Object.keys(pliki)) if (k.endsWith('INBOX.md')) delete pliki[k]
-  const dluga = 'No więc myślę, że trzeba by kupić domenę i zrobić stronę dla firmy. '.repeat(30)
-  await $.prompt.submit({ text: dluga } as never)
-  expect(wyslane.at(-1)).toBe(dluga)
-  await new Promise(r => setTimeout(r, 50))
-  expect(Object.entries(pliki).find(([k]) => k.endsWith('INBOX.md'))?.[1] ?? '').toContain('kupić domenę')
-  for (const k of Object.keys(pliki)) if (k.endsWith('INBOX.md')) delete pliki[k]
-  await $.prompt.submit({ text: '```\n' + 'const x = {a: 1};\n'.repeat(200) + '```' } as never)
-  await new Promise(r => setTimeout(r, 50))
-  expect(Object.keys(pliki).some(k => k.endsWith('INBOX.md'))).toBe(false)
-})
-
 test('(e) Reflect 0.1.1: poprawka w środku zdania też wywołuje pasek', async ($, on) => {
   sklep(on as never)
   on('prompt.submit', (_, e) => e as never)

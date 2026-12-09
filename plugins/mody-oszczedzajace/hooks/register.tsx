@@ -4,12 +4,11 @@
 //      + wskazówkę, jak doczytać fragment (Read z offset/limit). Kod źródłowy nigdy nie jest streszczany.
 //  (e) Reflect: polecenie wyglądające na poprawkę → pod koniec tury pasek pyta „Zapamiętać jako zasadę?”;
 //      zapis robi Claude dopiero po kliknięciu, zgodnie z minami (CLAUDE.md tylko z kopią .bak i diffem). Bez modelu.
-//  (f) /brain-dump <myśli>: Sonnet porządkuje luźny tekst (zadania, decyzje, pytania, pomysły) i dopisuje do
-//      docs/INBOX.md projektu - główny model nie płaci za to ani tokena.
+//  (f) brain dump - usunięty w 0.3.0 (użytkownik 10.12): notatki docs/INBOX.md lądowały w złych repozytoriach.
 //  (g) Uporządkuj (0.2.0, użytkownik 09.12): długa wiadomość (dyktowana) → po Enterze okienko „Uporządkować?”;
 //      tak = Sonnet układa ją w strukturę i zadaje 1-3 pytania z odpowiedziami do kliknięcia, wynik wraca do pola
 //      (przeglądasz i wysyłasz Enterem); nie = wiadomość idzie bez zmian.
-// Każdy mod da się wyłączyć: /mody-oszczedzajace (lista), /mody-oszczedzajace off zrzuty|router|reflect|dump|porzadkuj.
+// Każdy mod da się wyłączyć: /mody-oszczedzajace (lista), /mody-oszczedzajace off zrzuty|router|reflect|porzadkuj.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 import type { Poprawka } from '../types'
@@ -18,13 +17,13 @@ const poprawka = atom({ plugin: 'mody-oszczedzajace', key: 'poprawka' } as const
 
 const MODEL_ROUTER = 'claude-sonnet-5-5' // jakość przed oszczędnością (07.12): Sonnet, nie Haiku
 const K_WYL = 'wylaczone'
-const MODY = ['zrzuty', 'router', 'reflect', 'dump', 'porzadkuj'] as const
+const MODY = ['zrzuty', 'router', 'reflect', 'porzadkuj'] as const
 type Mod = (typeof MODY)[number]
 
 const PROG_ROUTERA = 30_000 // znaków (~8 tys. tokenów); 0.1.2: Read sam ucina duży plik do ~37 tys. znaków, więc próg 60 tys. nigdy nie działał
 // tylko dokumenty do czytania; HTML, JSON, YAML, XML to pliki do edycji albo dane z dokładnymi wartościami - nigdy streszczenia
 const DOKUMENTY = /\.(md|markdown|txt|log|csv|tsv|srt|vtt|rst)$/i
-// pliki, które agent edytuje: pamięć i konfiguracja projektu, cały docs/ (STAN, plany, audyty, INBOX)
+// pliki, które agent edytuje: pamięć i konfiguracja projektu, cały docs/ (STAN, plany, audyty)
 const NIE_RUSZAJ = /(^|[\\/])(CLAUDE|AGENTS|README|CHANGELOG|SKILL|MEMORY)\.md$|(^|[\\/])(docs|\.claude|memory)[\\/]/i
 // notatki raz na plik w danej wersji (ścieżka + długość): drugi odczyt nie płaci za Sonnet ponownie
 const pamiecNotatek = new Map<string, string>()
@@ -33,8 +32,7 @@ const pamiecNotatek = new Map<string, string>()
 // 0.1.1: początek wiadomości ALBO typowy zwrot w dowolnym miejscu (poprawki użytkownika rzadko zaczynają się od „nie”)
 const POPRAWKA = /^\s*(nie[,!. ]|nie tak|źle|zle|błąd|to nie|zamiast\b)|\b(zawsze|nigdy|nie rób|nie używaj|nie powinien|nie powinno|przestań|pamiętaj|od teraz|na przyszłość|mówiłem|mówiłam|prosiłem|prosiłam|powinien|powinno|ma być|nie ma być|zrób tak,? żeby|następnym razem|automatycznie)\b/i
 
-// brain dump automatyczny (0.1.1, użytkownik 11.12): długa, luźna wiadomość → Sonnet w tle porządkuje do docs/INBOX.md.
-// Wiadomość trafia do Claude bez zmian; pomijane: komendy, kod, wklejki.
+// długa, luźna wiadomość (próg Uporządkuj); pomijane: komendy, kod, wklejki
 const PROG_DUMP = 1500
 const wygladaNaProze = (t: string) =>
   t.length >= PROG_DUMP && !t.startsWith('/') && !t.startsWith('Reflect:') && !/```|<pasted_content|<!-- reply/.test(t) &&
@@ -68,32 +66,6 @@ Nie dodawaj niczego spoza dokumentu. Plik: ${sciezka}
 ${tresc.slice(0, 400_000)}
 </dokument>`
   return $.model.complete({ model: MODEL_ROUTER, prompt, maxTokens: 3000, timeoutMs: 120_000 })
-}
-
-// ---------- (f) brain dump ----------
-async function brainDump($: EngineInterface, tekst: string): Promise<string> {
-  const prompt = `Uporządkuj luźną notatkę użytkownika (dyktowaną lub pisaną w biegu). Po polsku, bez dopisywania faktów.
-Dokładnie te sekcje, pomijając puste: "Zadania" (lista - [ ] …), "Decyzje", "Pytania do wyjaśnienia", "Pomysły", "Inne".
-Krótko, każda pozycja jednym zdaniem. Bez wstępu i podsumowania.
-
-<notatka>
-${tekst.slice(0, 60_000)}
-</notatka>`
-  const r = await $.model.complete({ model: MODEL_ROUTER, prompt, maxTokens: 2000, timeoutMs: 90_000 })
-  if (!r.isAnswered) return `Brain dump: model nie odpowiedział (${r.reason}). Notatka nie została zapisana.`
-  const teraz = new Date(await $.clock.now())
-  const p = (n: number) => String(n).padStart(2, '0')
-  const data = `${teraz.getFullYear()}-${p(teraz.getMonth() + 1)}-${p(teraz.getDate())} ${p(teraz.getHours())}:${p(teraz.getMinutes())}`
-  const plik = 'docs/INBOX.md'
-  let stare = ''
-  try {
-    stare = await $.fs.read(plik)
-  } catch {
-    stare = '# INBOX\n\nNotatki z /brain-dump (porządkuje Sonnet). Przejrzyj i przenieś do STAN.md albo skasuj.\n'
-  }
-  const wpis = `\n## ${data}\n\n${r.text.trim()}\n`
-  await $.fs.write(plik, `${stare.replace(/\s*$/, '\n')}${wpis}`)
-  return `Zapisano w ${plik}:\n${wpis}`
 }
 
 // ---------- (g) Uporządkuj ----------
@@ -160,16 +132,10 @@ async function zapiszRegule($: EngineInterface, tekst: string) {
   $.ui.toast(f.isFilled ? 'Reflect: prośba jest w polu - naciśnij Enter' : 'Reflect: nie udało się wysłać prośby')
 }
 
-// (e) Reflect i (f) brain dump: tylko obserwują wysyłaną wiadomość
+// (e) Reflect: tylko obserwuje wysyłaną wiadomość
 async function obserwuj<T>($: EngineInterface, tekst: string, dalej: () => Promise<T>): Promise<T> {
     try {
       const t = tekst.trim()
-      if (wygladaNaProze(t) && (await wlaczony($, 'dump'))) {
-        $.ui.status('Brain dump: Sonnet porządkuje wiadomość do docs/INBOX.md')
-        void brainDump($, t)
-          .then(w => $.ui.toast(w.startsWith('Zapisano') ? 'Brain dump: długa wiadomość uporządkowana w docs/INBOX.md' : w))
-          .catch(() => $.ui.toast('Brain dump: nie udało się zapisać'))
-      }
       const zwykly = t.length >= 8 && t.length <= 1500 && !t.startsWith('/') && !t.startsWith('Reflect:')
       if (zwykly && POPRAWKA.test(t) && (await wlaczony($, 'reflect'))) {
         await update($, poprawka, () => ({ tekst: t, at: Date.now() }))
@@ -185,8 +151,7 @@ async function obserwuj<T>($: EngineInterface, tekst: string, dalej: () => Promi
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     try {
-      await $.command.register({ name: 'brain-dump', description: 'Luźne myśli → Sonnet porządkuje → docs/INBOX.md (bez kosztu głównego modelu)' })
-      await $.command.register({ name: 'mody-oszczedzajace', description: 'Stan modów oszczędzających; off/on zrzuty|router|reflect|dump' })
+      await $.command.register({ name: 'mody-oszczedzajace', description: 'Stan modów oszczędzających; off/on zrzuty|router|reflect|porzadkuj' })
     } catch {
       // rejestracja komend nie może zatrzymać startu
     }
@@ -250,7 +215,7 @@ export const register: Register = on => {
     }
   })
 
-  // (e) Reflect + (f) brain dump + (g) Uporządkuj - jeden hook (silnik nie pozwala na dwa bez matchera)
+  // (e) Reflect + (g) Uporządkuj - jeden hook (silnik nie pozwala na dwa bez matchera)
   on('prompt.submit', async ($, e, next) => {
     const t = e.text.trim()
     if (e.origin?.kind === 'plugin' || t === wpisanyPrzezMod.trim() || !wygladaNaProze(t) || !(await wlaczony($, 'porzadkuj'))) return obserwuj($, e.text, () => next(e))
@@ -296,17 +261,6 @@ export const register: Register = on => {
     )
   })
 
-  on('command.run', { command: 'brain-dump' }, async ($, e) => {
-    const tekst = e.args.trim()
-    if (!tekst) return { text: 'Użycie: /brain-dump <luźne myśli, choćby chaotyczne>. Sonnet je uporządkuje i dopisze do docs/INBOX.md.' }
-    if (!(await wlaczony($, 'dump'))) return { text: 'Brain dump jest wyłączony: /mody-oszczedzajace on dump' }
-    try {
-      return { text: await brainDump($, tekst) }
-    } catch (err) {
-      return { text: `Brain dump: błąd zapisu (${String(err).slice(0, 200)})` }
-    }
-  })
-
   on('command.run', { command: 'mody-oszczedzajace' }, async ($, e) => {
     const [akcja, mod] = e.args.trim().split(/\s+/)
     let wyl = lista<string>(await $.store.get(K_WYL))
@@ -318,7 +272,6 @@ export const register: Register = on => {
       zrzuty: 'zrzuty przeglądarki w skali 0,5',
       router: `input-router: dokumenty ≥ ${PROG_ROUTERA / 1000} tys. znaków → notatki ${MODEL_ROUTER}`,
       reflect: 'Reflect: poprawka → pytanie o stałą zasadę',
-      dump: '/brain-dump → docs/INBOX.md',
       porzadkuj: `Uporządkuj: wiadomość ≥ ${PROG_DUMP} znaków → pytanie, Sonnet układa i dopytuje`,
     }
     return { text: MODY.map(m => `${wyl.includes(m) ? '○ wył.' : '● wł. '} ${m} - ${opis[m]}`).join('\n') + '\nZmiana: /mody-oszczedzajace off|on <nazwa>' }
