@@ -992,7 +992,7 @@ export const register: Register = on => {
       `${nag?.polecen ?? 0} ${prompty(nag?.polecen ?? 0)}`,
       nag?.ostatnia ? `ostatni ${czas(teraz - nag.ostatnia)} temu` : null,
       l ? `sesja ${czas(teraz - l.start)}` : null,
-      nag?.tokCache || nag?.tokIn || nag?.tokOut ? `Tokeny cache/in/out ${tok(nag.tokCache ?? 0)}|${tok(nag.tokIn ?? 0)}|${tok(nag.tokOut ?? 0)}` : null,
+      nag?.tokCache || nag?.tokIn || nag?.tokOut ? `tokeny cache/in/out ${tok(nag.tokCache ?? 0)}|${tok(nag.tokIn ?? 0)}|${tok(nag.tokOut ?? 0)}` : null,
       l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null,
       h5Tej,
       nag?.trafienia != null ? `cache ${nag.trafienia}%` : null,
