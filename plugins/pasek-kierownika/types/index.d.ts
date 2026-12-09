@@ -19,6 +19,7 @@ export type Liczniki = {
 export type Naglowek = {
   projekt: string
   galaz: string | null
+  git?: boolean // A12: folder jest w repozytorium git (także przy odłączonym HEAD)
   model: string
   polecen: number
   ostatnia: number | null
@@ -50,16 +51,24 @@ export type Agenci = { aktywne: number; czekaja: string[] }
 
 // Progress rdzeń (0.3.20): karty subagentów, „paragony” tur głównej sesji, decyzje o uprawnieniach. Listy przycięte do 30.
 export type AgentKarta = { id: string; opis: string; typ: string; stan: 'działa' | 'czeka' | 'gotowy' | 'błąd'; narzedzie: string; od: number; koniec: number | null }
-export type Paragon = { turnId: string; tekst: string; od: number; ms: number; narzedzia: number; edycje: number; bledy: number; agenci: number; powod: string }
+// B10 (0.3.41): tokeny, koszt, trafienia cache i model tury - opcjonalne, starsze paragony ich nie mają
+export type Paragon = { turnId: string; tekst: string; od: number; ms: number; narzedzia: number; edycje: number; bledy: number; agenci: number; powod: string; tok?: { odc: number; zap: number; in: number; out: number }; koszt?: number; trafienia?: number | null; model?: string }
 export type Zgoda = { czas: number; narzedzie: string; polecenie: string; decyzja: 'allow' | 'ask' | 'deny'; zrodlo: string; agent: boolean }
 
 // Dodatki (0.3.36, decyzje 9-11 z rozdz. 12): zmienione pliki tej sesji (najnowsze pierwsze) i puls innych sesji z paskiem (w store, wspólnym dla sesji konta).
 export type Plik = { sciezka: string; ile: number; czas: number }
 export type Puls = { sesja: string; projekt: string; ostatni: number; prompty: number }
+// B9: tokeny okresów z progress.py tokeny: okres -> modele [odczyt, zapis, wejście, wyjście], sesje, tury
+export type OkresTok = { modele: Record<string, number[]>; sesje: number; tury: number }
+export type Tokeny = { at: number; okresy: Record<string, OkresTok> | null; blad: string }
 export type Rozwin = { postep: boolean; historia: boolean; zgody: boolean; etap: boolean; kontekst: boolean; pliki: boolean; czaty: boolean }
 
 declare module 'claude-code' {
   interface PluginState {
+    // A12: odczyt potwierdzenia z time-machine (licznik otwarć panelu sygnałem paska); pisze tylko time-machine
+    'time-machine': {
+      otwarciaSygnalem: number
+    }
     'pasek-kierownika': {
       liczniki: Liczniki | null
       h5sesja: H5Sesja | null
@@ -80,6 +89,10 @@ declare module 'claude-code' {
       tura: Paragon | null
       zgody: Zgoda[]
       pliki: Plik[]
+      poEnd: boolean
+      potwierdzWyczysc: boolean
+      tokeny: Tokeny | null
+      sygnalTM: number
     }
   }
 }

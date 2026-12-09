@@ -21,29 +21,30 @@ test('licznik subagentów przy Progress, „zgoda” przy okienku zgody', async 
   on('classic.PermissionRequest', () => ({}))
 
   const ui = await $.ui.mount(PASEK)
-  const progress = async () => (await ui.find({ key: 'etap' }))?.text ?? ''
-  expect(await progress()).toBe('Progress')
+  // B8.4: na przycisku ikona i dane sesji; licznik subagentów na końcu
+  const progress = async () => ((await ui.find({ key: 'etap' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  expect(await progress()).toBe('▤ 0 pyt.')
 
   // narzędzie subagenta odświeża licznik: 2 w pracy (zakończony się nie liczy)
   await $.tool.call({ tool: 'Bash', command: 'ls', agentId: 'a1' })
   await zegar.advance(0)
-  expect((await progress()).replace(/\s+/g, ' ')).toBe('Progress ·2')
+  expect((await progress()).replace(/\s+/g, ' ')).toBe('▤ 0 pyt. ·2')
 
   // okienko zgody dla subagenta a1 → „zgoda”
   await $.classic.PermissionRequest({ tool_name: 'Bash', tool_input: {}, agent_id: 'a1' })
   await zegar.advance(0)
-  expect((await progress()).replace(/\s+/g, ' ')).toBe('Progress ·2 zgoda')
+  expect((await progress()).replace(/\s+/g, ' ')).toBe('▤ 0 pyt. ·2 zgoda')
 
   // po narzędziu a1 (decyzja zapadła) „zgoda” znika
   await $.tool.call({ tool: 'Bash', command: 'ls', agentId: 'a1' })
   await zegar.advance(0)
-  expect((await progress()).replace(/\s+/g, ' ')).toBe('Progress ·2')
+  expect((await progress()).replace(/\s+/g, ' ')).toBe('▤ 0 pyt. ·2')
 
   // wszyscy skończyli → sam „Progress”
   wPracy = []
   await $.tool.call({ tool: 'Bash', command: 'ls', agentId: 'a2' })
   await zegar.advance(0)
-  expect(await progress()).toBe('Progress')
+  expect(await progress()).toBe('▤ 0 pyt.')
   await ui.unmount()
 })
 
@@ -100,20 +101,28 @@ test('po Stop przyciski wpisują tekst w pole zamiast milczeć', async ($, on) =
   await ui.unmount()
 })
 
-test('Progress: przycisk Time Machine otwiera /timeline w osobnym wywołaniu zegara', async ($, on) => {
+test('Progress: Time Machine - sygnał, a bez odpowiedzi po 3 s komenda /timeline (A12)', async ($, on) => {
   const zegar = mock.clock(on)
   const komendy: string[] = []
   on('agent.list', () => ({ value: [] }))
   on('ui.log', () => ({ value: undefined }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: 'true\n', stderr: '' } }))
+  on('session.cwd', () => ({ value: '/repo' }))
+  on('session.model', () => ({ value: 'claude-opus-5-5' }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
   on('command.run', (_, e) => {
     komendy.push(e.command)
     return { text: 'ok' }
   })
+  // pierwsze polecenie czyta nagłówek: git rev-parse mówi „w repozytorium”
+  await $.prompt.submit({ text: 'start', wait: false, origin: { kind: 'composer' } })
+  await zegar.advance(0)
   const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
   expect((await ui.find({ key: 'timeline' }))?.text ?? '').toContain('Time Machine')
   await ui.press({ key: 'timeline' })
-  expect(komendy).toEqual([])
   await zegar.advance(5)
+  expect(komendy).toEqual([]) // najpierw tylko sygnał w stanie paska
+  await zegar.advance(3100)
   expect(komendy).toEqual(['timeline'])
   await ui.unmount()
 })
@@ -219,7 +228,7 @@ test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez 
 
   const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
   // edycja pliku → lista „Aktywność plików”; koniec tury zapisuje puls sesji w store
-  await $.tool.call({ tool: 'Edit', file_path: 'D:/x/a.txt', old_string: 'a', new_string: 'b' } as never)
+  await $.tool.call({ tool: 'Edit', file_path: '/x/a.txt', old_string: 'a', new_string: 'b' } as never)
   await $.turn.start({ text: 'Popraw', turnId: 't1' } as never)
   await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
   await zegar.advance(0)
@@ -246,5 +255,40 @@ test('Progress: Kontekst i cache, Aktywność plików, Inne czaty (zwijane, bez 
   await ui.press({ key: 'rozwin-kontekst' })
   await zegar.advance(0)
   expect((await ui.find({ type: 'Text', text: /Od restartu/ }))?.text).toBeDefined()
+  await ui.unmount()
+})
+
+test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  const ui = await $.ui.mount(PASEK)
+  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  expect(await clear()).toBe('⌫')
+  expect(await ui.find({ key: 'end-pytanie' })).toBeUndefined() // End? usunięty
+  await $.prompt.submit({ text: '/end', wait: false, origin: { kind: 'composer' } })
+  await zegar.advance(0)
+  expect(await clear()).toBe('⌫ bezpiecznie')
+  await $.prompt.submit({ text: 'jeszcze jedno', wait: false, origin: { kind: 'composer' } })
+  await zegar.advance(0)
+  expect(await clear()).toBe('⌫')
+  await ui.unmount()
+})
+
+test('Historia tur: pod turą tokeny i koszt po polsku (B10)', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: 'ok', usage: [{ input_tokens: 10, output_tokens: 1000, cache_read_input_tokens: 100000, cache_creation_input_tokens: 2000 }] }))
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  await $.turn.start({ text: 'Policz', turnId: 't1' } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't1', reason: 'answer' } as never)
+  await zegar.advance(0)
+  const t = ((await ui.find({ key: 'paragon-0' }))?.text ?? '').replace(/\s+/g, ' ')
+  expect(t).toContain('odczyt 100k · zapis 2k · wejście 10 · wyjście 1k →')
+  expect(t).toMatch(/\d,\d\d \$/)
+  expect(t).toContain('cache 98%')
   await ui.unmount()
 })

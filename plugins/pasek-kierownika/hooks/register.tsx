@@ -1,31 +1,28 @@
-// pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N pyt. czas $sesja %5h · $ostatniej odpowiedzi (tokeny ważone stawkami) ca (odczyt cache), in, za (zapis cache), out · C trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
-// linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
-// linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
+// pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), układ B8.4 (użytkownik 09.12), 3 rzędy:
+// rząd 1: przycisk Progress (ikona niebieska) z danymi sesji „3 pyt. 1h 12m 5,88$ (23% z 5h) · ost. 1,90$ · C 99%”
+//   (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z docs/STAN.md, subagenci, Postęp, historia tur z tokenami, zgody, kontekst z tabelą tokenów)
+// rząd 2 (obramowane pigułki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache
+// rząd 3: Tools (ikona niebieska) · Explain (ikona żółta) · /end (ikona zielona, wyróżniony od 30%) · /clear (ikona szara, zielona po /end) · Continue · Do it (ikona + napis, żółte)
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
-// End?: wysyła pytanie, czy można od razu /clear, czy najpierw /end (odpowiedź = rekomendacja, bez zmian w plikach).
+// End? usunięty w 0.3.41 (B11): zamiast pytania /clear pokazuje, że jest bezpieczny, gdy od ostatniego /end nie było nowego polecenia.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, Paragon, Plik, Puls, Rozwin, Stan, Wpis, Zgoda } from '../types'
+import type { AgentKarta, Agenci, Etap, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Puls, Rozwin, Stan, Tokeny, Wpis, Zgoda } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
 const MODEL_TANI = 'claude-haiku-5-5'
-const PROG_END = 40
-// /clear kasuje tylko rozmowę (pliki zostają), więc pytanie brzmi: czy coś z rozmowy nie trafiło jeszcze do pliku stanu.
-const PYTANIE_END =
-  'End? Czy mogę zamknąć tę sesję, wpisując od razu /clear, tak żeby nic się nie straciło? ' +
-  '/clear kasuje tylko rozmowę - pliki zostają. Sprawdź więc, czy w tej rozmowie są decyzje, ustalenia, ' +
-  'następne kroki albo otwarte sprawy, których nie ma jeszcze w docs/STAN.md lub docs/przekaz.md ' +
-  '(także praca wykonana po ostatnim /end; gdy projekt nie ma pliku stanu, oceń, czy coś warto zapisać). ' +
-  'Odpowiedz w 1-2 linijkach: „najpierw /end, potem /clear” albo „możesz od razu /clear” ' +
-  'i co dokładnie by przepadło. Niczego nie zapisuj ani nie zmieniaj.'
-// Do it: zgoda na jeden krok z ostatniej odpowiedzi (nie ogólna); logowanie, hasło, płatność i okienka zgody zostają u użytkownika.
+const PROG_END = 40 // pasek kontekstu pełny i czerwony
+const PROG_SWIECI = 30 // B1: od tylu % /end jest wyróżniony (powyżej ~300 tys. każde wywołanie ~2× droższe)
+// Do it (B12, tekst z planu 09.12): zgoda na jeden krok z ostatniej odpowiedzi; logowanie, hasła, płatności i okienka zgody zostają u użytkownika.
 const ZROB_TO =
-  'Zrób to za mnie: zgadzam się, żebyś sam wykonał krok, o który prosisz mnie w ostatniej odpowiedzi ' +
-  '(np. wejście na stronę i sprawdzenie czegoś), swoimi narzędziami. Jeśli część wymaga mojego logowania, ' +
-  'hasła, płatności albo zgody w okienku - zrób resztę i powiedz krótko, co zostało dla mnie.'
+  'Do it: masz moją zgodę. Wykonaj sam to, co zaproponowałeś albo o co mnie prosiłeś w ostatniej odpowiedzi; ' +
+  'gdy było tam pytanie o wybór, weź swoją rekomendację. Zgoda obejmuje tylko ten krok. ' +
+  'Logowanie, hasła, płatności i okienka zgody zostaw mnie - zrób resztę i na końcu napisz jednym zdaniem, co zostało dla mnie. ' +
+  'Jeśli w ostatniej odpowiedzi nie ma jasnej propozycji, zapytaj jednym zdaniem.'
+// /end wpisany albo z przycisku (także jako skill pluginu rdzen:end)
+const TO_END = /^\s*\/(rdzen:)?end\b|<command-name>\/?(rdzen:)?end<\/command-name>/
 const NIEBIESKI = '#4c6ef5'
 const ZIELONY = '#3fb950'
 // Sesja: progi niższe niż przy limitach - cel to sesja do 40% kontekstu (od 40% świeci też Koniec).
@@ -54,6 +51,12 @@ const paragony = atom({ plugin: 'pasek-kierownika', key: 'paragony' } as const, 
 const tura = atom({ plugin: 'pasek-kierownika', key: 'tura' } as const, null as Paragon | null)
 const zgody = atom({ plugin: 'pasek-kierownika', key: 'zgody' } as const, [] as Zgoda[])
 const pliki = atom({ plugin: 'pasek-kierownika', key: 'pliki' } as const, [] as Plik[])
+const poEnd = atom({ plugin: 'pasek-kierownika', key: 'poEnd' } as const, false)
+const potwierdzWyczysc = atom({ plugin: 'pasek-kierownika', key: 'potwierdzWyczysc' } as const, false)
+const tokeny = atom({ plugin: 'pasek-kierownika', key: 'tokeny' } as const, null as Tokeny | null)
+// A12: przycisk Time Machine zwiększa licznik, time-machine słucha zapisu (state.set) i otwiera swój panel
+const sygnalTM = atom({ plugin: 'pasek-kierownika', key: 'sygnalTM' } as const, 0)
+const POTWIERDZ_TM = { plugin: 'time-machine', key: 'otwarciaSygnalem' } as const
 const MAKS = 30
 const EDYCJA = /^(Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -171,12 +174,15 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
   const stary = await read($, naglowek)
   let projekt = stary?.projekt ?? ''
   let galaz = stary?.galaz ?? null
+  let git = stary?.git ?? false
   if (!stary) {
     const cwd = await $.session.cwd()
     projekt = cwd.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? cwd
     try {
       const r = await $.process.run(['git', 'branch', '--show-current'], { cwd })
       galaz = r.exitCode === 0 && r.stdout.trim() ? r.stdout.trim() : null
+      const w = await $.process.run(['git', 'rev-parse', '--is-inside-work-tree'], { cwd })
+      git = w.exitCode === 0 && w.stdout.trim() === 'true'
     } catch {
       galaz = null
     }
@@ -188,6 +194,7 @@ async function odswiezNaglowek($: EngineInterface, zmiana: Partial<Naglowek> = {
   const n: Naglowek = {
     projekt,
     galaz,
+    git,
     model,
     polecen: stary?.polecen ?? 0,
     ostatnia: stary?.ostatnia ?? null,
@@ -239,6 +246,14 @@ const CENY: [string, { in: number; out: number; odc: number }][] = [
 function cenyModelu(model: string): { in: number; out: number; odc: number } {
   return CENY.find(([k]) => model.includes(k))?.[1] ?? { in: 4, out: 20, odc: 0.2 }
 }
+// koszt w $ z tokenów: odczyt cache, zapis cache (× 2 przy cache 1 h, × 1,25 przy 5 min), wejście, wyjście
+function kosztTok(t: { odc: number; zap: number; in: number; out: number }, model: string, mZap = 2): number {
+  const c = cenyModelu(model)
+  return (t.odc * c.odc + t.zap * c.in * mZap + t.in * c.in + t.out * c.out) / 1e6
+}
+// A4: kwoty po polsku „0,92 $” (panele); rząd 1 paska zwarty „0,92$” (B8.4)
+const zl = (n: number) => `${n.toFixed(2).replace('.', ',')} $`
+const zlK = (n: number) => `${n.toFixed(2).replace('.', ',')}$`
 // jedno miejsce po przecinku dla tysięcy poniżej 100k (42.3k), reszta jak tok()
 function tokD(n: number): string {
   return n >= 1e3 && n < 1e5 ? `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}k` : tok(n)
@@ -292,7 +307,9 @@ function przeczytajEtap(tekst: string, plik: string): Etap {
     if (k.length < 2 || k[0] === 'Element' || /^-+$/.test(k[0] ?? '')) continue
     statusy.push({ element: k[0] ?? '', status: k[1] ?? '' })
   }
-  return { faza: faza.replace(/\*\*/g, '').trim(), nastepny: nastepny.replace(/\*\*/g, '').trim() || 'nie podano', decyzje, plik, cel, statusy }
+  // A10: bez backticków i pogrubień (Progress to tekst dla człowieka, nie Markdown)
+  const bez = (t: string) => t.replace(/\*\*|`/g, '').trim()
+  return { faza: bez(faza), nastepny: bez(nastepny) || 'nie podano', decyzje, plik, cel, statusy }
 }
 
 async function odswiezEtap($: EngineInterface) {
@@ -323,9 +340,9 @@ async function odswiezEtap($: EngineInterface) {
 }
 
 // ---------- diagnostyka i komendy ----------
-// Diagnostyka tylko do dziennika debugowania (claude --debug), bez plików.
+// Diagnostyka tylko do dziennika debugowania (claude --debug), bez plików i bez wpisu w czacie (A11).
 async function dziennik($: EngineInterface, s: string) {
-  $.ui.log(`pasek-kierownika: ${s}`)
+  $.ui.log(`pasek-kierownika: ${s}`, { to: 'debug' })
 }
 // Skill pluginu ma nazwę z przedrostkiem (rdzen:end); próbujemy po kolei.
 async function uruchom($: EngineInterface, nazwy: string[]) {
@@ -563,6 +580,42 @@ async function odswiezPostep($: EngineInterface) {
     postepTrwa = false
   }
 }
+// ---------- B9: tokeny okresów (progress.py tokeny), tylko przy rozwiniętej karcie, wynik ważny 10 min ----------
+const TOKENY_WAZNE = 10 * 60_000
+let tokenyTrwa = false
+async function odswiezTokeny($: EngineInterface, wymus = false) {
+  if (tokenyTrwa) return
+  const teraz = await $.clock.now()
+  const stare = await read($, tokeny)
+  if (!wymus && stare && teraz - stare.at < TOKENY_WAZNE) return
+  tokenyTrwa = true
+  try {
+    const cwd = await $.session.cwd()
+    const f = await folderPluginu($)
+    const r = await $.process.run([f.python, '-I', '-X', 'utf8', `${f.root}/${SKRYPT_P}`, 'tokeny', '--id', await $.session.id()], { cwd, timeoutMs: 90_000 })
+    const okresy = r.exitCode === 0 ? (JSON.parse(r.stdout) as Record<string, OkresTok>) : null
+    await update($, tokeny, () => ({ at: teraz, okresy, blad: okresy ? '' : (r.stderr || 'brak wyniku').slice(0, 200) }))
+  } catch (err) {
+    await update($, tokeny, () => ({ at: teraz, okresy: null, blad: String(err).slice(0, 200) }))
+  } finally {
+    tokenyTrwa = false
+  }
+}
+// suma okresu: tokeny [odczyt, zapis, wejście, wyjście] i koszt wg CENY (zapis cache liczony jak 1 h - tak pracuje plan)
+function sumaOkresu(o: OkresTok): { t: number[]; koszt: number; k: number[] } {
+  const t = [0, 0, 0, 0]
+  const k = [0, 0, 0, 0]
+  for (const [model, w] of Object.entries(o.modele)) {
+    const c = cenyModelu(model)
+    const stawki = [c.odc, c.in * 2, c.in, c.out]
+    for (let i = 0; i < 4; i++) {
+      t[i] = (t[i] ?? 0) + (w[i] ?? 0)
+      k[i] = (k[i] ?? 0) + ((w[i] ?? 0) * (stawki[i] ?? 0)) / 1e6
+    }
+  }
+  return { t, koszt: k.reduce((a, b) => a + b, 0), k }
+}
+
 // ---------- wygląd: tekst z progress.py → sekcje i karty ----------
 const KOLP = { niebieski: '#58a6ff', zolty: '#e3b341', rozowy: '#f778ba', zielony: '#3fb950', szary: '#8b949e' }
 type GrupaP = { tytul: string; punkty: string[] }
@@ -682,12 +735,20 @@ function widokRdzenia($: EngineInterface, ui: UI, d: { karty: AgentKarta[]; para
     if (p.agenci) cz.push(`${p.agenci} subag.`)
     if (wToku) cz.push('w toku')
     else if (p.powod === 'aborted') cz.push('przerwana')
+    // B10: pod zakończoną turą jej tokeny i koszt (starsze paragony bez tych pól - bez linii)
+    const tk = p.tok
+    const linia = tk
+      ? `odczyt ${tokD(tk.odc)} · zapis ${tokD(tk.zap)} · wejście ${tokD(tk.in)} · wyjście ${tokD(tk.out)} → ${zl(p.koszt ?? 0)}${p.trafienia != null ? ` · cache ${p.trafienia}%` : ''}${p.model ? ` · ${p.model}` : ''}`.replace(/(\d)\.(\d)/g, '$1,$2')
+      : null
     return (
-      <Box key={klucz} flexDirection="row" alignItems="center" columnGap="xs">
-        <Text color={kolorP}>●</Text>
-        <Text size="footnote" weight="semibold" tabular>{godzina(p.od)}</Text>
-        <Text size="caption" color={p.edycje ? KOLP.zolty : 'subtle'} tabular>{cz.join(' · ')}</Text>
-        <Box flexGrow={1} flexShrink={1}><Text size="caption" color="subtle">{skroc(p.tekst ?? '', 50)}</Text></Box>
+      <Box key={klucz} flexDirection="column">
+        <Box flexDirection="row" alignItems="center" columnGap="xs">
+          <Text color={kolorP}>●</Text>
+          <Text size="footnote" weight="semibold" tabular>{godzina(p.od)}</Text>
+          <Text size="caption" color={p.edycje ? KOLP.zolty : 'subtle'} tabular>{cz.join(' · ')}</Text>
+          <Box flexGrow={1} flexShrink={1}><Text size="caption" color="subtle">{skroc(p.tekst ?? '', 50)}</Text></Box>
+        </Box>
+        {linia && !wToku ? <Text size="caption" color="subtle" tabular>{`   ${linia}`}</Text> : null}
       </Box>
     )
   }
@@ -741,7 +802,12 @@ function widokRdzenia($: EngineInterface, ui: UI, d: { karty: AgentKarta[]; para
         : null}
     </Box>
   )
-  return { agenci, historia, zgody }
+  // B3: puste sekcje ukryte (pojawiają się, gdy jest treść)
+  return {
+    agenci: d.karty.length ? agenci : null,
+    historia: d.paragony.length || d.tura || d.timeline ? historia : null,
+    zgody: d.zgody.length ? zgody : null,
+  }
 }
 
 // ---------- wygląd: Kontekst i cache, Aktywność plików, Inne czaty (0.3.36, decyzje 9-11 z rozdz. 12) ----------
@@ -762,7 +828,7 @@ const CZATY_OKNO = 6 * 3600_000 // inne sesje starsze niż 6 h nie są pokazywan
 function widokDodatkow(
   $: EngineInterface,
   ui: UI,
-  d: { lic: Liczniki | null; nag: Naglowek | null; pliki: Plik[]; puls: Puls[]; ta: string; teraz: number; rozwin: Rozwin },
+  d: { lic: Liczniki | null; nag: Naglowek | null; pliki: Plik[]; puls: Puls[]; ta: string; teraz: number; rozwin: Rozwin; tok: Tokeny | null },
 ) {
   const { Box, Text, Button } = ui
   const zwijana = (klucz: keyof Rozwin, ikona: string, tytul: string, kolorT: string, opis: string, tresc: RenderChildren) => (
@@ -772,7 +838,7 @@ function widokDodatkow(
           <Text color={kolorT} weight="semibold">{`${ikona} ${tytul}`}</Text>
           <Text color="subtle" size="caption">{opis}</Text>
         </Box>
-        <Button key={`rozwin-${klucz}`} label={d.rozwin[klucz] ? 'Zwiń ▴' : 'Pokaż ▾'} onPress={() => przelacz($, klucz)} />
+        <Button key={`rozwin-${klucz}`} label={d.rozwin[klucz] ? 'Zwiń ▴' : 'Pokaż ▾'} onPress={() => { if (klucz === 'kontekst' && !d.rozwin.kontekst) void odswiezTokeny($); return przelacz($, klucz) }} />
       </Box>
       {d.rozwin[klucz] ? tresc : null}
     </Box>
@@ -784,13 +850,53 @@ function widokDodatkow(
   const ctx = l?.ctxPct == null ? null : Math.round(l.ctxPct)
   const cachePoz = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - d.teraz) : null
   const opisK = `${ctx == null ? 'brak odczytu' : `${ctx}% okna`}${cachePoz != null ? ` · cache ${odliczanie(cachePoz)}` : ''}`
+  // B9: tabela tokenów i kosztu dla okresów; pasek = udział kosztu (odczyt / zapis / wejście / wyjście)
+  const KOL_UDZ = [KOLP.niebieski, KOLP.zolty, KOLP.szary, KOLP.rozowy]
+  const NAZWY_OKR: [string, string][] = [['sesja', 'Ta sesja'], ['dzis', 'Dziś'], ['d7', '7 dni'], ['d30', '30 dni']]
+  const przec = (s: string) => s.replace(/(\d)\.(\d)/g, '$1,$2')
+  const tabelaTokenow = (
+    <Box key="tabela-tok" flexDirection="column" rowGap="xs">
+      <Box flexDirection="row" alignItems="center" columnGap="xs">
+        <Box flexGrow={1}><Text size="footnote" weight="semibold">Tokeny i koszt (cena API)</Text></Box>
+        <Button key="tok-odswiez" label="🔄" onPress={() => void odswiezTokeny($, true)} />
+      </Box>
+      {!d.tok ? <Text size="caption" color="subtle">Liczę z zapisów sesji na tym komputerze…</Text> : null}
+      {d.tok && !d.tok.okresy ? <Text size="caption" color="error">{`Nie udało się policzyć: ${d.tok.blad}`}</Text> : null}
+      {d.tok?.okresy
+        ? NAZWY_OKR.map(([k, nazwa]) => {
+            const o = d.tok?.okresy?.[k]
+            if (!o) return null
+            const s = sumaOkresu(o)
+            const [odc = 0, zap = 0, wej = 0, wyj = 0] = s.t
+            const traf = odc + zap + wej > 0 ? Math.round((odc / (odc + zap + wej)) * 100) : null
+            const udz = s.k.map(x => (s.koszt > 0 ? Math.round((x / s.koszt) * 100) : 0))
+            return (
+              <Box key={`okr-${k}`} flexDirection="column" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+                <Box flexDirection="row" alignItems="center" columnGap="xs">
+                  <Box flexGrow={1}><Text size="footnote" weight="semibold">{nazwa}</Text></Box>
+                  <Text size="footnote" weight="semibold" tabular>{zl(s.koszt)}</Text>
+                </Box>
+                <Text size="caption" color="subtle" tabular>{przec(`odczyt ${tok(odc)} · zapis ${tok(zap)} · wejście ${tok(wej)} · wyjście ${tok(wyj)} · razem ${tok(odc + zap + wej + wyj)}`)}</Text>
+                <Box flexDirection="row" height={0.45} width="100%">
+                  {udz.map((w, i) => (w > 0 ? <Box key={`u${i}`} width={`${w}%`} height="100%" backgroundColor={KOL_UDZ[i]} /> : null))}
+                </Box>
+                <Text size="caption" color="subtle" tabular>{`koszt: odczyt ${zl(s.k[0] ?? 0)} · zapis ${zl(s.k[1] ?? 0)} · wejście ${zl(s.k[2] ?? 0)} · wyjście ${zl(s.k[3] ?? 0)}`}</Text>
+                <Text size="caption" color="subtle" tabular>{`${o.sesje} ${o.sesje === 1 ? 'sesja' : 'sesji'} · ${o.tury} tur${traf != null ? ` · trafienia cache ${traf}%` : ''}`}</Text>
+              </Box>
+            )
+          })
+        : null}
+      {d.tok?.okresy ? <Text size="caption" color="subtle">{`Kolory paska: odczyt cache niebieski, zapis żółty, wejście szary, wyjście różowy. Sesje z tego komputera (bez chmury), z subagentami. Odczyt ${godzina(d.tok.at)}, ważny 10 min.`}</Text> : null}
+    </Box>
+  )
   const trescK = (
     <Box flexDirection="column" rowGap="xs">
       <Text size="footnote">{`Okno: ${l?.ctxTok != null ? tok(l.ctxTok) : '?'} z ${tok(l?.ctxOkno ?? 0)} tokenów`}</Text>
       <Text size="footnote">{`Cache: ${cachePoz != null && cachePoz > 0 ? `zostało ${odliczanie(cachePoz)}` : 'wygasł - następny prompt zapisze go od nowa'} · okno ${l?.cacheTtl === 5 * 60_000 ? '5 min' : '1 h'}`}</Text>
       {nag?.trafienia != null ? <Text size="footnote">{`Trafienia cache: ${nag.trafienia}%`}</Text> : null}
       <Text size="footnote">{`Od restartu: odczyt ${tok(nag?.tokOdczyt ?? 0)} · zapis ${tok(nag?.tokZapis ?? 0)} · wejście ${tok(nag?.tokIn ?? 0)} · wyjście ${tok(nag?.tokOut ?? 0)}`}</Text>
-      {l?.koszt != null ? <Text size="footnote">{`Koszt sesji (cena API): ${l.koszt.toFixed(2)} $`}</Text> : null}
+      {l?.koszt != null ? <Text size="footnote">{`Koszt sesji (cena API): ${zl(l.koszt)}`}</Text> : null}
+      {tabelaTokenow}
     </Box>
   )
 
@@ -830,8 +936,8 @@ function widokDodatkow(
 
   return [
     zwijana('kontekst', '📊', 'Kontekst i cache', KOLP.niebieski, opisK, trescK),
-    zwijana('pliki', '📁', 'Aktywność plików', KOLP.zolty, opisP, trescP),
-    zwijana('czaty', '💬', 'Inne czaty', KOLP.rozowy, opisC, trescC),
+    d.pliki.length ? zwijana('pliki', '📁', 'Aktywność plików', KOLP.zolty, opisP, trescP) : null, // B3
+    inne.length ? zwijana('czaty', '💬', 'Inne czaty', KOLP.rozowy, opisC, trescC) : null,
   ]
 }
 
@@ -886,6 +992,7 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     await update($, akcje, () => [])
+    await update($, poEnd, () => false)
     await update($, historia, () => lista<Wpis>([]))
     const zapis = lista<Wpis>(await $.store.get(K_HISTORIA))
     await update($, historia, () => zapis)
@@ -922,6 +1029,8 @@ export const register: Register = on => {
     try {
       await update($, polecenie, () => e.text.slice(0, 500))
       await update($, akcje, () => [])
+      // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
+      await update($, poEnd, () => TO_END.test(e.text))
       const nag = await read($, naglowek)
       await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
     } catch (err) {
@@ -1034,10 +1143,16 @@ export const register: Register = on => {
     const wynik = await next(e)
     void odswiezAgentow($)
     if (!e.agentId) {
+      // B10: tokeny tury liczone przed zapisem paragonu
+      const t = tokenyZ(wynik)
+      const nagT = await read($, naglowek)
       try {
         const p = await read($, tura)
         if (p) {
-          const gotowy: Paragon = { ...p, ms: e.durationMs, powod: e.isAborted ? 'aborted' : e.reason }
+          const model = nagT?.model ?? ''
+          const ttl = (await read($, liczniki))?.cacheTtl
+          const tk = { odc: t.todc, zap: t.tzap, in: t.tin, out: t.tout }
+          const gotowy: Paragon = { ...p, ms: e.durationMs, powod: e.isAborted ? 'aborted' : e.reason, tok: tk, koszt: kosztTok(tk, model, ttl === 5 * 60_000 ? 1.25 : 2), trafienia: trafieniaZ(wynik), model }
           await update($, paragony, l => [...l, gotowy].slice(-MAKS))
           await update($, tura, () => null)
         }
@@ -1045,8 +1160,6 @@ export const register: Register = on => {
         void dziennik($, `paragon: ${String(err).slice(0, 200)}`)
       }
       await update($, odpowiedz, () => (wynik.text ?? '').slice(0, 3000))
-      const nagT = await read($, naglowek)
-      const t = tokenyZ(wynik)
       await odswiezNaglowek($, {
         ostatnia: await $.clock.now(),
         trafienia: trafieniaZ(wynik) ?? nagT?.trafienia ?? null,
@@ -1067,7 +1180,10 @@ export const register: Register = on => {
       }
       await odswiez($)
       await odswiezEtap($)
-      void odswiezPostep($) // bez czekania; gdy poprzedni odczyt trwa, ten się nie uruchamia (postepTrwa)
+      // A3: progress.py tylko przy otwartym panelu Progress (zamknięty odświeża się przy kliknięciu)
+      try {
+        if ((await $.ui.panes()).some(p => p.id === PANEL_E || p.id === PANEL_P)) void odswiezPostep($)
+      } catch {}
     }
     return wynik
   })
@@ -1122,34 +1238,30 @@ export const register: Register = on => {
     const cachePozostalo = l?.cacheWygasa ? Math.max(0, l.cacheWygasa - teraz) : null
     const cacheKolor = (cachePozostalo ?? 0) > 0 ? ZIELONY : 'warning'
 
-    // linia 2: szczegóły przyciszone
-    // ostatnia odpowiedź przeliczona na „tokeny wejścia” stawkami modelu: koszt = suma × cena wejścia
-    const c = cenyModelu(nag?.model ?? '')
+    // rząd 1 (B8.4): „3 pyt. 1h 12m 5,88$ (23% z 5h) · ost. 1,90$ · C 99%” na przycisku Progress
     const mZap = l?.cacheTtl === 5 * 60_000 ? 1.25 : 2
     const o = nag?.ost
-    const wazone = o ? { odc: (o.odc * c.odc) / c.in, zap: o.zap * mZap, in: o.in, out: (o.out * c.out) / c.in } : null
-    const suma = wazone ? wazone.odc + wazone.zap + wazone.in + wazone.out : 0
-    // skrót (użytkownik 09.12 noc): „2 pyt. 4h 26m $0.92 1%/5h · $0.00 (33,6k), ca 20,5k, in 2, za 7,1k, out 6,1k · C 98%”
-    const tokK = (n: number) => tokD(n).replace('.', ',')
-    const szczegoly = [
-      [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null, h5Tej]
-        .filter(Boolean)
-        .join(' '),
-      wazone
-        ? `$${((suma * c.in) / 1e6).toFixed(2)} (${tokK(suma)}), ca ${tokK(wazone.odc)}, in ${tokK(wazone.in)}, za ${tokK(wazone.zap)}, out ${tokK(wazone.out)}`
-        : null,
-      nag?.trafienia != null ? `C ${nag.trafienia}%` : null,
-    ]
+    const sesjaTxt = [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? `${zlK(l.koszt)}${h5Tej ? ` (${h5Tej})` : ''}` : null]
+      .filter(Boolean)
+      .join(' ')
+    const dane = [sesjaTxt, o ? `ost. ${zlK(kosztTok(o, nag?.model ?? '', mZap))}` : null, nag?.trafienia != null ? `C ${nag.trafienia}%` : null]
       .filter(Boolean)
       .join(' · ')
+    const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 30%
+    const bezpiecznyClear = await read($, poEnd) // B11
+    // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
+    const ikona = (znak: string, k: string) => <Text color={k}>{znak}</Text>
 
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
-        <Text>
-          {nag?.galaz ? <Text color={ZIELONY}>{`⎇ ${nag.galaz} `}</Text> : null}
-          <Text color="subtle">{szczegoly}</Text>
-        </Text>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={0.45}>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
+          <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)}`) }}>
+            {ikona('▤', NIEBIESKI)}
+            <Text color="subtle" tabular>{` ${dane}`}</Text>
+            {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}
+          </Button>
+        </Box>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={0.45}>
           {l ? (
             [
               sesja(kolorSesji(l.ctxPct)),
@@ -1167,18 +1279,23 @@ export const register: Register = on => {
             </Box>
           ) : null}
         </Box>
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
-          <Button key="etap" onPress={async () => { void odswiezEtap($); void odswiezPostep($); await dziennik($, 'klik etap'); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)} panes: ${JSON.stringify(await $.ui.panes())}`) }}>
-            Progress
-            {ag.aktywne > 0 ? <Text color={ag.czekaja.length ? ZOLTY : 'subtle'} tabular>{` ·${ag.aktywne}${ag.czekaja.length ? ' zgoda' : ''}`}</Text> : null}
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
+          <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikona('☰', NIEBIESKI)}</Button>
+          <Button key="wyjasnij" label="Explain" onPress={() => startWyjasnij($, false)}>{ikona('?', ZOLTY)}</Button>
+          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await update($, poEnd, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
+            {ikona('✓', ZIELONY)}
+            {wazne ? <Text>{pora ? ' zapisz i /clear' : ' zapisz'}</Text> : null}
           </Button>
-          <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }} />
-          <Button key="wyjasnij" label="Explain" onPress={() => { void dziennik($, 'klik wyjasnij'); startWyjasnij($, false) }} />
-          <Button key="end-pytanie" label="End?" onPress={() => { void dziennik($, 'klik end-pytanie'); poKliknieciu($, () => wyslij($, PYTANIE_END)) }} />
-          <Button key="end" label={pora ? '/end · zapisz i /clear' : '/end'} variant={pora ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, () => uruchom($, ['end', 'rdzen:end']))} />
-          <Button key="wyczysc" label="/clear" onPress={() => wpisz($, '/clear')} />
-          <Button key="dzialamy" label="Continue" onPress={() => poKliknieciu($, () => wyslij($, 'Działamy dalej'))} />
-          <Button key="zrob-to" label="Do it" onPress={() => poKliknieciu($, () => wyslij($, ZROB_TO))} />
+          <Button key="wyczysc" label="/clear" onPress={() => wpisz($, '/clear')}>
+            {ikona('⌫', bezpiecznyClear ? ZIELONY : 'subtle')}
+            {bezpiecznyClear ? <Text color={ZIELONY}> bezpiecznie</Text> : null}
+          </Button>
+          <Button key="dzialamy" label="Continue" onPress={() => poKliknieciu($, () => wyslij($, 'Działamy dalej'))}>
+            <Text color={ZOLTY}>▶ Continue</Text>
+          </Button>
+          <Button key="zrob-to" label="Do it" onPress={() => poKliknieciu($, () => wyslij($, ZROB_TO))}>
+            <Text color={ZOLTY}>✔ Do it</Text>
+          </Button>
         </Box>
       </Box>
     )
@@ -1270,10 +1387,21 @@ export const register: Register = on => {
     const et = await read($, etap)
     await read($, tik) // czas pracy subagentów i bieżącej tury odświeża się co 15 s
     const rw = await read($, rozwin)
-    const r = widokRdzenia($, ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), rozwin: rw, timeline: () => { void dziennik($, 'klik timeline'); poKliknieciu($, () => uruchom($, ['timeline', 'time-machine:timeline'])) } })
+    // A12: Time Machine otwiera się sygnałem (licznik w stanie paska); bez odpowiedzi w 3 s - jak dawniej komenda /timeline.
+    // Przycisk tylko w repozytorium git (poza nim Time Machine nie robi zdjęć).
+    const timeline = (await read($, naglowek))?.git
+      ? () =>
+          poKliknieciu($, async () => {
+            const przed = (await $.state.get(POTWIERDZ_TM)).value ?? 0
+            await update($, sygnalTM, n => n + 1)
+            await new Promise<void>(ok => $.clock.after(3000, () => ok()))
+            if (((await $.state.get(POTWIERDZ_TM)).value ?? 0) === przed) await uruchom($, ['timeline', 'time-machine:timeline'])
+          })
+      : undefined
+    const r = widokRdzenia($, ui, { karty: await read($, karty), paragony: await read($, paragony), tura: await read($, tura), zgody: await read($, zgody), teraz: await $.clock.now(), rozwin: rw, timeline })
     const tabelkaPostepu = widokPostepu($, ui, await read($, postep), rw.postep)
     const inne = await pulsyInnych($)
-    const dodatkiW = widokDodatkow($, ui, { lic: await read($, liczniki), nag: await read($, naglowek), pliki: await read($, pliki), puls: inne.puls, ta: inne.ta, teraz: await $.clock.now(), rozwin: rw })
+    const dodatkiW = widokDodatkow($, ui, { lic: await read($, liczniki), nag: await read($, naglowek), pliki: await read($, pliki), puls: inne.puls, ta: inne.ta, teraz: await $.clock.now(), rozwin: rw, tok: await read($, tokeny) })
     // Kolejność (użytkownik, 09.12): Etap → Subagenci → Postęp → Następny krok → Historia tur → Zgody.
     if (!et) {
       return (
@@ -1347,6 +1475,7 @@ export const register: Register = on => {
     const i = Math.min(await read($, ogladany), wszystkie.length - 1)
     const w = wszystkie[i]
     const ileSlow = lista<string>(await $.store.get(K_SLOWA)).length
+    const potwierdz = await read($, potwierdzWyczysc)
     const linia = (k: string) => <Text key={k} color="inactive">{'─'.repeat(28)}</Text>
     const czesci = w ? rozbierz(w.tekst) : null
     const sekcja = (k: string, ikona: string, tytul: string, kolorT: string, tresc: unknown) => (
@@ -1381,13 +1510,19 @@ export const register: Register = on => {
             <Text color="subtle" size="footnote">{`📚 Poznane słowa: ${ileSlow}`}</Text>
             <Box flexDirection="row" columnGap="sm" rowGap="xs" flexWrap="wrap">
               <Button key="nowe" label="🔄 Wyjaśnij najnowsze" onPress={() => startWyjasnij($, false)} />
-              <Button key="star" label="← Starsze" onPress={() => update($, ogladany, n => Math.max(0, n - 1))} />
-              <Button key="now" label="Nowsze →" onPress={() => update($, ogladany, n => Math.min(wszystkie.length - 1, n + 1))} />
+              <Button key="star" label="← Starsze" dimColor={i <= 0} onPress={() => update($, ogladany, n => Math.max(0, n - 1))} />
+              <Button key="now" label="Nowsze →" dimColor={i >= wszystkie.length - 1} onPress={() => update($, ogladany, n => Math.min(wszystkie.length - 1, n + 1))} />
               <Button key="dok" label="Dokładniej (droższe)" onPress={() => startWyjasnij($, true)} />
               <Button
                 key="wyc"
-                label="Wyczyść historię"
+                label={potwierdz ? `Usunąć ${wszystkie.length} ${wszystkie.length === 1 ? 'wyjaśnienie' : 'wyjaśnień'}? Kliknij ponownie` : 'Wyczyść historię'}
                 onPress={async () => {
+                  // A8: pierwsze kliknięcie tylko pyta, drugie usuwa
+                  if (!(await read($, potwierdzWyczysc))) {
+                    await update($, potwierdzWyczysc, () => true)
+                    return
+                  }
+                  await update($, potwierdzWyczysc, () => false)
                   await $.store.set(K_HISTORIA, [])
                   await update($, historia, () => [])
                   await update($, ogladany, () => 0)
