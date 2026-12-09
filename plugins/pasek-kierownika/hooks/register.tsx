@@ -1261,10 +1261,10 @@ export const register: Register = on => {
             </Box>
           ) : null}
           {cachePozostalo != null ? (
-            <Box key="cache" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
+            <Box key="cache" flexDirection="row" alignItems="center" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
               <Text color="subtle" size="footnote" weight="semibold" tabular>cache</Text>
-              {nag?.trafienia != null ? <Text color={nag.trafienia >= 90 ? ZIELONY : nag.trafienia >= 70 ? ZOLTY : 'error'} size="footnote" weight="semibold" tabular>{`${nag.trafienia}%`}</Text> : null}
-              <Text color={cachePozostalo <= 0 ? 'warning' : cachePozostalo <= 5 * 60_000 ? 'error' : cachePozostalo <= 15 * 60_000 ? ZOLTY : ZIELONY} size="footnote" weight="semibold" tabular>{`(${odliczanie(cachePozostalo)})`}</Text>
+              {nag?.trafienia != null ? <Text color={nag.trafienia >= 90 ? ZIELONY : nag.trafienia >= 70 ? ZOLTY : 'error'} size="footnote" weight="semibold" tabular>{` ${nag.trafienia}%`}</Text> : null}
+              <Text color={cachePozostalo <= 0 ? 'warning' : cachePozostalo <= 5 * 60_000 ? 'error' : cachePozostalo <= 15 * 60_000 ? ZOLTY : ZIELONY} size="footnote" weight="semibold" tabular>{` (${odliczanie(cachePozostalo)})`}</Text>
             </Box>
           ) : null}
         </Box>
