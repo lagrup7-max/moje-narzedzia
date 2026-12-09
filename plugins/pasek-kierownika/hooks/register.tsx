@@ -1263,7 +1263,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="md" paddingY="sm">
-        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="sm" rowGap={1.3}>
+        <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
           <Button key="etap" label="Progress" onPress={async () => { void odswiezEtap($); void odswiezPostep($); if ((await read($, rozwin)).kontekst) void odswiezTokeny($); const o = await $.ui.open({ id: PANEL_E, title: 'Progress', focus: true }); await dziennik($, `etap open: ${JSON.stringify(o)}`) }}>
             {ikona('▤', NIEBIESKI)}
             <Text color="subtle" tabular>{` ${dane}`}</Text>
