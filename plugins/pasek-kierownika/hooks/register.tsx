@@ -26,8 +26,10 @@ const TO_END = /^\s*\/(rdzen:)?end\b|<command-name>\/?(rdzen:)?end<\/command-nam
 const NIEBIESKI = '#4c6ef5'
 const ZIELONY = '#3fb950'
 // Sesja: progi niższe niż przy limitach - cel to sesja do 40% kontekstu (od 40% świeci też Koniec).
+// progi użytkownika 09.12: <20 zielony, 20-25 niebieski, 25-30 żółty, 30-40 pomarańczowy, od 40 czerwony
+const SESJA_NIEBIESKI = 20
 const SESJA_ZOLTY = 25
-const SESJA_POMARANCZ = 35
+const SESJA_POMARANCZ = 30
 const ZOLTY = '#e3b341'
 const POMARANCZ = '#f0883e'
 const K_HISTORIA = 'historia-wyjasnien'
@@ -90,12 +92,21 @@ function kolor(pct: number | null, ostrzez: number, alarm: number): string {
   if (pct >= ostrzez) return 'warning'
   return NIEBIESKI
 }
+// limit 5h (użytkownik 09.12): <50 zielony, 50-70 niebieski, 70-90 pomarańczowy, od 90 czerwony
+function kolor5h(pct: number | null): string {
+  if (pct == null) return 'inactive'
+  if (pct >= 90) return 'error'
+  if (pct >= 70) return POMARANCZ
+  if (pct >= 50) return NIEBIESKI
+  return ZIELONY
+}
 function kolorSesji(pct: number | null): string {
   if (pct == null) return 'inactive'
   if (pct >= PROG_END) return 'error'
   if (pct >= SESJA_POMARANCZ) return POMARANCZ
   if (pct >= SESJA_ZOLTY) return ZOLTY
-  return NIEBIESKI
+  if (pct >= SESJA_NIEBIESKI) return NIEBIESKI
+  return ZIELONY
 }
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 
@@ -1292,7 +1303,7 @@ export const register: Register = on => {
             [
               sesja(kolorSesji(l.ctxPct)),
               // po /clear (kontekst nieznany) silnik podaje stare 5h/7d z ostatniej odpowiedzi tej sesji - nie pokazuj ich
-              l.ctxPct == null ? null : chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor(l.h5Pct, 75, 90)),
+              l.ctxPct == null ? null : chip('h5', '5h', l.h5Pct, reset(l.h5Reset), kolor5h(l.h5Pct)),
               l.ctxPct == null ? null : chip('tydz', '7d', l.tydzPct, reset(l.tydzReset), kolor(l.tydzPct, 75, 90)),
             ]
           ) : (
