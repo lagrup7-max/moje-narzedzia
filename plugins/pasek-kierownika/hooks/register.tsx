@@ -1,5 +1,5 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), na wzór paska z filmu R. Szewczyka:
-// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N pyt. (czas sesji) · sesja $ · % limitu 5h tej sesji · ostatnie $ (tokeny ważone stawkami modelu) = cache, in, zapis, out · C trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
+// linia 1 (jeden tekst, zawija się jak zdanie): gałąź · N pyt. czas $sesja %5h · $ostatniej odpowiedzi (tokeny ważone stawkami) ca (odczyt cache), in, za (zapis cache), out · C trafienia cache (projekt i model usunięte 09.12 - widać je w aplikacji)
 // linia 2 (obramowane pigułki, odstęp rzędów 0,45 kratki): pasek kontekstu (pełny przy 40% okna = 400k przy 1M; żółty od 25%, pomarańczowy od 35%, czerwony od 40%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache (minuty do wygaśnięcia) - kolor dopiero przy progu
 // linia 3 (odstęp rzędów 1,3 kratki: przycisk jest rysowany wyżej niż jego miejsce w układzie, „xs” znika): Progress (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z STAN.md + na końcu tabelka Postępu) · Tools · Explain · End? · /end (świeci od 40%) · /clear · Continue · Do it
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
@@ -1142,13 +1142,14 @@ export const register: Register = on => {
     const o = nag?.ost
     const wazone = o ? { odc: (o.odc * c.odc) / c.in, zap: o.zap * mZap, in: o.in, out: (o.out * c.out) / c.in } : null
     const suma = wazone ? wazone.odc + wazone.zap + wazone.in + wazone.out : 0
+    // skrót (użytkownik 09.12 noc): „2 pyt. 4h 26m $0.92 1%/5h · $0.00 (33,6k), ca 20,5k, in 2, za 7,1k, out 6,1k · C 98%”
+    const tokK = (n: number) => tokD(n).replace('.', ',')
     const szczegoly = [
-      // układ (użytkownik 09.12): pytania (czas) · sesja $ · % 5h · ostatnie $ (suma) = składniki · C trafienia
-      `${nag?.polecen ?? 0} pyt.${l ? ` (${czas(teraz - l.start)})` : ''}`,
-      l?.koszt != null ? `sesja $${l.koszt.toFixed(2)}` : null,
-      h5Tej,
+      [`${nag?.polecen ?? 0} pyt.${l ? ` ${czas(teraz - l.start)}` : ''}`, l?.koszt != null ? `$${l.koszt.toFixed(2)}` : null, h5Tej]
+        .filter(Boolean)
+        .join(' '),
       wazone
-        ? `ostatnie $${((suma * c.in) / 1e6).toFixed(2)} (${tokD(suma)}) = cache ${tokD(wazone.odc)}, in ${tokD(wazone.in)}, zapis ${tokD(wazone.zap)}, out ${tokD(wazone.out)}`
+        ? `$${((suma * c.in) / 1e6).toFixed(2)} (${tokK(suma)}), ca ${tokK(wazone.odc)}, in ${tokK(wazone.in)}, za ${tokK(wazone.zap)}, out ${tokK(wazone.out)}`
         : null,
       nag?.trafienia != null ? `C ${nag.trafienia}%` : null,
     ]
