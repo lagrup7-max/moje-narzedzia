@@ -26,7 +26,7 @@ Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md`, `docs/projekt.md
 
 ## 3. Przegląd i akceptacja
 1. Gdy pracujesz na modelu słabszym niż Opus i masz subagenta, daj plan do przeglądu subagentowi na Opus (`model: opus`). Przegląd jest częścią tej komendy: wywołanie `/plan-budowy` to zgoda na niego, nie pytaj o nią osobno (także przy regułach typu „subagent = zadanie L”). Ma sprawdzić: czy każdy krok jest pionowy i sprawdzalny, czy czegoś nie brakuje do najmniejszej wersji oraz ryzyka techniczne (logowanie, dostęp, równoczesny zapis, cache, polskie znaki, telefon). Uwzględnij uwagi. Bez subagenta pomiń ten punkt.
-2. Pokaż plan jako numerowaną listę, jeden wiersz na krok: cel + jak sprawdzisz + klasa (Opus/Sonnet). Pod nią listę „Co musisz przygotować”. Zapytaj o akceptację. Niczego nie zapisuj przed „tak”.
+2. Pokaż plan jako numerowaną listę, jeden wiersz na krok: cel + jak sprawdzisz + klasa (Opus/Sonnet). Pod nią listę „Co musisz przygotować” i zgody spoza „Stałych zgód” (`wspolne.md` §5) potrzebne w całej budowie. Zapytaj o akceptację planu i te zgody jednym pytaniem. Niczego nie zapisuj przed „tak”. Po „tak”, gdy podglądy kroków mają stałe adresy, a sieć środowiska je blokuje, dodaj adresy wszystkich kroków jedną zmianą środowiska.
 
 ## 4. Zapis (po akceptacji)
 1. `docs/plan.md`: dla każdego kroku `- [ ] N. <cel>` i pod spodem wcięte „Jak sprawdzisz:”, rozmiar i klasa. Potem sekcja „Co musisz przygotować” (zwykłe punkty `- <co> - przed krokiem N`, bez `[ ]`: kratki oznaczają kroki budowy dla bramki), na końcu „Ryzyka”, jeśli są.

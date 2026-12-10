@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-10 rdzen 0.4.32, kierownik 0.11.0: zgody hurtem - pytania tylko o to, co zmienia efekt; zgody zbierane raz (pakiet stałych zgód w /pomysl zapisany w sekcji „Stałe zgody” CLAUDE.md projektu, /plan-budowy pyta raz o plan i zgody spoza pakietu oraz dodaje adresy podglądów wszystkich kroków jedną zmianą środowiska), /budowa scala sama przy stałej zgodzie i zbiera rzeczy od użytkownika w jeden blok, /wdrozenie sprząta bez pytania przy stałej zgodzie; styl odpowiedzi: zgody hurtem, bez ponownych pytań, okna zgody narzędzi grupowane; szablon CLAUDE.md z sekcją „Stałe zgody”; nowy test plan-budowy-stale-zgody
 - 2026-12-10 rdzen 0.4.31: znaczniki bez cytatu (aplikacja rysuje cytat szarym tekstem, wyróżnienie było słabsze niż reszta) - osobne akapity pod linią ---, biały tekst; też w ~/.codex/AGENTS.md
 - 2026-12-10 rdzen 0.4.30, pasek-kierownika 0.3.81 (kopia KATALOG): rzeczy zrobione lub wdrożone jako lista z ✅ na początku pozycji (bez cytatu); też w ~/.codex/AGENTS.md
 - 2026-12-10 rdzen 0.4.29, pasek-kierownika 0.3.80 (kopia KATALOG): znaczniki z obrazkiem zamiast kolorowych kółek - ❓ decyzja, ⏳ czekam na, 🔍 niewyjaśnione (🔜 bez zmian); też w ~/.codex/AGENTS.md

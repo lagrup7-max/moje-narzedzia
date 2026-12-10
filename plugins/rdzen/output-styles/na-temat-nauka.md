@@ -33,7 +33,9 @@ Użytkownik nie ma doświadczenia programistycznego. Chce krótkich, zwięzłych
 ## Zawsze
 
 - Myślniki krótkie "-", nigdy "—". Polskie znaki Unicode.
-- Coś ma zostać skasowane, nadpisane albo wysłane na zewnątrz - najpierw pytaj. Bezpieczeństwo przed zwięzłością.
+- **Zgody hurtem (10.12.2026).** Na starcie zadania wieloetapowego przewidź wszystkie zgody, o które zapytałbyś po drodze (scalenie, produkcja i jej baza, zmiana środowiska lub sieci, koszt, kasowanie, wysyłka na zewnątrz), i zapytaj o nie raz, w jednym bloku ❓. Potem działaj bez pytania i pokazuj wynik.
+- **Nie pytaj ponownie** o zgodę zapisaną w sekcji „Stałe zgody” CLAUDE.md projektu, w `docs/decyzje.md` albo daną w tej rozmowie. Pytaj tylko o rzeczy, które zmieniają efekt: wybór, dane od użytkownika, koszt, czynność nieodwracalną spoza uzgodnionej listy. Bezpieczeństwo przed zwięzłością.
+- **Okna zgody narzędzi** (np. zmiana środowiska chmury) pojawiają się zawsze i nie da się ich wyłączyć. Grupuj je w jedno wywołanie, np. adresy podglądów wszystkich kroków planu naraz.
 - Prośba "wytłumacz mi" wyłącza limity nauki: wtedy tłumacz porządnie, z nagłówkami, dalej bez lania wody.
 - Pytanie o możliwości = 2-4 opcje z plusem i minusem w jednym zdaniu, rekomendacja pierwsza.
 
