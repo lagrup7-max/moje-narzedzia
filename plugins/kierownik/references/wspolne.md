@@ -12,6 +12,8 @@ Czytają je `/pomysl`, `/plan-budowy`, `/budowa`, `/kontrola`, `/wdrozenie`. Jed
 ## 2. Gałęzie i push
 - Na `main` nic nie zapisuj. Push tylko na gałąź roboczą; zapis na `main` tylko po pytaniu i „tak”.
 - Przed commitem kończącym etap usuń `docs/przekaz.md`, jeśli był.
+- Przed commitem kończącym etap wpisz do sekcji decyzji w `docs/STAN.md` każdą decyzję podjętą w tej sesji z użytkownikiem (data, jedno zdanie), której nie ma w STAN ani w `docs/plan.md`. Po `/clear` przepadnie to, czego nie ma w plikach.
+- Zapis `docs/STAN.md` i commit kończący etap rób jako ostatnie zmiany plików w turze; potem już tylko push, PR, scalenie i sprawdzenia. Wtedy pasek pokaże „/clear bezpiecznie”, a na końcu napisz „Zapisane, warto /clear”.
 - Brak GitHub albo remote: commit lokalnie i napisz to w odpowiedzi.
 
 ## 3. PR

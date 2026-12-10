@@ -67,6 +67,11 @@ const POTWIERDZ_TM = { plugin: 'time-machine', key: 'otwarciaSygnalem' } as cons
 const MAKS = 30
 const EDYCJA = /^(Edit|Write|NotebookEdit|MultiEdit)$/
 const PRZEKAZ = /(^|[\\/])docs[\\/]przekaz\.md$/i
+// 0.3.77: koniec etapu bez /end = w jednej turze zapis docs/STAN.md → git commit → żadnej edycji pliku do końca tury
+const STAN = /(^|[\\/])docs[\\/]STAN\.md$/i
+const COMMIT = /\bgit\b[^\n]*\bcommit\b/
+// 0 = nic, 1 = STAN zapisany, 2 = po zapisie STAN był commit (tylko w bieżącej turze)
+const zapisEtapu = atom({ plugin: 'pasek-kierownika', key: 'zapisEtapu' } as const, 0)
 
 const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -1120,6 +1125,7 @@ export const register: Register = on => {
       // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
       await update($, poEnd, () => false)
       await update($, endTrwa, () => TO_END.test(e.text))
+      await update($, zapisEtapu, () => 0)
       const nag = await read($, naglowek)
       await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
     } catch (err) {
@@ -1169,6 +1175,16 @@ export const register: Register = on => {
         // 0.3.75: zapis docs/przekaz.md w turze = /end wykonany (także samodzielnie przez Claude) → po turze /clear „bezpiecznie”
         const plik = (e as unknown as { file_path?: unknown }).file_path
         if (!blad && EDYCJA.test(e.tool) && typeof plik === 'string' && PRZEKAZ.test(plik)) await update($, endTrwa, () => true)
+        // 0.3.77: STAN.md → commit → bez dalszych edycji; edycja innego pliku po commicie kasuje „bezpiecznie”
+        if (!blad) {
+          const polecenie = (e as unknown as { command?: unknown }).command
+          if (EDYCJA.test(e.tool) && typeof plik === 'string') {
+            if (STAN.test(plik)) await update($, zapisEtapu, () => 1)
+            else if (!PRZEKAZ.test(plik)) await update($, zapisEtapu, s => (s === 2 ? 0 : s))
+          } else if (typeof polecenie === 'string' && COMMIT.test(polecenie)) {
+            await update($, zapisEtapu, s => (s >= 1 ? 2 : s))
+          }
+        }
       } catch (err) {
         void dziennik($, `paragon: ${String(err).slice(0, 200)}`)
       }
@@ -1241,6 +1257,10 @@ export const register: Register = on => {
         await update($, endTrwa, () => false)
         await update($, poEnd, () => !e.isAborted)
       }
+      // 0.3.77: etap zamknięty zapisem STAN + commitem, nic po nim → /clear „bezpiecznie”
+      const etap = await read($, zapisEtapu)
+      await update($, zapisEtapu, () => 0)
+      if (etap === 2 && !e.isAborted) await update($, poEnd, () => true)
       // B10: tokeny tury liczone przed zapisem paragonu
       const t = tokenyZ(wynik)
       const nagT = await read($, naglowek)

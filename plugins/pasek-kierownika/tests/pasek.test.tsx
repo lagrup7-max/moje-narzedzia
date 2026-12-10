@@ -309,6 +309,43 @@ test('0.3.75: zapis docs/przekaz.md w turze (samodzielny /end) → /clear bezpie
   await ui.unmount()
 })
 
+test('0.3.77: STAN.md → commit → nic po nim = /clear bezpieczny; inaczej nie', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('turn.complete', () => ({ text: 'ok', usage: [] }))
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', () => ({ result: {} }))
+  const ui = await $.ui.mount(PASEK)
+  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  const STAN = '/home/user/repo/docs/STAN.md'
+  const zapis = (plik: string) => $.tool.call({ tool: 'Edit', file_path: plik, old_string: 'a', new_string: 'b' } as never)
+  const polecenie = (command: string) => $.tool.call({ tool: 'Bash', command } as never)
+  const tura = async (kroki: Array<() => Promise<unknown>>, isAborted = false) => {
+    await $.prompt.submit({ text: '/kierownik:budowa', wait: false, origin: { kind: 'composer' } })
+    for (const k of kroki) await k()
+    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted, turnId: 't', reason: 'answer' } as never)
+    await zegar.advance(0)
+    return clear()
+  }
+  // pełny koniec etapu: kod, STAN, commit, push, merge
+  expect(await tura([() => zapis('/r/src/a.ts'), () => zapis(STAN), () => polecenie('git -C /r commit -F msg.txt'), () => polecenie('git push'), () => polecenie('gh pr merge 7')])).toBe('🗑️ bezpiecznie')
+  // STAN bez commita
+  expect(await tura([() => zapis(STAN)])).toBe('🗑️')
+  // commit bez STAN
+  expect(await tura([() => zapis('/r/src/a.ts'), () => polecenie('git commit -m x')])).toBe('🗑️')
+  // po commicie dalsza edycja = praca w toku
+  expect(await tura([() => zapis(STAN), () => polecenie('git commit -m x'), () => zapis('/r/src/b.ts')])).toBe('🗑️')
+  // commit przed zapisem STAN nie liczy się
+  expect(await tura([() => polecenie('git commit -m x'), () => zapis(STAN)])).toBe('🗑️')
+  // przerwana tura
+  expect(await tura([() => zapis(STAN), () => polecenie('git commit -m x')], true)).toBe('🗑️')
+  // stan z poprzedniej tury nie przechodzi dalej
+  expect(await tura([() => zapis(STAN)])).toBe('🗑️')
+  expect(await tura([() => polecenie('git commit -m x')])).toBe('🗑️')
+  await ui.unmount()
+})
+
 test('Historia tur: pod turą tokeny i koszt po polsku (B10)', async ($, on) => {
   const zegar = mock.clock(on)
   on('agent.list', () => ({ value: [] }))
