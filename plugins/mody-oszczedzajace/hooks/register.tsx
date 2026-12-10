@@ -7,7 +7,7 @@
 //  (f) brain dump - usunięty w 0.3.0 (użytkownik 10.12): notatki docs/INBOX.md lądowały w złych repozytoriach.
 //  (g) Uporządkuj (0.2.0, użytkownik 09.12): długa wiadomość (dyktowana) → po Enterze okienko „Uporządkować?”;
 //      tak = Sonnet układa ją w strukturę i zadaje 1-3 pytania z odpowiedziami do kliknięcia, wynik wraca do pola
-//      (przeglądasz i wysyłasz Enterem); nie = wiadomość idzie bez zmian.
+//      (przeglądasz i wysyłasz Enterem); nie = wiadomość idzie bez zmian. 0.4.3: tylko wiadomości od użytkownika.
 //  (h) wyniki (0.4.0; 0.4.1: listy plików bez zmian, bez narzędzia pelny_wynik nie skraca): długi wynik udanego polecenia Bash/PowerShell (testy, instalacje, buildy) → zwięzła wersja:
 //      początek, błędy, ostrzeżenia, podsumowania i ostatnie linie + informacja, ile pominięto i jak zobaczyć całość.
 //      Polecenie z błędem, odczyt pliku, wyszukiwanie, diff i polecenia z własnym limitem - bez zmian.
@@ -476,8 +476,11 @@ export const register: Register = on => {
 
   // (e) Reflect + (g) Uporządkuj - jeden hook (silnik nie pozwala na dwa bez matchera)
   on('prompt.submit', async ($, e, next) => {
+    // 0.4.3: tylko wiadomości użytkownika (Enter w aplikacji, telefon/web); powiadomienia zadań, inne sesje,
+    // harmonogram, SDK i pluginy idą dalej bez okienka i bez Reflect (to teksty pisane przez Claude/silnik)
+    if (e.origin && e.origin.kind !== 'composer' && e.origin.kind !== 'bridge') return next(e)
     const t = e.text.trim()
-    if (e.origin?.kind === 'plugin' || t === wpisanyPrzezMod.trim() || !wygladaNaProze(t) || !(await wlaczony($, 'porzadkuj'))) return obserwuj($, e.text, () => next(e))
+    if (t === wpisanyPrzezMod.trim() || !wygladaNaProze(t) || !(await wlaczony($, 'porzadkuj'))) return obserwuj($, e.text, () => next(e))
     let wybor = ''
     try {
       wybor = await $.ui.ask('Długa wiadomość - uporządkować ją przed wysłaniem?', {

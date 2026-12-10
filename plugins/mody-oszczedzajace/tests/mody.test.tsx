@@ -151,6 +151,10 @@ test('(g) Uporządkuj: długa wiadomość → pytanie; tak = Sonnet + doprecyzow
   expect(pytania.length).toBe(m + 1)
   await $.prompt.submit({ text: `<pasted_content id="a2">\n${'const x = {a: 1};\n'.repeat(80)}</pasted_content id="a2">` } as never)
   expect(pytania.length).toBe(m + 1)
+  // 0.4.3: wiadomość nie od użytkownika (powiadomienie zadania, inna sesja) - bez pytania
+  await $.prompt.submit({ text: dluga, origin: { kind: 'task-notification' } } as never)
+  await $.prompt.submit({ text: dluga, origin: { kind: 'peer' } } as never)
+  expect(pytania.length).toBe(m + 1)
 })
 
 // ---------- (h) wyniki ----------
