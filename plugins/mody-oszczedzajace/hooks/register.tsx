@@ -8,16 +8,23 @@
 //  (g) Uporządkuj (0.2.0, użytkownik 09.12): długa wiadomość (dyktowana) → po Enterze okienko „Uporządkować?”;
 //      tak = Sonnet układa ją w strukturę i zadaje 1-3 pytania z odpowiedziami do kliknięcia, wynik wraca do pola
 //      (przeglądasz i wysyłasz Enterem); nie = wiadomość idzie bez zmian.
-// Każdy mod da się wyłączyć: /mody-oszczedzajace (lista), /mody-oszczedzajace off zrzuty|router|reflect|porzadkuj.
+//  (h) wyniki (0.4.0): długi wynik udanego polecenia Bash/PowerShell (testy, instalacje, buildy) → zwięzła wersja:
+//      początek, błędy, ostrzeżenia, podsumowania i ostatnie linie + informacja, ile pominięto i jak zobaczyć całość.
+//      Polecenie z błędem, odczyt pliku, wyszukiwanie, diff i polecenia z własnym limitem - bez zmian.
+//  (i) odczyty (0.4.0): ponowny Read całego pliku, który się nie zmienił od odczytu w tej rozmowie → krótka informacja
+//      zamiast treści; kolejny odczyt tego samego pliku zawsze daje pełną treść. Pamięć czyści /compact, /clear, /resume.
+//  (h) i (i) napisane od zera na podstawie listy praktyk (docs/PRAKTYKI-TOKEN-OPTIMIZER.md w 007srodowisko-d),
+//      bez kodu Token Optimizera (licencja niekomercyjna).
+// Każdy mod da się wyłączyć: /mody-oszczedzajace (lista), /mody-oszczedzajace off zrzuty|router|reflect|porzadkuj|wyniki|odczyty.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, ToolCallResult } from 'claude-code'
 import type { Poprawka } from '../types'
 
 const poprawka = atom({ plugin: 'mody-oszczedzajace', key: 'poprawka' } as const, null as Poprawka)
 
 const MODEL_ROUTER = 'claude-sonnet-5-5' // jakość przed oszczędnością (07.12): Sonnet, nie Haiku
 const K_WYL = 'wylaczone'
-const MODY = ['zrzuty', 'router', 'reflect', 'porzadkuj'] as const
+const MODY = ['zrzuty', 'router', 'reflect', 'porzadkuj', 'wyniki', 'odczyty'] as const
 type Mod = (typeof MODY)[number]
 
 const PROG_ROUTERA = 30_000 // znaków (~8 tys. tokenów); 0.1.2: Read sam ucina duży plik do ~37 tys. znaków, więc próg 60 tys. nigdy nie działał
@@ -71,6 +78,131 @@ Nie dodawaj niczego spoza dokumentu. Plik: ${sciezka}
 ${tresc.slice(0, 400_000)}
 </dokument>`
   return $.model.complete({ model: MODEL_ROUTER, prompt, maxTokens: 3000, timeoutMs: 120_000 })
+}
+
+// ---------- (h) wyniki ----------
+const WYNIK_MIN_ZNAKOW = 4000 // poniżej host i tak pokazuje mało; skrót nie jest wart ryzyka
+const WYNIK_MIN_LINII = 60 // jedna długa linia (np. JSON w jednym wierszu) - bez zmian
+const GLOWA = 15
+const OGON = 40 // podsumowania testów i instalacji są na końcu
+const MAX_WAZNYCH = 80 // więcej ważnych linii w środku = za dużo sygnału, żeby ciąć → bez zmian
+const ZYSK_MIN = 0.3 // skrót musi oszczędzić ≥ 30% znaków
+const BLAD = /\b(error|errors|err!|fail|failed|failure|failures|fatal|panic|exception|traceback|denied|refused|błąd|błędy|bledy|blad)\b|nie udało|nie można|✗|✘|❌/i
+const WAZNE = /\b(warn|warning|warnings|deprecated|cannot|could not|unable|not found|missing|timed out|timeout|ostrzeżenie|uwaga)\b|^\s*(E|W)\d{3,}\b/i
+const PODSUMOWANIE = /\b\d+\s+(passed|failed|skipped|tests?|errors?|warnings?|packages?|files?)\b|\b(tests?|suites?|summary|total|razem|wynik)\s*:/i
+// polecenia, których wynik model chce zobaczyć dosłownie: odczyt plików, wyszukiwanie, diff, dane, jawny limit
+const NIE_SKRACAJ = new RegExp(
+  [
+    String.raw`(^|[;&|(\n]\s*)(cat|type|more|less|bat|head|tail|sed|awk|jq|yq|xxd|od|nl|grep|egrep|rg|ag|findstr|diff|fc|comm|curl|wget|Get-Content|gc|Select-String|sls|Format-Hex|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)(\s|$)`,
+    String.raw`\bgit(\s+-C\s+\S+)?\s+(diff|show|log|blame|grep|cat-file|format-patch|status\s+(--porcelain|-s|--short))\b`,
+    String.raw`\bgh\s+(api|pr\s+(diff|view)|issue\s+view|run\s+view)\b`,
+    String.raw`Select-Object\s+(-First|-Last|-Skip|-Index)|\s-(TotalCount|Tail|Head)\b`,
+    String.raw`--json\b|--porcelain\b|ConvertTo-Json|ConvertFrom-Json|-o\s*json\b|--output[= ]json\b`,
+  ].join('|'),
+  'i',
+)
+const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07/g
+// pełne wyniki w pamięci modułu (ostatnie 20): narzędzie pelny_wynik je oddaje; po przeładowaniu pluginu znikają
+const pelneWyniki = new Map<number, { komenda: string; tekst: string }>()
+let nastepnyWynik = 1
+const NARZ_PELNY = 'pelny_wynik'
+
+export function skrocWynik(surowy: string, id: number): string | null {
+  const tekst = surowy.replace(ANSI, '')
+  if (tekst.length < WYNIK_MIN_ZNAKOW) return null
+  const linie = tekst.split(/\r?\n/)
+  const n = linie.length
+  if (n < WYNIK_MIN_LINII) return null
+  // gęste błędy (np. 2>&1) - model potrzebuje całości
+  const bledy = linie.filter(l => BLAD.test(l)).length
+  if (bledy >= 3 && bledy > n * 0.1) return null
+  const zostaw = new Set<number>()
+  for (let i = 0; i < GLOWA; i++) zostaw.add(i)
+  for (let i = n - OGON; i < n; i++) zostaw.add(i)
+  let wazne = 0
+  for (let i = GLOWA; i < n - OGON; i++) {
+    const l = linie[i] as string
+    if (BLAD.test(l) || WAZNE.test(l) || PODSUMOWANIE.test(l)) {
+      zostaw.add(i)
+      wazne++
+    }
+  }
+  if (wazne > MAX_WAZNYCH) return null
+  const wyj: string[] = []
+  let pominieto = 0
+  let start = -1
+  const zamknij = (i: number) => {
+    if (start < 0) return
+    wyj.push(`… [wyniki: pominięto linie ${start + 1}-${i} (${i - start})] …`)
+    pominieto += i - start
+    start = -1
+  }
+  for (let i = 0; i < n; i++) {
+    if (zostaw.has(i)) {
+      zamknij(i)
+      wyj.push(linie[i] as string)
+    } else if (start < 0) start = i
+  }
+  zamknij(n)
+  // samosprawdzenie: każda linia z błędem jest w skrócie
+  for (let i = 0; i < n; i++) if (BLAD.test(linie[i] as string) && !zostaw.has(i)) return null
+  wyj.push(
+    `[wyniki: pokazano ${n - pominieto} z ${n} linii; pominięte linie ze środka nie zawierały słów błąd/ostrzeżenie/podsumowanie. ` +
+      `Całość: narzędzie mcp__mody-oszczedzajace__${NARZ_PELNY} z id=${id} (opcjonalnie od/do = numery linii); nie uruchamiaj polecenia ponownie tylko po to.]`,
+  )
+  const wynik = wyj.join('\n')
+  return wynik.length <= tekst.length * (1 - ZYSK_MIN) ? wynik : null
+}
+
+type WynikPolecenia = { stdout?: string; interrupted?: boolean; isImage?: boolean; backgroundTaskId?: string; persistedOutputPath?: string; stdoutHoldsOutputEnd?: boolean }
+
+// ---------- (i) odczyty ----------
+const ODCZYT_MIN_ZNAKOW = 2000 // mniejszy plik taniej przeczytać ponownie, niż ryzykować
+const ODCZYT_MAX_BAJTOW = 2_000_000
+const ODCZYT_WAZNY_MS = 30 * 60_000 // po dłuższej przerwie silnik może wyczyścić stare wyniki narzędzi z kontekstu
+type Wpis = { hash: string; size: number; mtime: number; at: number; idUzycia?: string; znaki: number; linie: number; odmowa: boolean }
+const odczyty = new Map<string, Wpis>()
+export const kluczSciezki = (p: string) => (/^[a-z]:/i.test(p) || p.includes('\\') ? p.replace(/\\/g, '/').toLowerCase() : p)
+export function skrot(t: string): string {
+  let x = 0x811c9dc5
+  for (let i = 0; i < t.length; i++) {
+    x ^= t.charCodeAt(i)
+    x = Math.imul(x, 0x01000193) >>> 0
+  }
+  return `${t.length}:${x.toString(16)}`
+}
+async function stanPliku($: EngineInterface, sciezka: string): Promise<{ hash: string; size: number; mtime: number } | null> {
+  const s = await $.fs.stat(sciezka)
+  if (s.kind !== 'file' || s.size > ODCZYT_MAX_BAJTOW) return null
+  const t = await $.fs.read(sciezka)
+  if (typeof t !== 'string') return null
+  return { hash: skrot(t), size: s.size, mtime: s.mtimeMs }
+}
+// czy wynik wcześniejszego Read nadal jest w rozmowie (nie zniknął przy kompaktowaniu ani czyszczeniu starych wyników)
+async function wciazWRozmowie($: EngineInterface, idUzycia: string, znaki: number): Promise<boolean> {
+  const wiad = await $.session.messages({ as: 'api' })
+  for (const m of wiad) {
+    if (!Array.isArray(m.content)) continue
+    for (const b of m.content as unknown as { type?: string; tool_use_id?: string; content?: unknown }[]) {
+      if (b?.type !== 'tool_result' || b.tool_use_id !== idUzycia) continue
+      const c = b.content
+      const dl = typeof c === 'string' ? c.length : lista<{ text?: string }>(c).reduce((s, x) => s + (x?.text?.length ?? 0), 0)
+      return dl >= znaki * 0.5
+    }
+  }
+  return false
+}
+async function odczytZPamieci($: EngineInterface, sciezka: string, idUzycia: string | undefined): Promise<string | null> {
+  const w = odczyty.get(kluczSciezki(sciezka))
+  if (!w || !w.idUzycia || w.odmowa || w.idUzycia === idUzycia) return null
+  if (Date.now() - w.at > ODCZYT_WAZNY_MS) return null
+  const st = await stanPliku($, sciezka)
+  if (!st || st.size !== w.size || st.mtime !== w.mtime || st.hash !== w.hash) return null
+  if (!(await wciazWRozmowie($, w.idUzycia, w.znaki))) return null
+  w.odmowa = true // wyjście awaryjne: następny odczyt tego pliku zawsze pełny
+  const kiedy = new Date(w.at).toTimeString().slice(0, 5)
+  return `[odczyty: plik ${sciezka.split(/[\\/]/).pop()} (${w.linie} linii) nie zmienił się od odczytu o ${kiedy} - jego pełna treść jest wyżej w rozmowie, więc nie wysyłam jej drugi raz (oszczędność ok. ${Math.round(w.znaki / 4 / 100) / 10} tys. tokenów). ` +
+    `Edycja działa normalnie. Fragment: Read z offset/limit. Jeśli nie widzisz treści wyżej, przeczytaj plik jeszcze raz - następny odczyt da pełną treść.]`
 }
 
 // ---------- (g) Uporządkuj ----------
@@ -153,24 +285,142 @@ async function obserwuj<T>($: EngineInterface, tekst: string, dalej: () => Promi
     return dalej()
 }
 
+// (h) wyniki: Bash i PowerShell - dopiero po wykonaniu, tylko udane
+async function wyniki($: EngineInterface, komenda: string, r: { result?: unknown; isError?: boolean; deny?: string }) {
+  try {
+    if (r.deny !== undefined || r.isError) return r
+    const w = r.result as WynikPolecenia | undefined
+    if (!w || typeof w.stdout !== 'string' || w.interrupted || w.isImage || w.backgroundTaskId || w.persistedOutputPath || w.stdoutHoldsOutputEnd) return r
+    if (w.stdout.length < WYNIK_MIN_ZNAKOW || NIE_SKRACAJ.test(komenda)) return r
+    if (!(await wlaczony($, 'wyniki'))) return r
+    const id = nastepnyWynik
+    const krotki = skrocWynik(w.stdout, id)
+    if (!krotki) return r
+    nastepnyWynik++
+    pelneWyniki.set(id, { komenda, tekst: w.stdout.replace(ANSI, '') })
+    if (pelneWyniki.size > 20) pelneWyniki.delete(pelneWyniki.keys().next().value as number)
+    $.ui.status(`wyniki: ${Math.round(w.stdout.length / 1000)} → ${Math.round(krotki.length / 1000)} tys. znaków`)
+    return { result: { ...w, stdout: krotki } }
+  } catch {
+    return r
+  }
+}
+
+// (d) input-router: tylko Read całego dużego dokumentu
+async function routuj($: EngineInterface, e: { file_path: string }, r: ToolCallResult) {
+  try {
+    const we = e as unknown as { file_path: string; offset?: number; limit?: number; pages?: string }
+    if (we.offset != null || we.limit != null || we.pages != null) return r
+    // subagent (np. work-smart) ma czytać źródło w całości
+    if ((e as unknown as { agentId?: string }).agentId) return r
+    if (!DOKUMENTY.test(we.file_path) || NIE_RUSZAJ.test(we.file_path)) return r
+    if (r.deny !== undefined || r.isError) return r
+    const wynik = r.result as unknown as { type?: string; file?: Plik } | undefined
+    if (wynik?.type !== 'text' || !wynik.file || wynik.file.content.length < PROG_ROUTERA) return r
+    if (!(await wlaczony($, 'router'))) return r
+    const klucz = `${wynik.file.filePath}|${wynik.file.content.length}`
+    let tekst = pamiecNotatek.get(klucz)
+    if (!tekst) {
+      // 0.1.3: Read ucina duże pliki - Sonnet dostaje cały plik, żeby notatki objęły wszystko
+      let calosc = wynik.file.content
+      if (wynik.file.numLines < wynik.file.totalLines) {
+        try {
+          calosc = await $.fs.read(wynik.file.filePath)
+        } catch {
+          // zostaje ucięty fragment
+        }
+      }
+      const n = await notatki($, wynik.file.filePath, calosc)
+      if (!n.isAnswered) return r
+      tekst = n.text
+      pamiecNotatek.set(klucz, tekst)
+      if (pamiecNotatek.size > 50) pamiecNotatek.delete(pamiecNotatek.keys().next().value as string)
+    }
+    const naglowek = `[input-router: plik ma ${wynik.file.totalLines} linii i ${Math.round(wynik.file.content.length / 1000)} tys. znaków, więc poniżej są notatki ${MODEL_ROUTER}, nie pełna treść${wynik.file.numLines < wynik.file.totalLines ? ' (notatki z całego pliku, choć Read uciął go do ' + wynik.file.numLines + ' linii)' : ''}. Dosłowny fragment: Read z offset i limit (numery linii z notatek). Przed edycją tego pliku zawsze doczytaj potrzebny fragment.]\n\n`
+    $.ui.status(`input-router: ${wynik.file.filePath.split(/[\\/]/).pop()} → notatki`)
+    return { result: { ...wynik, file: { ...wynik.file, content: naglowek + tekst } } as never }
+  } catch {
+    return r
+  }
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     try {
-      await $.command.register({ name: 'mody-oszczedzajace', description: 'Stan modów oszczędzających; off/on zrzuty|router|reflect|porzadkuj' })
+      await $.command.register({ name: 'mody-oszczedzajace', description: 'Stan modów oszczędzających; off/on zrzuty|router|reflect|porzadkuj|wyniki|odczyty' })
     } catch {
       // rejestracja komend nie może zatrzymać startu
+    }
+    try {
+      // (h) całość skróconego wyniku - za ToolSearch, więc nie kosztuje tokenów, dopóki model go nie potrzebuje
+      await $.tool.register({
+        name: NARZ_PELNY,
+        description: 'Zwraca pełny wynik polecenia Bash/PowerShell, który mod „wyniki” skrócił (id z dopisku [wyniki: …]). Opcjonalnie od/do: numery linii (od 1).',
+        inputSchema: {
+          type: 'object',
+          properties: { id: { type: 'number' }, od: { type: 'number' }, do: { type: 'number' } },
+          required: ['id'],
+        },
+        isDeferred: true,
+        isReadOnly: true,
+        searchHint: 'pełny wynik skróconego polecenia mody-oszczedzajace wyniki',
+      })
+    } catch {
+      // bez narzędzia: wyniki i tak działa - przy braku narzędzia nie skraca (patrz niżej)
     }
     return next(e)
   })
 
-  // (a) zrzuty: pojedyncze wywołanie i paczka akcji (browser_batch)
+  // (i) odczyty: pamięć czyści kompaktowanie głównej rozmowy oraz /clear, /resume, /rewind
+  on('session.compact', async ($, e, next) => {
+    if (!e.agentId) odczyty.clear()
+    return next(e)
+  })
+  on('session.load', async ($, e, next) => {
+    odczyty.clear()
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const r = await next(e)
+    return (await wyniki($, String(e.command ?? ''), r)) as typeof r
+  })
+  on('tool.call', { tool: 'PowerShell' }, async ($, e, next) => {
+    const r = await next(e)
+    return (await wyniki($, String((e as unknown as { command?: string }).command ?? ''), r)) as typeof r
+  })
+
+  // (a) zrzuty: pojedyncze wywołanie i paczka akcji (browser_batch); (h) narzędzie pelny_wynik; (i) edycja pliku czyści wpis odczytu
+  on('tool.run', { tool: `mcp__mody-oszczedzajace__${NARZ_PELNY}` }, async ($, e) => {
+    const we = e as unknown as { id?: number; od?: number; do?: number }
+    const p = pelneWyniki.get(Number(we.id))
+    let text = 'Tego wyniku nie ma już w pamięci (plugin przeładowano albo wynik jest starszy niż 20 ostatnich). Nie uruchamiaj ponownie poleceń, które coś zmieniają (instalacje, buildy, zapisy); jeśli polecenie jest bezpieczne, uruchom je z przekierowaniem do pliku i przeczytaj fragment.'
+    if (p) {
+      const linie = p.tekst.split(/\r?\n/)
+      const od = Math.max(1, Number(we.od) || 1)
+      const dO = Math.min(linie.length, Number(we.do) || linie.length)
+      text = `Polecenie: ${p.komenda}\nLinie ${od}-${dO} z ${linie.length}:\n${linie.slice(od - 1, dO).join('\n')}`
+    }
+    return { result: { text }, content: [{ type: 'text', text }] } as never
+  })
+
   on('tool.call', async ($, e, next) => {
+    const narz = String(e.tool)
+    if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(narz)) {
+      try {
+        const we = e as unknown as { file_path?: string; notebook_path?: string }
+        const p = we.file_path ?? we.notebook_path
+        if (p) odczyty.delete(kluczSciezki(p))
+      } catch {
+        // obserwator
+      }
+    }
     let nowe = e
     try {
       const narz = String(e.tool)
       const we = e as unknown as Record<string, unknown>
       if (ZRZUT_NARZ.test(narz) && (await wlaczony($, 'zrzuty'))) {
-        nowe = pomniejsz(we) as typeof e
+        nowe = pomniejsz(we as Record<string, unknown>) as typeof e
       } else if (/^mcp__((remote-devices__)?Claude_Browser|claude-in-chrome)__browser_batch$/.test(narz) && Array.isArray(we.actions) && (await wlaczony($, 'zrzuty'))) {
         const akcje = (we.actions as Akcja[]).map(a => (a?.name === 'computer' && a.input ? { ...a, input: pomniejsz(a.input) } : a))
         nowe = { ...we, actions: akcje } as unknown as typeof e
@@ -181,44 +431,46 @@ export const register: Register = on => {
     return next(nowe)
   })
 
-  // (d) input-router: tylko Read całego dużego dokumentu
+  // (i) odczyty + (d) input-router - jeden hook na Read: najpierw pamięć odczytów, potem streszczanie
   on('tool.call', { tool: 'Read' }, async ($, e, next) => {
-    const r = await next(e)
-    try {
-      const we = e as unknown as { file_path: string; offset?: number; limit?: number; pages?: string }
-      if (we.offset != null || we.limit != null || we.pages != null) return r
-      // subagent (np. work-smart) ma czytać źródło w całości
-      if ((e as unknown as { agentId?: string }).agentId) return r
-      if (!DOKUMENTY.test(we.file_path) || NIE_RUSZAJ.test(we.file_path)) return r
-      if (r.deny !== undefined || r.isError) return r
-      const wynik = r.result as unknown as { type?: string; file?: Plik } | undefined
-      if (wynik?.type !== 'text' || !wynik.file || wynik.file.content.length < PROG_ROUTERA) return r
-      if (!(await wlaczony($, 'router'))) return r
-      const klucz = `${wynik.file.filePath}|${wynik.file.content.length}`
-      let tekst = pamiecNotatek.get(klucz)
-      if (!tekst) {
-        // 0.1.3: Read ucina duże pliki - Sonnet dostaje cały plik, żeby notatki objęły wszystko
-        let calosc = wynik.file.content
-        if (wynik.file.numLines < wynik.file.totalLines) {
-          try {
-            calosc = await $.fs.read(wynik.file.filePath)
-          } catch {
-            // zostaje ucięty fragment
-          }
+    const we = e as unknown as { file_path: string; offset?: number; limit?: number; pages?: string; agentId?: string; tool_use_id?: string }
+    // subagent ma własny kontekst - ani pamięć odczytów, ani streszczanie
+    const calyGlowny = we.offset == null && we.limit == null && we.pages == null && !we.agentId
+    let wlOdczyty = false
+    if (calyGlowny) {
+      try {
+        wlOdczyty = await wlaczony($, 'odczyty')
+        const info = wlOdczyty ? await odczytZPamieci($, we.file_path, we.tool_use_id) : null
+        if (info) {
+          $.ui.status(`odczyty: ${we.file_path.split(/[\\/]/).pop()} bez zmian - bez ponownego wysłania`)
+          const w = odczyty.get(kluczSciezki(we.file_path)) as Wpis
+          return { result: { type: 'text', file: { filePath: we.file_path, content: info, numLines: 1, startLine: 1, totalLines: w.linie } } } as never
         }
-        const n = await notatki($, wynik.file.filePath, calosc)
-        if (!n.isAnswered) return r
-        tekst = n.text
-        pamiecNotatek.set(klucz, tekst)
-        if (pamiecNotatek.size > 50) pamiecNotatek.delete(pamiecNotatek.keys().next().value as string)
+      } catch {
+        // obserwator: błąd = zwykły odczyt
       }
-      const naglowek = `[input-router: plik ma ${wynik.file.totalLines} linii i ${Math.round(wynik.file.content.length / 1000)} tys. znaków, więc poniżej są notatki ${MODEL_ROUTER}, nie pełna treść${wynik.file.numLines < wynik.file.totalLines ? ' (notatki z całego pliku, choć Read uciął go do ' + wynik.file.numLines + ' linii)' : ''}. Dosłowny fragment: Read z offset i limit (numery linii z notatek). Przed edycją tego pliku zawsze doczytaj potrzebny fragment.]\n\n`
-      $.ui.status(`input-router: ${wynik.file.filePath.split(/[\\/]/).pop()} → notatki`)
-      return { result: { ...wynik, file: { ...wynik.file, content: naglowek + tekst } } as never }
-    } catch {
-      return r
     }
+    const r = await next(e)
+    const r2 = await routuj($, e, r)
+    // zapis do pamięci: tylko pełny, nieucięty odczyt w głównej rozmowie, którego nie zastąpiły notatki routera
+    if (calyGlowny && wlOdczyty && r2 !== r) odczyty.delete(kluczSciezki(we.file_path)) // model widział notatki, nie treść
+    else if (calyGlowny && wlOdczyty) {
+      try {
+        const wynik = r.deny === undefined && !r.isError ? (r.result as unknown as { type?: string; file?: Plik & { truncatedByTokenCap?: boolean } } | undefined) : undefined
+        const k = kluczSciezki(we.file_path)
+        if (wynik?.type === 'text' && wynik.file && !wynik.file.truncatedByTokenCap && wynik.file.numLines >= wynik.file.totalLines && wynik.file.content.length >= ODCZYT_MIN_ZNAKOW) {
+          const st = await stanPliku($, we.file_path)
+          if (st) odczyty.set(k, { ...st, at: Date.now(), idUzycia: we.tool_use_id, znaki: wynik.file.content.length, linie: wynik.file.totalLines, odmowa: false })
+          else odczyty.delete(k)
+          if (odczyty.size > 200) odczyty.delete(odczyty.keys().next().value as string)
+        } else odczyty.delete(k)
+      } catch {
+        // obserwator
+      }
+    }
+    return r2
   })
+
 
   // (e) Reflect + (g) Uporządkuj - jeden hook (silnik nie pozwala na dwa bez matchera)
   on('prompt.submit', async ($, e, next) => {
@@ -278,6 +530,8 @@ export const register: Register = on => {
       router: `input-router: dokumenty ≥ ${PROG_ROUTERA / 1000} tys. znaków → notatki ${MODEL_ROUTER}`,
       reflect: 'Reflect: poprawka → pytanie o stałą zasadę',
       porzadkuj: `Uporządkuj: wiadomość ≥ ${PROG_DLUGA} znaków → pytanie, Sonnet układa i dopytuje`,
+      wyniki: `wyniki: udane polecenie Bash/PowerShell ≥ ${WYNIK_MIN_ZNAKOW / 1000} tys. znaków → początek, błędy, ostrzeżenia, koniec (całość: narzędzie ${NARZ_PELNY})`,
+      odczyty: 'odczyty: ponowny odczyt niezmienionego pliku → krótka informacja (następny odczyt pełny)',
     }
     return { text: MODY.map(m => `${wyl.includes(m) ? '○ wył.' : '● wł. '} ${m} - ${opis[m]}`).join('\n') + '\nZmiana: /mody-oszczedzajace off|on <nazwa>' }
   })

@@ -152,3 +152,163 @@ test('(g) Uporządkuj: długa wiadomość → pytanie; tak = Sonnet + doprecyzow
   await $.prompt.submit({ text: `<pasted_content id="a2">\n${'const x = {a: 1};\n'.repeat(80)}</pasted_content id="a2">` } as never)
   expect(pytania.length).toBe(m + 1)
 })
+
+// ---------- (h) wyniki ----------
+const DLUGI_LOG = [
+  '> npm install',
+  ...Array.from({ length: 200 }, (_, i) => `added package-${i}@1.0.${i} from registry https://registry.npmjs.org/package-${i}`),
+  'npm WARN deprecated stary-pakiet@0.1.0: nie używaj',
+  ...Array.from({ length: 200 }, (_, i) => `fetch package-x${i}@2.0.${i} ok`),
+  'added 400 packages in 12s',
+  'found 0 vulnerabilities',
+].join('\n')
+
+function polecenia(on: (...a: never[]) => unknown, stdout: string, blad = false) {
+  ;(on as never as (n: string, f: (x: unknown, e: Record<string, unknown>) => unknown) => void)('tool.call', (_, e) => {
+    if (blad) return { isError: true, result: 'Exit code 1', text: `Exit code 1\n${stdout}` }
+    if (String(e.tool).includes('pelny_wynik')) return { deny: 'tool.run nie odpowiedział' }
+    return { result: { stdout, stderr: '', interrupted: false } }
+  })
+}
+const wynikBash = async ($: { tool: { call: (x: never) => Promise<unknown> } }, command: string, tool = 'Bash') =>
+  ((await $.tool.call({ tool, command } as never)) as { result: { stdout: string } }).result.stdout
+
+test('(h) wyniki: długi log instalacji → początek, ostrzeżenie, podsumowanie, koniec; całość przez pelny_wynik', async ($, on) => {
+  sklep(on as never)
+  on('ui.status', () => ({ value: undefined }) as never)
+  polecenia(on as never, DLUGI_LOG)
+  const krotki = await wynikBash($ as never, 'npm install')
+  expect(krotki.length < DLUGI_LOG.length * 0.5).toBe(true)
+  expect(krotki).toContain('> npm install')
+  expect(krotki).toContain('npm WARN deprecated stary-pakiet')
+  expect(krotki).toContain('added 400 packages in 12s')
+  expect(krotki).toContain('found 0 vulnerabilities')
+  expect(krotki).toContain('[wyniki: pominięto linie')
+  expect(krotki).toContain('pelny_wynik z id=1')
+  // PowerShell tak samo
+  expect(await wynikBash($ as never, 'npm install', 'PowerShell')).toContain('pelny_wynik z id=2')
+  const pelny = (await $.tool.call({ tool: 'mcp__mody-oszczedzajace__pelny_wynik', id: 1, od: 1, do: 3 } as never)) as { content?: { text: string }[]; result?: { text: string }; deny?: string }
+  const tekst = pelny.content?.[0]?.text ?? pelny.result?.text ?? String(pelny.deny)
+  expect(tekst).toContain('Linie 1-3 z 404')
+  expect(tekst).toContain('added package-1@1.0.1')
+})
+
+test('(h) wyniki: nie skraca - błąd polecenia, odczyt pliku, grep, git diff, head, krótki wynik, gęste błędy, wyłączony mod', async ($, on) => {
+  sklep(on as never)
+  on('ui.status', () => ({ value: undefined }) as never)
+  polecenia(on as never, DLUGI_LOG)
+  for (const k of ['cat package-lock.json', 'grep -rn foo .', 'git -C ../repo diff', 'npm ls | head -n 500', 'Get-Content log.txt', 'gh api repos/x/y', 'npm ls --json', 'Get-ChildItem | Select-Object -First 300']) {
+    expect(await wynikBash($ as never, k)).toBe(DLUGI_LOG)
+  }
+  await $.command.run({ command: 'mody-oszczedzajace', args: 'off wyniki' } as never)
+  expect(await wynikBash($ as never, 'npm install')).toBe(DLUGI_LOG)
+})
+
+test('(h) wyniki: polecenie zakończone błędem i wynik z gęstymi błędami - bez zmian', async ($, on) => {
+  sklep(on as never)
+  on('ui.status', () => ({ value: undefined }) as never)
+  polecenia(on as never, DLUGI_LOG, true)
+  const r = (await $.tool.call({ tool: 'Bash', command: 'npm test' } as never)) as { isError?: boolean; text?: string }
+  expect(r.isError).toBe(true)
+  expect(r.text).toContain('found 0 vulnerabilities')
+})
+
+test('(h) wyniki: gęste błędy, mały wynik', async ($, on) => {
+  sklep(on as never)
+  on('ui.status', () => ({ value: undefined }) as never)
+  const bledy = Array.from({ length: 150 }, (_, i) => (i % 5 === 0 ? `src/a${i}.ts(3,1): error TS2304: Cannot find name` : `  kontekst linii ${i} z dodatkowym opisem, żeby było długo`)).join('\n')
+  polecenia(on as never, bledy)
+  expect(await wynikBash($ as never, 'npx tsc -p .')).toBe(bledy)
+})
+
+// ---------- (i) odczyty ----------
+function pliki(on: (...a: never[]) => unknown, stan: { tresc: string; mtime: number }, wiadomosci: unknown[]) {
+  const o = on as never as (n: string, f: (x: unknown, e: Record<string, unknown>) => unknown) => void
+  o('fs.stat', () => ({ value: { kind: 'file', size: stan.tresc.length, mtimeMs: stan.mtime, isLink: false } }))
+  o('fs.read', () => ({ value: stan.tresc }))
+  o('session.messages', () => ({ value: wiadomosci }))
+  o('ui.status', () => ({ value: undefined }))
+}
+
+test('(i) odczyty: drugi odczyt niezmienionego pliku → krótka informacja; trzeci pełny; zmiana, fragment, edycja, subagent, compact - normalnie', async ($, on) => {
+  sklep(on as never)
+  const stan = { tresc: 'const x = 1 // kod\n'.repeat(300), mtime: 1000 }
+  const wiadomosci: unknown[] = []
+  pliki(on as never, stan, wiadomosci)
+  let n = 0
+  on('tool.call', (_, e) => {
+    const we = e as never as { file_path: string; tool_use_id?: string; tool: string }
+    if (we.tool !== 'Read') return { result: {} } as never
+    n++
+    // to, co model zobaczył, ląduje w rozmowie jako tool_result
+    wiadomosci.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: we.tool_use_id, content: stan.tresc }] })
+    return { result: { type: 'text', file: { filePath: we.file_path, content: stan.tresc, numLines: 300, startLine: 1, totalLines: 300 } } } as never
+  })
+  const czytaj = async (we: Record<string, unknown>) =>
+    ((await $.tool.call({ tool: 'Read', ...we } as never)) as { result: { file: { content: string } } }).result.file.content
+  const P = 'E:\\x\\kod.ts'
+  expect(await czytaj({ file_path: P, tool_use_id: 't1' })).toBe(stan.tresc)
+  const drugi = await czytaj({ file_path: 'e:/x/kod.ts', tool_use_id: 't2' })
+  expect(drugi).toContain('[odczyty:')
+  expect(n).toBe(1)
+  // wyjście awaryjne: kolejny odczyt zawsze pełny
+  expect(await czytaj({ file_path: P, tool_use_id: 't3' })).toBe(stan.tresc)
+  // fragment (offset/limit) zawsze normalnie
+  expect(await czytaj({ file_path: P, offset: 10, limit: 5, tool_use_id: 't4' })).toBe(stan.tresc)
+  // znów w pamięci po pełnym odczycie t3 → informacja
+  expect(await czytaj({ file_path: P, tool_use_id: 't5' })).toContain('[odczyty:')
+  await czytaj({ file_path: P, tool_use_id: 't6' })
+  // zmieniony plik → pełna treść
+  stan.tresc = stan.tresc + 'const y = 2\n'
+  stan.mtime = 2000
+  expect(await czytaj({ file_path: P, tool_use_id: 't7' })).toBe(stan.tresc)
+  // Edit czyści wpis → kolejny odczyt pełny
+  await $.tool.call({ tool: 'Edit', file_path: P, old_string: 'a', new_string: 'b' } as never)
+  expect(await czytaj({ file_path: P, tool_use_id: 't8' })).toBe(stan.tresc)
+  // subagent czyta normalnie
+  expect(await czytaj({ file_path: P, tool_use_id: 't9', agentId: 'a1' })).toBe(stan.tresc)
+  // treść zniknęła z rozmowy (kompaktowanie, czyszczenie starych wyników) → pełna treść
+  wiadomosci.length = 0
+  expect(await czytaj({ file_path: P, tool_use_id: 't10' })).toBe(stan.tresc)
+  // wyłączony mod
+  await $.command.run({ command: 'mody-oszczedzajace', args: 'off odczyty' } as never)
+  expect(await czytaj({ file_path: P, tool_use_id: 't11' })).toBe(stan.tresc)
+})
+
+test('(i) odczyty: mały plik i ucięty odczyt nie trafiają do pamięci', async ($, on) => {
+  sklep(on as never)
+  const stan = { tresc: 'krótki plik\n', mtime: 1 }
+  const wiadomosci: unknown[] = []
+  pliki(on as never, stan, wiadomosci)
+  on('tool.call', (_, e) => {
+    const we = e as never as { file_path: string; tool_use_id?: string }
+    wiadomosci.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: we.tool_use_id, content: stan.tresc }] })
+    const ucięty = we.file_path.endsWith('duzy.ts')
+    return { result: { type: 'text', file: { filePath: we.file_path, content: ucięty ? 'x'.repeat(5000) : stan.tresc, numLines: ucięty ? 100 : 1, startLine: 1, totalLines: ucięty ? 900 : 1 } } } as never
+  })
+  const czytaj = async (we: Record<string, unknown>) =>
+    ((await $.tool.call({ tool: 'Read', ...we } as never)) as { result: { file: { content: string } } }).result.file.content
+  await czytaj({ file_path: '/x/maly.ts', tool_use_id: 'a' })
+  expect(await czytaj({ file_path: '/x/maly.ts', tool_use_id: 'b' })).toBe(stan.tresc)
+  await czytaj({ file_path: '/x/duzy.ts', tool_use_id: 'c' })
+  expect(await czytaj({ file_path: '/x/duzy.ts', tool_use_id: 'd' })).toBe('x'.repeat(5000))
+})
+
+test('(i) odczyty: /compact czyści pamięć - kolejny odczyt pełny (/clear: ten sam kod w session.load)', async ($, on) => {
+  sklep(on as never)
+  const stan = { tresc: 'tekst pliku do czytania\n'.repeat(200), mtime: 5 }
+  const wiadomosci: unknown[] = []
+  pliki(on as never, stan, wiadomosci)
+  on('tool.call', (_, e) => {
+    const we = e as never as { file_path: string; tool_use_id?: string }
+    wiadomosci.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: we.tool_use_id, content: stan.tresc }] })
+    return { result: { type: 'text', file: { filePath: we.file_path, content: stan.tresc, numLines: 200, startLine: 1, totalLines: 200 } } } as never
+  })
+  on('session.compact', (_, e) => ({ messages: (e as never as { messages: unknown[] }).messages }) as never)
+  const czytaj = async (id: string) =>
+    ((await $.tool.call({ tool: 'Read', file_path: '/x/a.ts', tool_use_id: id } as never)) as { result: { file: { content: string } } }).result.file.content
+  await czytaj('1')
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'streszczenie', toolUses: [] }] } as never)
+  expect(await czytaj('2')).toBe(stan.tresc)
+  expect(await czytaj('3')).toContain('[odczyty:') // bez czyszczenia - pamięć działa
+})
