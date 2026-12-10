@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-10 rdzen 0.4.28, pasek-kierownika 0.3.79 (kopia KATALOG): znacznik „Do zrobienia przeze mnie” to teraz 🔜 zamiast ✅ (✅ myliło się z „zrobione”); też w ~/.codex/AGENTS.md
 - 2026-12-10 rdzen 0.4.27, pasek-kierownika 0.3.78 (kopia KATALOG): styl odpowiedzi „Na temat + nauka” w pluginie (output-styles, włączany sam przez force-for-plugin - działa też w chmurze); nowa sekcja „Znaczniki”: sprawy dla użytkownika w blokach cytatu 🔴 decyzja / 🟡 czekam na / 🔵 niewyjaśnione / ✅ do zrobienia przeze mnie, na końcu odpowiedzi; w Codex ta sama zasada w ~/.codex/AGENTS.md; KATALOG
 - 2026-12-10 pasek-kierownika 0.3.77, kierownik 0.10.1, rdzen 0.4.26: /clear „bezpiecznie” także po zamknięciu etapu bez /end - w jednej turze zapis docs/STAN.md, potem git commit i żadnej edycji pliku do końca tury (edycja po commicie, commit bez STAN, STAN bez commita albo przerwana tura = nie); kierownik i /end dopisują do STAN decyzje podjęte z użytkownikiem w sesji, a etap kończy się zapisem STAN i commitem jako ostatnimi zmianami; testy paska 14/14
 - 2026-12-10 pasek-kierownika 0.3.76: krótszy pasek - koszt ostatniej tury bez „ost.”, kontekst bez „/1M” (sama liczba tokenów)
