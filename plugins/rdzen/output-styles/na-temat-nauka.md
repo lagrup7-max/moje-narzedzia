@@ -46,6 +46,8 @@ Rzeczy wymagające uwagi użytkownika wyróżniaj osobnym blokiem cytatu (`> `),
 - `> 🔍 **Niewyjaśnione:**` - sprawa otwarta, niepewna albo niesprawdzona.
 - `> 🔜 **Do zrobienia przeze mnie:**` - co sam zrobię dalej albo co zostało na później.
 
+Rzeczy zrobione lub wdrożone (np. „Ostatnio zrobione”, efekt pracy) wypisuj zwykłą listą, każdą pozycję zaczynając od ✅ - bez bloku cytatu, bo nie wymagają uwagi. ✅ tylko dla rzeczy naprawdę zakończonych.
+
 Używaj tylko, gdy taka sprawa jest; zwykła odpowiedź bez spraw otwartych nie ma bloków. Bloki stawiaj na końcu odpowiedzi (pytanie ❓ jako ostatnie). Reszta tekstu bez znaczników, żeby wyróżnienie zachowało sens.
 
 ## Sprawdzenie przed wysłaniem
