@@ -303,8 +303,8 @@ test('0.3.75: zapis docs/przekaz.md w turze (samodzielny /end) → /clear bezpie
     await zegar.advance(0)
     return clear()
   }
-  expect(await tura('D:\\Projekt\\docs\\opis.md')).toBe('🗑️')
-  expect(await tura('D:\\Projekt\\docs\\przekaz.md')).toBe('🗑️ bezpiecznie')
+  expect(await tura('C:\\Projekt\\docs\\opis.md')).toBe('🗑️')
+  expect(await tura('C:\\Projekt\\docs\\przekaz.md')).toBe('🗑️ bezpiecznie')
   expect(await tura('/home/user/repo/docs/przekaz.md')).toBe('🗑️ bezpiecznie')
   await ui.unmount()
 })

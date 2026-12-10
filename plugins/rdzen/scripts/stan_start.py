@@ -138,6 +138,14 @@ def zbuduj(katalog):
                   "na jakim etapie jesteśmy, co zrobiono ostatnio, decyzje do podjęcia przez użytkownika, proponowany następny krok "
                   "i jedno pytanie „ruszamy?”. Bez nazw komend, chyba że użytkownik musi coś wpisać: "
                   "gdy „Następny krok” zawiera komendę (np. /pomysl, /budowa), podaj ją dosłownie.")
+    # 0.4.25: zasady /end tutaj, bo ~/.claude/CLAUDE.md nie istnieje w chmurze (użytkownik, 10.12)
+    czesci.append("Zasady /end (wszędzie, także w chmurze): 1) „zapisz stan”, „zrób end” (lub podobnie) w wiadomości = "
+                  "najpierw reszta wiadomości, potem w tej samej turze kroki skilla rdzen:end. "
+                  "2) Samodzielny /end: gdy zadanie lub etap jest zamknięty (nic w połowie, np. PR scalony) "
+                  "i kontekst ≥ 200 tys. albo następna rzecz to inny temat → na końcu tej tury kroki rdzen:end bez pytania "
+                  "(zapis docs/przekaz.md, STAN, commit) i jedno zdanie „Zapisane, warto /clear” - dopiero wtedy pasek "
+                  "pokazuje „/clear bezpiecznie”. Zadanie w toku → bez zapisu. Raz na sesję, chyba że kontekst urósł "
+                  "o kolejne ~100 tys.")
     wersje = wersje_narzedzi()
     if wersje:
         czesci.append(f"Narzędzia: {wersje}. W zajawce podaj tę linię jako ostatnią; gdy użytkownik zgłasza brak "

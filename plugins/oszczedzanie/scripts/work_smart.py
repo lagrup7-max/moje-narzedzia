@@ -2,7 +2,8 @@
 
 1. Sygnał L/XL z treści polecenia (słowa, liczby z jednostkami, ścieżki: folder = liczba plików,
    plik = szacunek słów) -> "Sygnał L/XL: <powód> -> /work-smart".
-2. Licznik kontekstu z transcript_path (ostatnie message.usage) -> jedna podpowiedź na próg.
+2. Licznik kontekstu z transcript_path (ostatnie message.usage) -> podpowiedź na próg, potem krótkie
+   przypomnienie w każdej turze, aż powstanie docs/przekaz.md albo padnie /end (0.2.2).
 Każdy błąd = brak wyjścia. Stan: tylko id sesji i próg (bez treści poleceń).
 Test: python -I work_smart.py --test "<polecenie>" [ścieżka_transkrypcji]
 """
@@ -123,7 +124,8 @@ def kontekst(transcript):
     return 0
 
 
-def podpowiedz_kontekstu(sesja, tokeny):
+def podpowiedz_kontekstu(sesja, tokeny, cwd="", prompt=""):
+    """0.2.2: przypomina w każdej turze od 200 tys., aż powstanie docs/przekaz.md (/end); kolejny próg wznawia."""
     prog = max([p for p in PROGI_KONTEKSTU if tokeny >= p], default=0)
     if not prog or not sesja:
         return None
@@ -133,15 +135,33 @@ def podpowiedz_kontekstu(sesja, tokeny):
         stan = {}
     teraz = time.time()
     stan = {k: v for k, v in stan.items() if teraz - v.get("t", 0) < 7 * 86400}
-    if stan.get(sesja, {}).get("prog", 0) >= prog:
-        return None
-    stan[sesja] = {"prog": prog, "t": teraz}
-    tmp = STAN.with_suffix(".tmp")
-    tmp.write_bytes(json.dumps(stan).encode("utf-8"))
-    os.replace(tmp, STAN)
-    return (f"Kontekst {tokeny // 1000} tys. tokenów (≥ 200 tys.): przy najbliższym zamkniętym zadaniu lub etapie "
-            f"(nic w połowie) wykonaj na końcu tej tury kroki /end (SKILL.md rdzen:end) i napisz jednym zdaniem, "
-            f"że warto /clear; gdy zadanie trwa - dokończ je najpierw.")
+    s = dict(stan.get(sesja) or {})
+    pierwszy = s.get("prog", 0) < prog
+    if not pierwszy:
+        zapisany = prompt.lstrip().startswith("/end")
+        try:
+            przekaz = Path(cwd) / "docs" / "przekaz.md"
+            zapisany = zapisany or (bool(cwd) and przekaz.is_file() and przekaz.stat().st_mtime >= s.get("t", teraz))
+        except OSError:
+            pass
+        if zapisany and s.get("zapisany", 0) < s["prog"]:
+            s["zapisany"] = s["prog"]
+    if s.get("zapisany", 0) >= prog:
+        wynik = None
+    elif pierwszy:
+        s.update(prog=prog, t=teraz)
+        wynik = (f"Kontekst {tokeny // 1000} tys. tokenów (≥ 200 tys.): przy najbliższym zamkniętym zadaniu lub etapie "
+                 f"(nic w połowie) wykonaj na końcu tej tury kroki /end (SKILL.md rdzen:end) i napisz jednym zdaniem, "
+                 f"że warto /clear; gdy zadanie trwa - dokończ je najpierw.")
+    else:
+        wynik = (f"Przypomnienie: kontekst {tokeny // 1000} tys., /end jeszcze nie zrobiony - jeśli ta tura zamyka "
+                 f"zadanie lub etap, na jej końcu kroki rdzen:end i „Zapisane, warto /clear”.")
+    if s != stan.get(sesja):
+        stan[sesja] = s
+        tmp = STAN.with_suffix(".tmp")
+        tmp.write_bytes(json.dumps(stan).encode("utf-8"))
+        os.replace(tmp, STAN)
+    return wynik
 
 
 def main():
@@ -158,7 +178,8 @@ def main():
             linie.append("Sygnał L/XL: " + "; ".join(dict.fromkeys(powody))[:300]
                          + " → jeśli to zadanie L/XL (nie S/M): najpierw /work-smart.")
     try:
-        p = podpowiedz_kontekstu(dane.get("session_id"), kontekst(dane.get("transcript_path")))
+        p = podpowiedz_kontekstu(dane.get("session_id"), kontekst(dane.get("transcript_path")),
+                                  dane.get("cwd") or "", prompt)
         if p:
             linie.append(p)
     except Exception:

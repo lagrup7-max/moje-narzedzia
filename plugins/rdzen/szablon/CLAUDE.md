@@ -5,7 +5,7 @@
 Rozmowa po polsku, zwięźle, prostym językiem (użytkownik nie programuje). Decyzje podejmuje użytkownik: Claude rekomenduje i tłumaczy.
 
 ## Pamięć projektu
-- Stan: `docs/STAN.md` (jeden ekran) wczytuje się sam przy starcie i po `/clear`. Przerwa w połowie etapu: `/end` (zapis `docs/przekaz.md` + STAN + commit).
+- Stan: `docs/STAN.md` (jeden ekran) wczytuje się sam przy starcie i po `/clear`. `/end` (zapis `docs/przekaz.md` + STAN + commit): na przerwę w połowie etapu, na „zapisz stan” w wiadomości i sam po zamkniętym zadaniu przy kontekście ≥ 200 tys. (wtedy pasek pokaże „/clear bezpiecznie”).
 - Decyzje użytkownika z datą: `docs/decyzje.md`.
 - Koniec etapu: zaktualizuj `docs/STAN.md`, usuń `docs/przekaz.md` (jeśli był), commit.
 
