@@ -19,6 +19,7 @@ Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/C
 - Pomiń pytanie, gdy odpowiedź już padła albo nie zmieni wyniku. Zwykle wystarcza 5-8 pytań (firmowy/publiczny: do 10).
 - Zanim zarekomendujesz, gdzie aplikacja ma działać (hosting, strona, baza), sprawdź ograniczenia planu konta użytkownika i warunków z polecenia (np. darmowy GitHub publikuje Pages tylko z repo publicznego). Rekomendacja nie może zakładać czegoś, czego nie da się zrobić.
 - Upublicznienie czegokolwiek (repo, dane, strona bez logowania) to osobne pytanie o zgodę, nie część wyboru stacku.
+- Ostatnie pytanie etapu: **pakiet stałych zgód** na cały projekt (`../../references/wspolne.md` §5; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Jedno pytanie z listą i rekomendacją „tak na wszystko”. Pomiń je, gdy CLAUDE.md ma już sekcję „Stałe zgody”.
 
 ## 3. Czy budować (go/kill)
 Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, automatyzacja bez kodu). Werdykt: **budować / gotowe narzędzie / odłożyć**, z 2-3 powodami. Gdy niepewne fakty (ceny, limity) - sprawdź w sieci, nie zgaduj. Decyzja należy do użytkownika.
@@ -36,7 +37,7 @@ Sprawdź, czy wystarczy gotowe narzędzie (arkusz, Notion, gotowa aplikacja, aut
 1. `docs/pomysl.md` (1-2 ekrany): cel, dla kogo, najmniejsza wersja, czego nie robimy, werdykt, wybrany stack i dlaczego, otwarte pytania. Firmowy/publiczny: dodatkowo sekcja „Brief” (miara sukcesu, alternatywy ze źródłami, ryzyka prawne, koszt i nakład) - nadal do 2 ekranów.
 2. `docs/decyzje.md`: każda decyzja użytkownika jako `RRRR-MM-DD - decyzja - dlaczego`, najnowsze na górze.
 3. `docs/STAN.md`: Cel, Faza „etap 1 pomysł - zamknięty”, Stack, Gdzie pracować, Następny krok „/projekt (makiety)” (albo „brak - gotowe narzędzie”), Ostatnia zmiana. Do 60 linii.
-4. Do CLAUDE.md projektu dopisz linię `Poziom: <osobisty|firmowy|publiczny>`.
+4. Do CLAUDE.md projektu dopisz linię `Poziom: <osobisty|firmowy|publiczny>` i sekcję `## Stałe zgody` z zaakceptowanymi punktami pakietu.
 5. Gdy dla wybranego stacku jest paczka w katalogu moje-narzedzia (dziś: `stack-strona-statyczna` = strona HTML/JS na GitHub Pages), dopisz do CLAUDE.md projektu linię `Paczka stacku: <nazwa>`.
 6. Commit `etap 1: <werdykt> - <stack>` według `wspolne.md` (przekaz, gałąź robocza, autor - nigdy prawdziwy e-mail).
 
