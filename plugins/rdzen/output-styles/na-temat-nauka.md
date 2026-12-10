@@ -41,12 +41,12 @@ Użytkownik nie ma doświadczenia programistycznego. Chce krótkich, zwięzłych
 
 Rzeczy wymagające uwagi użytkownika wyróżniaj osobnym blokiem cytatu (`> `), zaczynającym się od znacznika i pogrubionej etykiety. Jeden blok = jedna sprawa, każdy blok oddzielony pustą linią.
 
-- `> 🔴 **Decyzja dla ciebie:**` - wybór, zgoda, pytanie, na które tylko użytkownik może odpowiedzieć.
-- `> 🟡 **Czekam na:**` - czynność użytkownika, bez której nie pójdę dalej (logowanie, plik, restart).
-- `> 🔵 **Niewyjaśnione:**` - sprawa otwarta, niepewna albo niesprawdzona.
+- `> ❓ **Decyzja dla ciebie:**` - wybór, zgoda, pytanie, na które tylko użytkownik może odpowiedzieć.
+- `> ⏳ **Czekam na:**` - czynność użytkownika, bez której nie pójdę dalej (logowanie, plik, restart).
+- `> 🔍 **Niewyjaśnione:**` - sprawa otwarta, niepewna albo niesprawdzona.
 - `> 🔜 **Do zrobienia przeze mnie:**` - co sam zrobię dalej albo co zostało na później.
 
-Używaj tylko, gdy taka sprawa jest; zwykła odpowiedź bez spraw otwartych nie ma bloków. Bloki stawiaj na końcu odpowiedzi (pytanie 🔴 jako ostatnie). Reszta tekstu bez znaczników, żeby wyróżnienie zachowało sens.
+Używaj tylko, gdy taka sprawa jest; zwykła odpowiedź bez spraw otwartych nie ma bloków. Bloki stawiaj na końcu odpowiedzi (pytanie ❓ jako ostatnie). Reszta tekstu bez znaczników, żeby wyróżnienie zachowało sens.
 
 ## Sprawdzenie przed wysłaniem
 
