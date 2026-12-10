@@ -34,9 +34,14 @@ const POPRAWKA = /^\s*(nie[,!. ]|nie tak|źle|zle|błąd|to nie|zamiast\b)|\b(za
 
 // długa, luźna wiadomość (próg Uporządkuj); pomijane: komendy, kod, wklejki
 const PROG_DLUGA = 1000 // 0.3.1 (użytkownik 10.12): było 1500
-const wygladaNaProze = (t: string) =>
-  t.length >= PROG_DLUGA && !t.startsWith('/') && !t.startsWith('Reflect:') && !/```|<pasted_content|<!-- reply/.test(t) &&
-  (t.match(/[{};<>=]/g)?.length ?? 0) < t.length / 100
+// 0.3.2: dyktowanie wkleja tekst, więc aplikacja owija go w <pasted_content> - oceniamy treść w środku
+// (kod, logi i dane dalej odpada na ``` i znakach kodu)
+const bezWklejki = (t: string) => t.replace(/<\/?pasted_content[^>]*>/g, '').trim()
+const wygladaNaProze = (surowy: string) => {
+  const t = bezWklejki(surowy)
+  return t.length >= PROG_DLUGA && !t.startsWith('/') && !t.startsWith('Reflect:') && !/```|<!-- reply/.test(t) &&
+    (t.match(/[{};<>=]/g)?.length ?? 0) < t.length / 100
+}
 
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 async function wlaczony($: EngineInterface, m: Mod): Promise<boolean> {
@@ -230,7 +235,7 @@ export const register: Register = on => {
     }
     if (wybor !== 'Uporządkuj') return obserwuj($, e.text, () => next(e))
     try {
-      const nowy = await uporzadkuj($, t)
+      const nowy = await uporzadkuj($, bezWklejki(t))
       if (nowy) {
         wpisanyPrzezMod = nowy
         const f = await $.prompt.fill({ text: nowy })

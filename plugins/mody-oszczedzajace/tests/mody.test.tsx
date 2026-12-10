@@ -145,4 +145,10 @@ test('(g) Uporządkuj: długa wiadomość → pytanie; tak = Sonnet + doprecyzow
   await $.prompt.submit({ text: 'krótko' } as never)
   await $.prompt.submit({ text: 'No więc myślę, że trzeba by kupić domenę i zrobić stronę dla firmy. '.repeat(14) } as never)
   expect(pytania.length).toBe(m)
+  // 0.3.2: dyktowany tekst przychodzi jako wklejka - też pyta; wklejony kod nie
+  odpowiedzi.push('Wyślij jak jest')
+  await $.prompt.submit({ text: `\n\n<pasted_content id="a1">\n${dluga}\n</pasted_content id="a1">` } as never)
+  expect(pytania.length).toBe(m + 1)
+  await $.prompt.submit({ text: `<pasted_content id="a2">\n${'const x = {a: 1};\n'.repeat(80)}</pasted_content id="a2">` } as never)
+  expect(pytania.length).toBe(m + 1)
 })

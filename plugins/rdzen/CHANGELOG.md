@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-10 mody-oszczedzajace 0.3.2: Uporządkuj działa też dla tekstu dyktowanego (aplikacja dostaje go jako wklejkę); wklejony kod i logi dalej bez pytania
 - 2026-12-10 mody-oszczedzajace 0.3.1: Uporządkuj od 1000 znaków (było 1500); Reflect dla wiadomości krótszych niż ten próg
 - 2026-12-10 mody-oszczedzajace 0.3.0, rdzen 0.4.21, pasek-kierownika 0.3.70: usunięty brain dump (/brain-dump i automatyczny zapis do docs/INBOX.md - notatki trafiały do złych repozytoriów); KATALOG bez niego
 - 2026-12-09 kierownik 0.9.1: /budowa w zakończeniu nazywa każdą uwagę krytyczną i ważną z przeglądu (nie tylko liczby); evals 13/13 3×
