@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-10 pasek-kierownika 0.3.76: krótszy pasek - koszt ostatniej tury bez „ost.”, kontekst bez „/1M” (sama liczba tokenów)
 - 2026-12-10 rdzen 0.4.25, oszczedzanie 0.2.2: zasady /end działają wszędzie (laptop, chmura, Codex) - rdzen dokleja przy starcie „zapisz stan” = /end i samodzielny /end po zamkniętym zadaniu od 200 tys., szablon CLAUDE.md/AGENTS.md nie ogranicza /end do przerwy; oszczedzanie przypomina w każdej turze od 200 tys., aż powstanie docs/przekaz.md albo padnie /end (wcześniej raz na próg - przypomnienie przepadało, gdy zadanie jeszcze trwało)
 - 2026-12-10 pasek-kierownika 0.3.75 (z oszczedzanie 0.2.1): /clear „bezpiecznie” także po „zapisz stan/zrób end” w wiadomości i po zapisie docs/przekaz.md w turze; podpowiedź kontekstu od 200 tys. każe zrobić /end przy zamkniętym zadaniu
 - 2026-12-10 mody-oszczedzajace 0.4.3: Uporządkuj i Reflect tylko dla wiadomości użytkownika (nie dla powiadomień, innych sesji, harmonogramu)

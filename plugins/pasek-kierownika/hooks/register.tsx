@@ -1,7 +1,7 @@
 // pasek-kierownika — karta nad polem wpisywania (aplikacja desktopowa), układ B8.4 (użytkownik 09.12), 3 rzędy:
-// rząd 1: przycisk Progress (ikona niebieska) z danymi sesji „3 pyt. 1h 12m 5,88$ (23% z 5h) · ost. 1,90$ · C 99%”
+// rząd 1: przycisk Progress (ikona niebieska) z danymi sesji „3 pyt. 1h 12m 5,88$ (23% z 5h) · 1,90$ (koszt ostatniej tury, bez „ost.” od 0.3.76) · C 99%”
 //   (·N = subagenci w pracy, żółte „zgoda” = któryś czeka na Twoją zgodę; panel: etap z docs/STAN.md, subagenci, Postęp, historia tur z tokenami, zgody, kontekst z tabelą tokenów)
-// rząd 2 (obramowane pigułki): pasek kontekstu (pełny przy 30% okna = 300k przy 1M; niebieski od 15%, żółty od 20%, pomarańczowy od 25%, czerwony od 30%) + (% okna) + tokeny/okno / 5h / 7d z resetem / cache
+// rząd 2 (obramowane pigułki): pasek kontekstu (pełny przy 30% okna = 300k przy 1M; niebieski od 15%, żółty od 20%, pomarańczowy od 25%, czerwony od 30%) + (% okna) + tokeny (bez „/okno” od 0.3.76) / 5h / 7d z resetem / cache
 // rząd 3: Tools (ikona niebieska) · Explain (ikona żółta) · /end (ikona zielona, wyróżniony od 25%) · /clear (ikona szara, zielona po /end) · Continue · Do it (ikona + napis, żółte)
 // Liczniki = zero tokenów. Explain: Haiku dostaje tylko polecenie, czynności i odpowiedź (historia + poznane słowa w $.store).
 // End? usunięty w 0.3.41 (B11): zamiast pytania /clear pokazuje, że jest bezpieczny, gdy od ostatniego /end nie było nowego polecenia.
@@ -1322,7 +1322,7 @@ export const register: Register = on => {
             <Box width={`${wyp}%`} height="100%" backgroundColor={k} />
           </Box>
           <Text size="footnote" weight="semibold" color={k} tabular>{`(${l?.ctxPct == null ? '?' : `${Math.round(l.ctxPct)}%`})`}</Text>
-          <Text size="footnote" color="subtle" tabular>{`${tys(l?.ctxTok ?? null)}/${tys(l?.ctxOkno ?? null)}`}</Text>
+          <Text size="footnote" color="subtle" tabular>{tys(l?.ctxTok ?? null)}</Text>
         </Box>
       )
     }
@@ -1372,8 +1372,7 @@ export const register: Register = on => {
           </Button>
           {ostTxt ? (
             <Box key="ost" flexDirection="row" alignItems="center" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
-              <Text color="subtle" size="footnote" weight="semibold" tabular>ost.</Text>
-              <Text color={ostKolor} size="footnote" weight="semibold" tabular>{` ${ostTxt}`}</Text>
+              <Text color={ostKolor} size="footnote" weight="semibold" tabular>{ostTxt}</Text>
             </Box>
           ) : null}
           {cachePozostalo != null ? (
