@@ -22,7 +22,8 @@ const ZROB_TO =
   'Logowanie, hasła, płatności i okienka zgody zostaw mnie - zrób resztę i na końcu napisz jednym zdaniem, co zostało dla mnie. ' +
   'Jeśli w ostatniej odpowiedzi nie ma jasnej propozycji, zapytaj jednym zdaniem.'
 // /end wpisany albo z przycisku (także jako skill pluginu rdzen:end)
-const TO_END = /^\s*\/(rdzen:)?end\b|<command-name>\/?(rdzen:)?end<\/command-name>/
+// 0.3.74: także w treści wiadomości - „zapisz stan”, „zrób/wykonaj end” (Claude robi kroki /end w tej samej turze)
+const TO_END = /^\s*\/(rdzen:)?end\b|<command-name>\/?(rdzen:)?end<\/command-name>|(^|[\s,.;:!?(„"])(zapisz\s+stan|(zrób|zrob|wykonaj|zróbmy|zrobmy|odpal|uruchom)\s+\/?end)(?![\p{L}\d])/iu
 const NIEBIESKI = '#4c6ef5'
 const ZIELONY = '#3fb950'
 // Sesja: progi niższe niż przy limitach - cel to sesja do 30% kontekstu (od 30% świeci też Koniec).

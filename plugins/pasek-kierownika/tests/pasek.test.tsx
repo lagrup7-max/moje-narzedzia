@@ -273,6 +273,17 @@ test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($
   await $.prompt.submit({ text: 'jeszcze jedno', wait: false, origin: { kind: 'composer' } })
   await zegar.advance(0)
   expect(await clear()).toBe('🗑️')
+  // 0.3.74: fraza w treści wiadomości działa jak /end
+  for (const tekst of ['zrestartowałem i zaktualizowałem, zapisz stan', 'Gotowe. Zrób end', 'ok, wykonaj /end']) {
+    await $.prompt.submit({ text: tekst, wait: false, origin: { kind: 'composer' } })
+    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't-f', reason: 'answer' } as never)
+    await zegar.advance(0)
+    expect(await clear()).toBe('🗑️ bezpiecznie')
+  }
+  await $.prompt.submit({ text: 'zapisz stanowisko i wyślij do endpointu', wait: false, origin: { kind: 'composer' } })
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't-g', reason: 'answer' } as never)
+  await zegar.advance(0)
+  expect(await clear()).toBe('🗑️')
   await ui.unmount()
 })
 
