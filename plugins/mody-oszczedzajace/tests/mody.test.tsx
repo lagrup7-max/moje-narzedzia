@@ -170,6 +170,14 @@ function polecenia(on: (...a: never[]) => unknown, stdout: string, blad = false)
     return { result: { stdout, stderr: '', interrupted: false } }
   })
 }
+// start sesji: rejestruje narzędzie pelny_wynik (bez niego wyniki nie skraca)
+async function start($: { session: { start: (x: never) => Promise<unknown> } }, on: (...a: never[]) => unknown, narzedzie = true) {
+  const o = on as never as (n: string, f: (x: unknown, e: Record<string, unknown>) => unknown) => void
+  o('command.register', () => ({ value: { command: 'mody-oszczedzajace' } }))
+  o('tool.register', () => (narzedzie ? { value: { tool: 'mcp__mody-oszczedzajace__pelny_wynik' } } : { deny: 'zablokowane regułą' }))
+  o('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as never)
+}
 const wynikBash = async ($: { tool: { call: (x: never) => Promise<unknown> } }, command: string, tool = 'Bash') =>
   ((await $.tool.call({ tool, command } as never)) as { result: { stdout: string } }).result.stdout
 
@@ -177,6 +185,7 @@ test('(h) wyniki: długi log instalacji → początek, ostrzeżenie, podsumowani
   sklep(on as never)
   on('ui.status', () => ({ value: undefined }) as never)
   polecenia(on as never, DLUGI_LOG)
+  await start($ as never, on as never)
   const krotki = await wynikBash($ as never, 'npm install')
   expect(krotki.length < DLUGI_LOG.length * 0.5).toBe(true)
   expect(krotki).toContain('> npm install')
@@ -197,7 +206,8 @@ test('(h) wyniki: nie skraca - błąd polecenia, odczyt pliku, grep, git diff, h
   sklep(on as never)
   on('ui.status', () => ({ value: undefined }) as never)
   polecenia(on as never, DLUGI_LOG)
-  for (const k of ['cat package-lock.json', 'grep -rn foo .', 'git -C ../repo diff', 'npm ls | head -n 500', 'Get-Content log.txt', 'gh api repos/x/y', 'npm ls --json', 'Get-ChildItem | Select-Object -First 300']) {
+  await start($ as never, on as never)
+  for (const k of ['cat package-lock.json', 'grep -rn foo .', 'git -C ../repo diff', 'npm ls | head -n 500', 'Get-Content log.txt', 'gh api repos/x/y', 'npm ls --json', 'Get-ChildItem | Select-Object -First 300', 'ls -la', 'Get-ChildItem -Recurse', 'robocopy a b /L /E | Out-String; dir /s', 'find . -name *.ts']) {
     expect(await wynikBash($ as never, k)).toBe(DLUGI_LOG)
   }
   await $.command.run({ command: 'mody-oszczedzajace', args: 'off wyniki' } as never)
@@ -218,6 +228,7 @@ test('(h) wyniki: gęste błędy, mały wynik', async ($, on) => {
   on('ui.status', () => ({ value: undefined }) as never)
   const bledy = Array.from({ length: 150 }, (_, i) => (i % 5 === 0 ? `src/a${i}.ts(3,1): error TS2304: Cannot find name` : `  kontekst linii ${i} z dodatkowym opisem, żeby było długo`)).join('\n')
   polecenia(on as never, bledy)
+  await start($ as never, on as never)
   expect(await wynikBash($ as never, 'npx tsc -p .')).toBe(bledy)
 })
 
@@ -311,4 +322,12 @@ test('(i) odczyty: /compact czyści pamięć - kolejny odczyt pełny (/clear: te
   await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'streszczenie', toolUses: [] }] } as never)
   expect(await czytaj('2')).toBe(stan.tresc)
   expect(await czytaj('3')).toContain('[odczyty:') // bez czyszczenia - pamięć działa
+})
+
+test('(h) wyniki: narzędzie pelny_wynik niezarejestrowane → bez skracania (brak drogi do całości)', async ($, on) => {
+  sklep(on as never)
+  on('ui.status', () => ({ value: undefined }) as never)
+  polecenia(on as never, DLUGI_LOG)
+  await start($ as never, on as never, false)
+  expect(await wynikBash($ as never, 'npm install')).toBe(DLUGI_LOG)
 })

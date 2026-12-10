@@ -1,6 +1,6 @@
 {
   "name": "mody-oszczedzajace",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Mody oszczędzające tokeny: zrzuty przeglądarki w połowie rozdzielczości, input-router (Sonnet streszcza duże dokumenty przed Claude), Reflect (poprawka → stała zasada, za Twoim kliknięciem) Uporządkuj (długa wiadomość → struktura + pytania przed wysłaniem), wyniki (długi wynik polecenia → błędy, ostrzeżenia i koniec; całość na żądanie) i odczyty (ponowny odczyt niezmienionego pliku → krótka informacja). Włącz/wyłącz: /mody-oszczedzajace.",
   "author": { "name": "Sebastian" },
   "types": "./types/index.d.ts"

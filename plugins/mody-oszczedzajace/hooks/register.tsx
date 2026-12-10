@@ -8,7 +8,7 @@
 //  (g) Uporządkuj (0.2.0, użytkownik 09.12): długa wiadomość (dyktowana) → po Enterze okienko „Uporządkować?”;
 //      tak = Sonnet układa ją w strukturę i zadaje 1-3 pytania z odpowiedziami do kliknięcia, wynik wraca do pola
 //      (przeglądasz i wysyłasz Enterem); nie = wiadomość idzie bez zmian.
-//  (h) wyniki (0.4.0): długi wynik udanego polecenia Bash/PowerShell (testy, instalacje, buildy) → zwięzła wersja:
+//  (h) wyniki (0.4.0; 0.4.1: listy plików bez zmian, bez narzędzia pelny_wynik nie skraca): długi wynik udanego polecenia Bash/PowerShell (testy, instalacje, buildy) → zwięzła wersja:
 //      początek, błędy, ostrzeżenia, podsumowania i ostatnie linie + informacja, ile pominięto i jak zobaczyć całość.
 //      Polecenie z błędem, odczyt pliku, wyszukiwanie, diff i polecenia z własnym limitem - bez zmian.
 //  (i) odczyty (0.4.0): ponowny Read całego pliku, który się nie zmienił od odczytu w tej rozmowie → krótka informacja
@@ -93,7 +93,7 @@ const PODSUMOWANIE = /\b\d+\s+(passed|failed|skipped|tests?|errors?|warnings?|pa
 // polecenia, których wynik model chce zobaczyć dosłownie: odczyt plików, wyszukiwanie, diff, dane, jawny limit
 const NIE_SKRACAJ = new RegExp(
   [
-    String.raw`(^|[;&|(\n]\s*)(cat|type|more|less|bat|head|tail|sed|awk|jq|yq|xxd|od|nl|grep|egrep|rg|ag|findstr|diff|fc|comm|curl|wget|Get-Content|gc|Select-String|sls|Format-Hex|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)(\s|$)`,
+    String.raw`(^|[;&|(\n]\s*)(cat|type|more|less|bat|head|tail|sed|awk|jq|yq|xxd|od|nl|grep|egrep|rg|ag|findstr|ls|dir|tree|find|Get-ChildItem|gci|diff|fc|comm|curl|wget|Get-Content|gc|Select-String|sls|Format-Hex|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)(\s|$)`,
     String.raw`\bgit(\s+-C\s+\S+)?\s+(diff|show|log|blame|grep|cat-file|format-patch|status\s+(--porcelain|-s|--short))\b`,
     String.raw`\bgh\s+(api|pr\s+(diff|view)|issue\s+view|run\s+view)\b`,
     String.raw`Select-Object\s+(-First|-Last|-Skip|-Index)|\s-(TotalCount|Tail|Head)\b`,
@@ -105,6 +105,7 @@ const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07/g
 // pełne wyniki w pamięci modułu (ostatnie 20): narzędzie pelny_wynik je oddaje; po przeładowaniu pluginu znikają
 const pelneWyniki = new Map<number, { komenda: string; tekst: string }>()
 let nastepnyWynik = 1
+let pelnyGotowy = false // 0.4.1: true dopiero po rejestracji narzędzia pelny_wynik
 const NARZ_PELNY = 'pelny_wynik'
 
 export function skrocWynik(surowy: string, id: number): string | null {
@@ -288,7 +289,7 @@ async function obserwuj<T>($: EngineInterface, tekst: string, dalej: () => Promi
 // (h) wyniki: Bash i PowerShell - dopiero po wykonaniu, tylko udane
 async function wyniki($: EngineInterface, komenda: string, r: { result?: unknown; isError?: boolean; deny?: string }) {
   try {
-    if (r.deny !== undefined || r.isError) return r
+    if (!pelnyGotowy || r.deny !== undefined || r.isError) return r // bez narzędzia pelny_wynik nie ma drogi do całości → nie skracaj
     const w = r.result as WynikPolecenia | undefined
     if (!w || typeof w.stdout !== 'string' || w.interrupted || w.isImage || w.backgroundTaskId || w.persistedOutputPath || w.stdoutHoldsOutputEnd) return r
     if (w.stdout.length < WYNIK_MIN_ZNAKOW || NIE_SKRACAJ.test(komenda)) return r
@@ -365,8 +366,9 @@ export const register: Register = on => {
         isReadOnly: true,
         searchHint: 'pełny wynik skróconego polecenia mody-oszczedzajace wyniki',
       })
+      pelnyGotowy = true
     } catch {
-      // bez narzędzia: wyniki i tak działa - przy braku narzędzia nie skraca (patrz niżej)
+      pelnyGotowy = false // bez narzędzia wyniki nie skraca (patrz wyniki())
     }
     return next(e)
   })
@@ -444,7 +446,7 @@ export const register: Register = on => {
         if (info) {
           $.ui.status(`odczyty: ${we.file_path.split(/[\\/]/).pop()} bez zmian - bez ponownego wysłania`)
           const w = odczyty.get(kluczSciezki(we.file_path)) as Wpis
-          return { result: { type: 'text', file: { filePath: we.file_path, content: info, numLines: 1, startLine: 1, totalLines: w.linie } } } as never
+          return { result: { type: 'text', file: { filePath: we.file_path, content: info, numLines: 1, startLine: 1, totalLines: 1 } } } as never
         }
       } catch {
         // obserwator: błąd = zwykły odczyt
