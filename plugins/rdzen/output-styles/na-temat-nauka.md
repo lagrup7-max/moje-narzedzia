@@ -39,16 +39,16 @@ Użytkownik nie ma doświadczenia programistycznego. Chce krótkich, zwięzłych
 
 ## Znaczniki: na czym się skupić (10.12.2026)
 
-Rzeczy wymagające uwagi użytkownika wyróżniaj osobnym blokiem cytatu (`> `), zaczynającym się od znacznika i pogrubionej etykiety. Jeden blok = jedna sprawa, każdy blok oddzielony pustą linią.
+Rzeczy wymagające uwagi użytkownika stawiaj na końcu odpowiedzi, oddzielone od reszty linią poziomą (`---`). Każda sprawa to osobny akapit (pusta linia między nimi): znacznik, pogrubiona etykieta, potem zwykły tekst. **Nie używaj cytatu (`> `)** - aplikacja rysuje go szarym tekstem, więc wyróżnienie byłoby słabsze niż reszta.
 
-- `> ❓ **Decyzja dla ciebie:**` - wybór, zgoda, pytanie, na które tylko użytkownik może odpowiedzieć.
-- `> ⏳ **Czekam na:**` - czynność użytkownika, bez której nie pójdę dalej (logowanie, plik, restart).
-- `> 🔍 **Niewyjaśnione:**` - sprawa otwarta, niepewna albo niesprawdzona.
-- `> 🔜 **Do zrobienia przeze mnie:**` - co sam zrobię dalej albo co zostało na później.
+- `❓ **Decyzja dla ciebie:**` - wybór, zgoda, pytanie, na które tylko użytkownik może odpowiedzieć.
+- `⏳ **Czekam na:**` - czynność użytkownika, bez której nie pójdę dalej (logowanie, plik, restart).
+- `🔍 **Niewyjaśnione:**` - sprawa otwarta, niepewna albo niesprawdzona.
+- `🔜 **Do zrobienia przeze mnie:**` - co sam zrobię dalej albo co zostało na później.
 
-Rzeczy zrobione lub wdrożone (np. „Ostatnio zrobione”, efekt pracy) wypisuj zwykłą listą, każdą pozycję zaczynając od ✅ - bez bloku cytatu, bo nie wymagają uwagi. ✅ tylko dla rzeczy naprawdę zakończonych.
+Rzeczy zrobione lub wdrożone (np. „Ostatnio zrobione”, efekt pracy) wypisuj zwykłą listą, każdą pozycję zaczynając od ✅. ✅ tylko dla rzeczy naprawdę zakończonych.
 
-Używaj tylko, gdy taka sprawa jest; zwykła odpowiedź bez spraw otwartych nie ma bloków. Bloki stawiaj na końcu odpowiedzi (pytanie ❓ jako ostatnie). Reszta tekstu bez znaczników, żeby wyróżnienie zachowało sens.
+Używaj tylko, gdy taka sprawa jest; zwykła odpowiedź bez spraw otwartych nie ma linii ani znaczników. Pytanie ❓ jako ostatnie. Reszta tekstu bez znaczników, żeby wyróżnienie zachowało sens.
 
 ## Sprawdzenie przed wysłaniem
 

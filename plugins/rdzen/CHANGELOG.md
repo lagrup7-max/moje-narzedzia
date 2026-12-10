@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-10 rdzen 0.4.31: znaczniki bez cytatu (aplikacja rysuje cytat szarym tekstem, wyróżnienie było słabsze niż reszta) - osobne akapity pod linią ---, biały tekst; też w ~/.codex/AGENTS.md
 - 2026-12-10 rdzen 0.4.30, pasek-kierownika 0.3.81 (kopia KATALOG): rzeczy zrobione lub wdrożone jako lista z ✅ na początku pozycji (bez cytatu); też w ~/.codex/AGENTS.md
 - 2026-12-10 rdzen 0.4.29, pasek-kierownika 0.3.80 (kopia KATALOG): znaczniki z obrazkiem zamiast kolorowych kółek - ❓ decyzja, ⏳ czekam na, 🔍 niewyjaśnione (🔜 bez zmian); też w ~/.codex/AGENTS.md
 - 2026-12-10 rdzen 0.4.28, pasek-kierownika 0.3.79 (kopia KATALOG): znacznik „Do zrobienia przeze mnie” to teraz 🔜 zamiast ✅ (✅ myliło się z „zrobione”); też w ~/.codex/AGENTS.md
