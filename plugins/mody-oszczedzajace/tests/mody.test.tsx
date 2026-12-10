@@ -196,8 +196,10 @@ test('(h) wyniki: długi log instalacji → początek, ostrzeżenie, podsumowani
   expect(krotki).toContain('pelny_wynik z id=1')
   // PowerShell tak samo
   expect(await wynikBash($ as never, 'npm install', 'PowerShell')).toContain('pelny_wynik z id=2')
-  const pelny = (await $.tool.call({ tool: 'mcp__mody-oszczedzajace__pelny_wynik', id: 1, od: 1, do: 3 } as never)) as { content?: { text: string }[]; result?: { text: string }; deny?: string }
-  const tekst = pelny.content?.[0]?.text ?? pelny.result?.text ?? String(pelny.deny)
+  const pelny = (await $.tool.call({ tool: 'mcp__mody-oszczedzajace__pelny_wynik', id: 1, od: 1, do: 3 } as never)) as { content?: { text: string }[]; result?: unknown; deny?: string }
+  // silnik przyjmuje w result tylko tekst, listę albo nic (10.12: obiekt { text } dawał błąd na żywo)
+  expect(typeof pelny.result).toBe('string')
+  const tekst = pelny.content?.[0]?.text ?? String(pelny.result ?? pelny.deny)
   expect(tekst).toContain('Linie 1-3 z 404')
   expect(tekst).toContain('added package-1@1.0.1')
 })

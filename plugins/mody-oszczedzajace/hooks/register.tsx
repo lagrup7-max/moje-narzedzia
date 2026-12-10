@@ -403,7 +403,7 @@ export const register: Register = on => {
       const dO = Math.min(linie.length, Number(we.do) || linie.length)
       text = `Polecenie: ${p.komenda}\nLinie ${od}-${dO} z ${linie.length}:\n${linie.slice(od - 1, dO).join('\n')}`
     }
-    return { result: { text }, content: [{ type: 'text', text }] } as never
+    return { result: text, content: [{ type: 'text', text }] } as never // result: tylko tekst/lista (silnik odrzuca obiekt)
   })
 
   on('tool.call', async ($, e, next) => {
