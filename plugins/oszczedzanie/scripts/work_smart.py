@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-PROGI_KONTEKSTU = [150_000, 250_000, 400_000, 600_000, 800_000]
+PROGI_KONTEKSTU = [200_000, 300_000, 400_000, 600_000, 800_000]  # 0.2.1: samodzielny /end od 200 tys. (użytkownik 10.12)
 STAN = Path.home() / ".claude" / "hooks" / "work_smart_stan.json"  # stan poza katalogiem pluginu
 STAN.parent.mkdir(parents=True, exist_ok=True)
 LIMIT_PLIKOW = 2000
@@ -139,8 +139,9 @@ def podpowiedz_kontekstu(sesja, tokeny):
     tmp = STAN.with_suffix(".tmp")
     tmp.write_bytes(json.dumps(stan).encode("utf-8"))
     os.replace(tmp, STAN)
-    return (f"Kontekst {tokeny // 1000} tys. tokenów; przy nowym, niepowiązanym zadaniu zaproponuj "
-            f"użytkownikowi /end → /clear (każda odpowiedź odczytuje cały kontekst).")
+    return (f"Kontekst {tokeny // 1000} tys. tokenów (≥ 200 tys.): przy najbliższym zamkniętym zadaniu lub etapie "
+            f"(nic w połowie) wykonaj na końcu tej tury kroki /end (SKILL.md rdzen:end) i napisz jednym zdaniem, "
+            f"że warto /clear; gdy zadanie trwa - dokończ je najpierw.")
 
 
 def main():

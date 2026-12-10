@@ -287,6 +287,28 @@ test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($
   await ui.unmount()
 })
 
+test('0.3.75: zapis docs/przekaz.md w turze (samodzielny /end) → /clear bezpieczny', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('turn.complete', () => ({ text: 'ok', usage: [] }))
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', () => ({ result: {} }))
+  const ui = await $.ui.mount(PASEK)
+  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  const tura = async (plik: string) => {
+    await $.prompt.submit({ text: 'popraw opis', wait: false, origin: { kind: 'composer' } })
+    await $.tool.call({ tool: 'Write', file_path: plik, content: 'x' } as never)
+    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
+    await zegar.advance(0)
+    return clear()
+  }
+  expect(await tura('D:\\Projekt\\docs\\opis.md')).toBe('🗑️')
+  expect(await tura('D:\\Projekt\\docs\\przekaz.md')).toBe('🗑️ bezpiecznie')
+  expect(await tura('/home/user/repo/docs/przekaz.md')).toBe('🗑️ bezpiecznie')
+  await ui.unmount()
+})
+
 test('Historia tur: pod turą tokeny i koszt po polsku (B10)', async ($, on) => {
   const zegar = mock.clock(on)
   on('agent.list', () => ({ value: [] }))

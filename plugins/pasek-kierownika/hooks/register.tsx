@@ -66,6 +66,7 @@ const sygnalTM = atom({ plugin: 'pasek-kierownika', key: 'sygnalTM' } as const, 
 const POTWIERDZ_TM = { plugin: 'time-machine', key: 'otwarciaSygnalem' } as const
 const MAKS = 30
 const EDYCJA = /^(Edit|Write|NotebookEdit|MultiEdit)$/
+const PRZEKAZ = /(^|[\\/])docs[\\/]przekaz\.md$/i
 
 const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -1163,7 +1164,11 @@ export const register: Register = on => {
       // główna sesja: błąd narzędzia liczy się do paragonu tury; własny błąd paska nie może zgubić wyniku
       const wynik = await next(e)
       try {
-        if ((wynik as { isError?: boolean } | undefined)?.isError) await liczTure($, p => ({ ...p, bledy: p.bledy + 1 }))
+        const blad = (wynik as { isError?: boolean } | undefined)?.isError
+        if (blad) await liczTure($, p => ({ ...p, bledy: p.bledy + 1 }))
+        // 0.3.75: zapis docs/przekaz.md w turze = /end wykonany (także samodzielnie przez Claude) → po turze /clear „bezpiecznie”
+        const plik = (e as unknown as { file_path?: unknown }).file_path
+        if (!blad && EDYCJA.test(e.tool) && typeof plik === 'string' && PRZEKAZ.test(plik)) await update($, endTrwa, () => true)
       } catch (err) {
         void dziennik($, `paragon: ${String(err).slice(0, 200)}`)
       }
