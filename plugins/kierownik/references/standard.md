@@ -34,5 +34,5 @@ Czytają go `/pomysl` (wybór poziomu), `/projekt`, `/plan-budowy`, `/budowa`, `
 - **/plan-budowy:** wymagania poziomu, których nie spełni sam kod (kopie, monitoring, polityka prywatności), stają się krokami planu albo częścią kroków.
 - **/budowa:** zasady 1-6 zawsze; zasady wyższego poziomu w krokach, których dotyczą.
 - **/kontrola:** sprawdza wszystkie zasady poziomu; brak = znalezisko (ważne, przy zasadach 2, 5 i 8 krytyczne).
-- **/wdrozenie:** wydanie tylko z kontrolą OK dla poziomu projektu.
+- **/wdrozenie:** wydanie tylko z kontrolą OK dla poziomu projektu i z listą `bezpieczenstwo-wdrozenia.md`. Własny serwer (VPS): punkty B tej listy stają się krokami w `/plan-budowy`.
 - Wyjątek od zasady wymaga decyzji użytkownika w `docs/decyzje.md` („pomijamy X, bo Y”).

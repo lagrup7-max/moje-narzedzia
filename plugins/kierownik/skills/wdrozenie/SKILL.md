@@ -12,6 +12,7 @@ Argument `podglad`: pokaż tylko, co zrobisz w każdym punkcie, bez zapisu, znac
 
 ## 1. Kontekst (bez pytań)
 Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Przeczytaj `docs/STAN.md`, `docs/kontrola.md`, `docs/plan.md`, `docs/pomysl.md`. Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki. Bramka `sprawdz wdrozenie`: BLOKADA o krokach planu = zaproponuj `/budowa`, o kontroli = `/kontrola`; zakończ. Sprawdź też sam, że `docs/kontrola.md` ma wynik testu całości od użytkownika - bez niego zaproponuj `/kontrola` i zakończ.
+Bezpieczeństwo: przejdź listę `../../references/bezpieczenstwo-wdrozenia.md` (Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/bezpieczenstwo-wdrozenia.md`) i zapisz tabelę w `docs/UTRZYMANIE.md`; „nie” w punkcie blokującym = nie wydawaj, zaproponuj poprawkę i zakończ.
 
 ## 2. Wydanie
 1. **Wersja:** numer z argumentu albo `1.0` (kolejne: `1.1` drobne, `2.0` duże zmiany). Numer widoczny w aplikacji (np. stopka) i w `docs/STAN.md`.

@@ -27,9 +27,12 @@ python -I <skill>/scripts/wywolaj.py --instrukcja instrukcja.md --wsad <jednostk
 
 ## Skrypt w terminalu (> ~20 jednostek lub długie fazy)
 ```
-powershell -File <skill>/scripts/uruchom.ps1 -Lista jednostki.txt -Polecenie polecenie.txt -Model sonnet -Effort medium -Rownolegle 8 -Gotowe "NOTATKI.md" [-Wymagane "## Podsumowanie"] [-Doradca auto] [-Narzedzia "Read Write"] [-Log logs\agenci] [-Pelny]
+powershell -File <skill>/scripts/uruchom.ps1 -Lista jednostki.txt -Polecenie polecenie.txt -Model sonnet -Effort medium -Rownolegle 8 -Gotowe "NOTATKI.md" [-Wymagane "## Podsumowanie"] [-Doradca auto] [-Narzedzia "Read Write"] [-Log logs\agenci] [-Pelny] [-Sprawdz "python -I sprawdz.py {JEDNOSTKA}"] [-Budzet 2000000] [-Chronione "<wzory>"]
 ```
-- `polecenie.txt` zawiera `{JEDNOSTKA}` (ścieżka katalogu). Pomija gotowe jednostki, zapisuje JSON z zużyciem dla każdej i `podsumowanie.json`.
+- `polecenie.txt` zawiera `{JEDNOSTKA}` (ścieżka katalogu). Pomija gotowe jednostki, zapisuje JSON z zużyciem dla każdej i `podsumowanie.json` (tylko jednostki tego uruchomienia).
+- OK tylko, gdy: `claude -p` bez błędu (`is_error` false - przerwanie limitem to BLAD, nawet gdy plik powstał), wynik ma `-Wymagane`, `-Sprawdz` (polecenie kontroli, kod 0 = dobrze) przechodzi i jednostka nie zmieniła ustawień kontroli (`-Chronione`: linter, tsconfig, testy, `.github/workflows`; w trybie lekkim hooki nie działają, więc pilnuje skrypt).
+- Wznowienie: `<Log>\<jednostka>.sprawdzone` trzyma skrót SHA256 sprawdzonego wyniku - pomija bez kontroli tylko niezmieniony wynik; `<jednostka>.blad` = poprzedni przebieg nieudany, jednostka wraca do kolejki. Wzór: ECC (affaan-m/ecc, MIT).
+- `-Budzet` (tokeny tego uruchomienia): nowa jednostka startuje, gdy zużyte + średnia × trwające < budżet; po przekroczeniu skrypt czeka na trwające i kończy z listą czekających. Pierwsza tura (`-Rownolegle`) startuje zawsze.
 - Tryb lekki (domyślny): `--safe-mode --tools <Narzedzia>` — bez CLAUDE.md, skilli, wtyczek, hooków i MCP. Pomiar 15.11: 27,8 tys. tokenów zamiast 128,9 tys. (−78%), wynik taki sam. Polecenie musi być samowystarczalne.
 - `-Pelny`: CLAUDE.md, skille i MCP widoczne — tylko gdy agent naprawdę ich potrzebuje.
 - `jednostki.txt`: pełne ścieżki, bez skrótów 8.3 (`SEBAST~1`) — zapis do nich jest blokowany w trybie bez interfejsu.
@@ -45,7 +48,7 @@ powershell -File <skill>/scripts/uruchom.ps1 -Lista jednostki.txt -Polecenie pol
 - Kolejkę uzupełniaj, gdy miejsce się zwalnia. Cache subagenta trwa 5 min — przerwanych wznawiaj szybko przez `SendMessage`.
 
 ## Wznawianie po limicie
-- „Gotowe” = plik wyjściowy istnieje i ma wymagane sekcje (sprawdzaj grep-em, nie samą obecnością pliku).
+- „Gotowe” = plik wyjściowy istnieje i ma wymagane sekcje (sprawdzaj grep-em, nie samą obecnością pliku); w skrypcie najlepiej `-Sprawdz` z prawdziwą kontrolą treści.
 - Przerwanych subagentów wznawiaj `SendMessage`, nie nowymi agentami. Skrypt terminalowy uruchom ponownie.
 - Postęp zapisuj w pliku stanu projektu (STAN.md); przy limicie 5 h > ~85% zaplanuj wznowienie według globalnego CLAUDE.md.
 
