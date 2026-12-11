@@ -491,3 +491,31 @@ test('0.3.82: ponowny start procesu tej samej sesji zachowuje „bezpiecznie”,
   expect(await start()).toBe('🗑️')
   await ui.unmount()
 })
+
+test('0.3.84: karta kosztu - nazwa okresu, pasek bez tekstu w środku, kwoty pod paskiem', async ($, on) => {
+  const zegar = mock.clock(on)
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('tool.call', () => ({ result: {} }))
+  on('session.id', () => ({ value: 'ta' }))
+  on('store.get', () => ({ value: [] }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/p' } }) as never)
+  on('session.cwd', () => ({ value: '/x' }))
+  const okres = { modele: { 'claude-opus-5-5': [1_000_000, 0, 0, 100_000] }, sesje: 1, tury: 3 }
+  on('process.run', (_, e) =>
+    (JSON.stringify(e).includes('tokeny')
+      ? { value: { exitCode: 0, stdout: JSON.stringify({ sesja: okres }), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+      : { value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as never)
+
+  const ui = await $.ui.mount({ plugin: 'pasek-kierownika', surface: 'desktop', component: 'Pane', requestId: 'pasek-kierownika-etap', props: { title: 'Progress', isFocused: true, bodyColumns: 80 } } as never)
+  await ui.press({ key: 'rozwin-kontekst' })
+  await zegar.advance(0)
+  await zegar.advance(0)
+  // nazwa okresu to bezpośredni tekst karty (w zagnieżdżonym Boxie aplikacja go nie rysowała)
+  expect((await ui.find({ type: 'Text', text: /^Ta sesja$/ }))?.text).toBeDefined()
+  // kwoty odcinków pod paskiem, z nazwami
+  expect((await ui.find({ type: 'Text', text: /odczyt \d+,\d\d \$/ }))?.text).toBeDefined()
+  expect((await ui.find({ type: 'Text', text: /wyjście \d+,\d\d \$/ }))?.text).toBeDefined()
+  await ui.unmount()
+})
