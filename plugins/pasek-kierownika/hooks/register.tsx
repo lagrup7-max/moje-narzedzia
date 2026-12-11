@@ -971,34 +971,31 @@ function widokDodatkow(
             if (ost >= 0) udz[ost] = Math.max(1, 100 - udz.reduce((a, w, i) => (i === ost ? a : a + w), 0))
             return (
               <Box key={`okr-${k}`} flexDirection="column" rowGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY="xs">
+                {/* 0.3.84: nazwa jako zwykły tekst + odstęp, pasek o stałej wysokości bez tekstu w środku
+                    (jak karty Tools i pasek Okno); tekst w zagnieżdżonym Boxie karty nie rysował się w aplikacji */}
                 <Box flexDirection="row" alignItems="center" columnGap="xs">
-                  <Box flexGrow={1}><Text size="footnote" weight="semibold">{nazwa}</Text></Box>
+                  <Text size="footnote" weight="semibold">{nazwa}</Text>
+                  <Box flexGrow={1} />
                   <Text size="footnote" weight="semibold" tabular>{zl(s.koszt)}</Text>
                 </Box>
-                <Box flexDirection="row" width="100%">
+                <Box flexDirection="row" width="100%" height={0.45} backgroundColor="promptBorder">
+                  {udz.map((w, i) => (w > 0 ? <Box key={`u${i}`} width={`${w}%`} height="100%" backgroundColor={KOL_UDZ[i]} /> : null))}
+                </Box>
+                <Text size="caption" color="subtle" tabular>
                   {udz.map((w, i) =>
                     w > 0 ? (
-                      <Box key={`u${i}`} width={`${w}%`} backgroundColor={KOL_UDZ[i]} paddingX="xs" overflow="hidden">
-                        <Text size="caption" weight="semibold" color="#0d1117" wrap="truncate">{w >= 22 ? `${NAZWY_UDZ[i]} ${zl(s.k[i] ?? 0)}` : w >= 10 ? zl(s.k[i] ?? 0) : ' '}</Text>
-                      </Box>
+                      <Text key={`k${i}`}>
+                        <Text color={KOL_UDZ[i]}>■</Text>
+                        {` ${NAZWY_UDZ[i]} ${zl(s.k[i] ?? 0)}   `}
+                      </Text>
                     ) : null,
                   )}
-                </Box>
+                </Text>
                 <Text size="caption" color="subtle" tabular>{`${o.sesje} ${o.sesje === 1 ? 'sesja' : 'sesji'} · ${o.tury} tur${traf != null ? ` · cache ${traf}%` : ''} · ${przec(tok(s.t.reduce((a, b) => a + b, 0)))} tokenów`}</Text>
               </Box>
             )
           })
         : null}
-      {d.tok?.okresy ? (
-        <Box key="legenda" flexDirection="row" flexWrap="wrap" columnGap="sm">
-          {NAZWY_UDZ.map((n, i) => (
-            <Box key={`lg${i}`} flexDirection="row">
-              <Text size="caption" color={KOL_UDZ[i]}>■</Text>
-              <Text size="caption" color="subtle">{` ${n}`}</Text>
-            </Box>
-          ))}
-        </Box>
-      ) : null}
       {d.tok?.okresy ? <Text size="caption" color="subtle">Sesje z tego komputera (bez chmury), z subagentami; ceny z cennika API.</Text> : null}
     </Box>
   )
