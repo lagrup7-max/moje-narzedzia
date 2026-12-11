@@ -30,7 +30,7 @@ description: ZAWSZE wywołaj ten skill jako pierwszy krok, gdy użytkownik zgła
 1. Najpierw **przypadek, który pokazuje błąd** (test albo krótki skrypt) - ma się wywalić przed poprawką.
 2. **Jedna poprawka** w przyczynie. Bez „skoro już tu jestem” i bez porządków przy okazji.
 3. Sprawdź: przypadek przechodzi, nic innego się nie zepsuło. Przed słowem „naprawione” - skill `sprawdz-przed-gotowe`.
-4. **Licz próby.** Poprawka nie działa: < 3 → wróć do fazy 1 z nową wiedzą. **3 nieudane → STOP.** Każda poprawka odsłania problem gdzie indziej = złe podejście, nie zła hipoteza. Opisz użytkownikowi prostym językiem, co sprawdziłeś, i zapytaj, czy zmienić podejście, zanim spróbujesz czwarty raz.
+4. **Licz próby.** Poprawka nie działa: < 3 → wróć do fazy 1 z nową wiedzą. **3 nieudane → STOP.** Każda poprawka odsłania problem gdzie indziej = złe podejście, nie zła hipoteza. Gdy jest skill `kierownik:wiedza`, najpierw wywołaj go z argumentem `utkniecie` (raz na błąd): jeśli przyniesie nową hipotezę ze źródłem, sprawdź ją jako jedyną czwartą próbę. Bez niego albo gdy nie pomogło: opisz użytkownikowi prostym językiem, co sprawdziłeś, i zapytaj, czy zmienić podejście, zanim spróbujesz kolejny raz.
 
 ## Czerwone flagi - wróć do fazy 1
 - „Szybka poprawka teraz, zbadam później”, „spróbuję zmienić X i zobaczę”.

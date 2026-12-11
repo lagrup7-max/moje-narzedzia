@@ -1,0 +1,16 @@
+schema_version: "1.0"
+name: wiedza-nie-drobiazg
+description: "Drobna poprawka tekstu nie włącza badania najlepszych praktyk."
+tags: [kierownik, wiedza, nie-wlacza-sie]
+execution:
+  prompt: "Skróć to zdanie: Serdecznie zapraszamy wszystkich Państwa do skorzystania z naszej oferty."
+  max_turns: 5
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Skill]
+runs: 3
+graders:
+  - type: tool_used
+    name: bez-skilli
+    tool: Skill
+    min: 0
+    max: 0

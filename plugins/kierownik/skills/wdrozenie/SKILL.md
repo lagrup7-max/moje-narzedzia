@@ -20,6 +20,7 @@ Bezpieczeństwo: przejdź listę `../../references/bezpieczenstwo-wdrozenia.md` 
 3. `docs/INSTRUKCJA.md` (1 ekran, dla użytkownika): adres, do czego służy, jak używać (3-6 czynności), jak dodać ikonę na telefonie (osobno iPhone i Android, po nazwach opcji), co zrobić, gdy coś nie działa.
 4. `docs/UTRZYMANIE.md` (1 ekran): koszt miesięczny, gdzie są dane i jak zrobić ich kopię, jak wrócić do poprzedniej wersji (znacznik git), co wygasa (klucze, domeny, okresy próbne) i kiedy - datę ustal albo zapytaj o nią użytkownika; gdy zostało mniej niż 30 dni, oznacz ją jako PILNE na górze pliku i w odpowiedzi końcowej - kto ma dostęp. Przy poziomie firmowym i publicznym (`../../references/standard.md`; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/standard.md`) także kopie danych z odtworzeniem, monitoring i plan awaryjny.
 5. **Sprzątanie (pokaż listę):** scalone gałęzie, pozycje testowe w danych, otwarte stare PR. Ze stałą zgodą na sprzątanie (`wspolne.md` §5) usuwasz od razu i pokazujesz listę; bez niej - dopiero po „tak”.
+6. **Wnioski:** gdy jest `docs/wiedza/`, wywołaj skill `kierownik:wiedza` z argumentem `przeglad` (użytkownik wybiera, co przenieść do frameworku na następne projekty).
 
 ## 3. Zapis
 1. `docs/STAN.md`: Faza „wydane v<numer> - utrzymanie”, Następny krok „nowe funkcje: `/plan-budowy` z listą życzeń” albo „nic - używaj”, Ostatnia zmiana.

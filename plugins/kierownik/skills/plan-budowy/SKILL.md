@@ -12,6 +12,7 @@ Użytkownik nie programuje i decyduje. Ty planujesz, rekomendujesz i tłumaczysz
 ## 1. Kontekst (bez pytań)
 Najpierw przeczytaj `../../references/wspolne.md` (bramka, git, PR; Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/wspolne.md`). Bramka: `sprawdz plan`; BLOKADA (brak `docs/pomysl.md` albo werdykt inny niż „budować”) = zaproponuj `/pomysl` i zakończ. UWAGA „brak docs/projekt.md” = zaproponuj najpierw `/projekt` (makiety oszczędzają przeróbek w budowie); gdy użytkownik woli pominąć, planuj dalej.
 Przeczytaj `docs/pomysl.md`, `docs/decyzje.md`, `docs/STAN.md`, `docs/projekt.md` (jeśli jest) oraz `docs/plan.md`, jeśli już jest (wtedy popraw go zamiast pisać od nowa). Gdy CLAUDE.md ma linię `Paczka stacku: <nazwa>`, wywołaj skill tej paczki (zasady techniczne stacku). Przeczytaj `../../references/standard.md` (Codex: `D:/Claude/moje-narzedzia/plugins/kierownik/references/standard.md`) i stosuj poziom z linii `Poziom:` w CLAUDE.md (brak = osobisty).
+**Wiedza** (poziom firmowy i publiczny): zanim ułożysz kroki, wywołaj skill `kierownik:wiedza` z argumentem `plan`. Jego kroki i weryfikacje wpisz do kroków planu, a `docs/wiedza/` zapisz razem z planem (§4).
 
 ## 2. Kroki pionowe
 - Podziel najmniejszą wersję na **kroki pionowe**. Każdy krok daje coś widocznego, co da się kliknąć, np. „można się zalogować”. Nie dziel na warstwy techniczne, np. „baza danych”. Zwykle wychodzi 4-10 kroków.

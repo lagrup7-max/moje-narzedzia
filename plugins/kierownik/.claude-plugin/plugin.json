@@ -1,7 +1,7 @@
 {
   "name": "kierownik",
-  "version": "0.11.0",
-  "description": "Prowadzenie projektu od pomysłu do wydania: /pomysl (1), /projekt (2, makiety do wyboru), /plan-budowy (3), /budowa (4, krok po kroku z PR i niezależnym recenzentem), /kontrola (5, niezależny przegląd), /wdrozenie (6, wydanie wersji) i /co-dalej; bramki etapów kodem (etap.py).",
+  "version": "0.12.0",
+  "description": "Prowadzenie projektu od pomysłu do wydania: /pomysl (1), /projekt (2, makiety do wyboru), /plan-budowy (3), /budowa (4, krok po kroku z PR i niezależnym recenzentem), /kontrola (5, niezależny przegląd), /wdrozenie (6, wydanie wersji), /wiedza (najlepsze praktyki do projektu) i /co-dalej; bramki etapów kodem (etap.py).",
   "author": {
     "name": "Sebastian"
   }

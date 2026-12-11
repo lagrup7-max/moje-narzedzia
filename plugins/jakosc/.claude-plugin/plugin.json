@@ -1,6 +1,6 @@
 {
   "name": "jakosc",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Dyscyplina pracy: szukanie-bledu (najpierw przyczyna, po 3 nieudanych poprawkach stop), sprawdz-przed-gotowe (dowód przed słowem gotowe) i strażnik jakości (bez git --no-verify i bez osłabiania ustawień kontroli bez zgody). Na podstawie obra/superpowers i affaan-m/ecc (MIT).",
   "author": {
     "name": "Sebastian"

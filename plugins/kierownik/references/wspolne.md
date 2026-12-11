@@ -40,3 +40,7 @@ Czytają je `/pomysl`, `/plan-budowy`, `/budowa`, `/kontrola`, `/wdrozenie`. Jed
   7. sprzątanie po wydaniu: scalone gałęzie i dane testowe (lista w raporcie, nie pytanie).
 - **Zawsze osobne pytanie** (zmienia efekt): koszt i zakup, upublicznienie (repo, dane, strona bez logowania), kasowanie danych produkcyjnych, wybory projektowe, dane od użytkownika (klucze, treści, e-maile).
 - Czynności, które zrobi tylko użytkownik (konto, klucz, kliknięcie w panelu), zbierz na starcie etapu albo kroku w jeden blok ⏳ z instrukcjami, nie po kolei.
+
+## 6. Wiedza (najlepsze praktyki)
+- Skill `kierownik:wiedza` (Codex: `$wiedza`) bada najlepsze praktyki i zapisuje je w `docs/wiedza/`. Wołają go etapy: `/plan-budowy` (tryb `plan`), `/budowa` (tryb `krok`, a po 3 nieudanych poprawkach `utkniecie`), `/wdrozenie` (`przeglad`). Przy poziomie osobistym tryby `plan` i `krok` pomijasz.
+- Badanie w sieci i subagent są częścią etapu, bez pytania o zgodę. Cudzych skilli nie instalujesz.
