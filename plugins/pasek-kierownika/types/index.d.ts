@@ -93,6 +93,7 @@ declare module 'claude-code' {
       pliki: Plik[]
       poEnd: boolean
       endTrwa: boolean // /end wysłany, jego tura jeszcze trwa
+      zapisEtapu: number // 0 = nic, 1 = STAN zapisany, 2 = potem commit
       potwierdzWyczysc: boolean
       tokeny: Tokeny | null
       grzanie: Grzanie

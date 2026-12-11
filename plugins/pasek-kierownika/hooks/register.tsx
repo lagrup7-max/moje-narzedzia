@@ -433,6 +433,19 @@ async function odswiezEtap($: EngineInterface) {
 
 // ---------- diagnostyka i komendy ----------
 // Diagnostyka tylko do dziennika debugowania (claude --debug), bez plików i bez wpisu w czacie (A11).
+// 0.3.82: „bezpiecznie” w stanie i na dysku (klucz z id sesji), żeby przetrwało wyłączenie i wznowienie procesu
+const kluczBezp = async ($: EngineInterface) => `bezpiecznie:${await $.session.id()}`
+async function ustawBezpiecznie($: EngineInterface, tak: boolean) {
+  await update($, poEnd, () => tak)
+  try {
+    const klucz = await kluczBezp($)
+    if (tak) await $.store.set(klucz, true)
+    else await $.store.delete(klucz)
+  } catch (err) {
+    void dziennik($, `bezpiecznie zapis: ${String(err).slice(0, 200)}`)
+  }
+}
+
 async function dziennik($: EngineInterface, s: string) {
   $.ui.log(`pasek-kierownika: ${s}`, { to: 'debug' })
 }
@@ -1082,8 +1095,13 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     await update($, akcje, () => [])
+    // 0.3.82: session.start przychodzi też przy wznowieniu procesu (chmura) i przeładowaniu moda - „bezpiecznie” tej sesji zostaje
     await update($, poEnd, () => false)
-    await update($, endTrwa, () => false)
+    try {
+      if ((await $.store.get(await kluczBezp($))) === true) await update($, poEnd, () => true)
+    } catch (err) {
+      void dziennik($, `bezpiecznie start: ${String(err).slice(0, 200)}`)
+    }
     await update($, historia, () => lista<Wpis>([]))
     const zapis = lista<Wpis>(await $.store.get(K_HISTORIA))
     await update($, historia, () => zapis)
@@ -1118,14 +1136,18 @@ export const register: Register = on => {
   // next(e) dokładnie raz; .catch woła next tylko, gdy hook nie zdążył (drugi next uruchomiłby narzędzie ponownie).
   on('prompt.submit', async ($, e, next) => {
     try {
+      // 0.3.82: powiadomienie o zadaniu w tle to nie polecenie - nie kasuje „bezpiecznie” ani /end w toku
+      const automat = e.origin?.kind === 'task-notification'
       await update($, polecenie, () => e.text.slice(0, 500))
       await update($, akcje, () => [])
       // Keep warm: nowe polecenie samo odświeża cache - licznik kliknięć do zera
       if ((await read($, grzanie)).klik) { await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0, cieplyDo: null })); alarmGrzania?.cancel() }
       // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
-      await update($, poEnd, () => false)
-      await update($, endTrwa, () => TO_END.test(e.text))
-      await update($, zapisEtapu, () => 0)
+      if (!automat) {
+        await ustawBezpiecznie($, false)
+        await update($, endTrwa, () => TO_END.test(e.text))
+        await update($, zapisEtapu, () => 0)
+      } else void dziennik($, 'bezpiecznie: powiadomienie w tle, bez zmian')
       const nag = await read($, naglowek)
       await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
     } catch (err) {
@@ -1174,6 +1196,8 @@ export const register: Register = on => {
         if (blad) await liczTure($, p => ({ ...p, bledy: p.bledy + 1 }))
         // 0.3.75: zapis docs/przekaz.md w turze = /end wykonany (także samodzielnie przez Claude) → po turze /clear „bezpiecznie”
         const plik = (e as unknown as { file_path?: unknown }).file_path
+        // 0.3.82: edycja w turze z powiadomienia (po /end) = znów niezapisana praca
+        if (!blad && EDYCJA.test(e.tool) && typeof plik === 'string' && !PRZEKAZ.test(plik) && (await read($, poEnd))) await ustawBezpiecznie($, false)
         if (!blad && EDYCJA.test(e.tool) && typeof plik === 'string' && PRZEKAZ.test(plik)) await update($, endTrwa, () => true)
         // 0.3.77: STAN.md → commit → bez dalszych edycji; edycja innego pliku po commicie kasuje „bezpiecznie”
         if (!blad) {
@@ -1255,12 +1279,13 @@ export const register: Register = on => {
       // B11: /end skończony (nie przerwany) → /clear „bezpiecznie”
       if (await read($, endTrwa)) {
         await update($, endTrwa, () => false)
-        await update($, poEnd, () => !e.isAborted)
+        await ustawBezpiecznie($, !e.isAborted)
       }
       // 0.3.77: etap zamknięty zapisem STAN + commitem, nic po nim → /clear „bezpiecznie”
       const etap = await read($, zapisEtapu)
       await update($, zapisEtapu, () => 0)
-      if (etap === 2 && !e.isAborted) await update($, poEnd, () => true)
+      if (etap === 2 && !e.isAborted) await ustawBezpiecznie($, true)
+      void dziennik($, `bezpiecznie po turze: ${await read($, poEnd)} (etap=${etap}, przerwana=${e.isAborted})`)
       // B10: tokeny tury liczone przed zapisem paragonu
       const t = tokenyZ(wynik)
       const nagT = await read($, naglowek)
@@ -1419,7 +1444,7 @@ export const register: Register = on => {
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
           <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikonaE('🔧')}</Button>
           <Button key="wyjasnij" label="Explain" onPress={() => startWyjasnij($, false)}>{ikonaE('💡')}</Button>
-          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await update($, poEnd, () => false); await update($, endTrwa, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
+          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await ustawBezpiecznie($, false); await update($, endTrwa, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
             {ikonaE('💾')}
             {wazne ? <Text>{pora ? ' zapisz i /clear' : ' zapisz'}</Text> : null}
           </Button>

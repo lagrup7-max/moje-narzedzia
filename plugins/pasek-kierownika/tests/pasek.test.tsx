@@ -427,3 +427,67 @@ test('Keep warm: klik w cache = +1 h, podtrzymanie fork przed wygaśnięciem, ze
   expect(((await ui.find({ key: 'cache' }))?.text ?? '')).not.toContain('²')
   await ui.unmount()
 })
+
+test('0.3.82: automatyczne powiadomienie nie gasi „bezpiecznie”, edycja w jego turze gasi', async ($, on) => {
+  const zegar = mock.clock(on)
+  mock.store(on)
+  on('session.cwd', () => ({ value: '/r' }))
+  on('session.id', () => ({ value: 's1' }))
+  on('turn.complete', () => ({ text: 'ok', usage: [] }))
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', () => ({ result: {} }))
+  const ui = await $.ui.mount(PASEK)
+  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  const ja = (text: string) => $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } })
+  const automat = () => $.prompt.submit({ text: '<task-notification>production deploy success</task-notification>', wait: false, origin: { kind: 'task-notification' } })
+  const zapis = (plik: string) => $.tool.call({ tool: 'Write', file_path: plik, content: 'x' } as never)
+  const koniec = async () => {
+    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
+    await zegar.advance(0)
+    return clear()
+  }
+  // /end: zapis przekazu i STAN, commit, potem powiadomienie monitora jeszcze w tej turze
+  await ja('/end')
+  await zapis('/r/docs/STAN.md')
+  await zapis('/r/docs/przekaz.md')
+  await $.tool.call({ tool: 'Bash', command: 'git commit -m x' } as never)
+  await automat()
+  expect(await koniec()).toBe('🗑️ bezpiecznie')
+  // powiadomienie po turze, bez zmian w plikach
+  await automat()
+  expect(await koniec()).toBe('🗑️ bezpiecznie')
+  // powiadomienie, po którym Claude zmienił plik
+  await automat()
+  await zapis('/r/src/a.ts')
+  expect(await koniec()).toBe('🗑️')
+  await ui.unmount()
+})
+
+test('0.3.82: ponowny start procesu tej samej sesji zachowuje „bezpiecznie”, inna sesja nie', async ($, on) => {
+  const zegar = mock.clock(on)
+  mock.store(on)
+  let id = 's1'
+  on('session.cwd', () => ({ value: '/r' }))
+  on('session.id', () => ({ value: id }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }))
+  on('turn.complete', () => ({ text: 'ok', usage: [] }))
+  on('agent.list', () => ({ value: [] }))
+  on('ui.log', () => ({ value: undefined }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  const ui = await $.ui.mount(PASEK)
+  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  const start = async () => { await $.session.start({ cwd: '/r', surface: 'desktop', isInteractive: true }); await zegar.advance(0); return clear() }
+  await $.prompt.submit({ text: '/end', wait: false, origin: { kind: 'composer' } })
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
+  await zegar.advance(0)
+  expect(await start()).toBe('🗑️ bezpiecznie')
+  id = 's2'
+  expect(await start()).toBe('🗑️')
+  id = 's1'
+  await $.prompt.submit({ text: 'dalej', wait: false, origin: { kind: 'composer' } })
+  expect(await start()).toBe('🗑️')
+  await ui.unmount()
+})
