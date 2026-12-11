@@ -42,7 +42,7 @@ Wzór: `references/wzor.md`. Jeden temat = jeden plik, do 1 strony.
 - `plan`: kroki i weryfikacje trafiają do kroków planu i ich „Jak sprawdzisz”.
 - `krok`: weryfikacje stają się testami kroku, przed kodem.
 - `utkniecie`: jedna nowa hipoteza ze źródłem, potem wracasz do `szukanie-bledu`. Nic nie znaleziono → dopiero pytasz użytkownika.
-- „postaraj się mocniej”: popraw wskazaną rzecz od razu i pokaż tabelę „było → jest → sprawdzone jak”. Pytasz tylko o koszt, zmianę technologii albo zakresu.
+- „postaraj się mocniej”: popraw wskazaną rzecz od razu (lepiej, a nie więcej: nowe funkcje, np. dodatkowe ekrany i linki, tylko proponuj) i pokaż tabelę „było → jest → sprawdzone jak”. Pytasz tylko o koszt, zmianę technologii albo zakresu.
 - Po wykonaniu wpisz w pliku „Wynik w projekcie”: która weryfikacja przeszła, która nie.
 
 Zasada kłóci się z decyzją użytkownika (`docs/decyzje.md`) → wygrywa decyzja; powiedz o różnicy jednym zdaniem.

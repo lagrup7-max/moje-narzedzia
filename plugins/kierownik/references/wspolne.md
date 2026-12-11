@@ -36,8 +36,8 @@ Czytają je `/pomysl`, `/plan-budowy`, `/budowa`, `/kontrola`, `/wdrozenie`. Jed
   3. migracje bazy produkcyjnej, które tylko dodają (nowe tabele i kolumny), uruchamiane przed scaleniem; migracja, która kasuje albo zmienia dane, to osobne pytanie;
   4. zmienne i ustawienia usługi hostingowej potrzebne krokowi (bez kupowania);
   5. zmiany środowiska chmury, zebrane w jedno okno: adresy podglądów wszystkich kroków planu naraz, w `/plan-budowy`;
-  6. przeglądy subagentem i badanie w sieci, które przewiduje skill;
-  7. sprzątanie po wydaniu: scalone gałęzie i dane testowe (lista w raporcie, nie pytanie).
+  6. sprzątanie po wydaniu: scalone gałęzie i dane testowe (lista w raporcie, nie pytanie).
+- Przeglądy subagentem i badanie w sieci, które przewiduje skill, są częścią komendy: nie pytaj o nie i nie wpisuj ich do pakietu.
 - **Zawsze osobne pytanie** (zmienia efekt): koszt i zakup, upublicznienie (repo, dane, strona bez logowania), kasowanie danych produkcyjnych, wybory projektowe, dane od użytkownika (klucze, treści, e-maile).
 - Czynności, które zrobi tylko użytkownik (konto, klucz, kliknięcie w panelu), zbierz na starcie etapu albo kroku w jeden blok ⏳ z instrukcjami, nie po kolei.
 
