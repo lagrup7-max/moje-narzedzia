@@ -2,6 +2,7 @@
 
 Jedna linia na wydanie: `RRRR-MM-DD plugin wersja: co nowego`. Najnowsze na górze. Aktualna wersja każdego pluginu musi tu być (pilnuje `scripts/kontrola_repo.py` w GitHub Action). Porównaj z wersjami w zajawce sesji: inne = `/aktualizuj`.
 
+- 2026-12-13 kierownik 0.12.1: lista bezpieczeństwa wydania - nowa sekcja D (pliki od użytkowników w chmurze: prywatny magazyn ze sprawdzaniem logowania w kodzie, limit darmowy z blokadą), z pilotażu strona-pokerowa; standard odsyła do niej w /plan-budowy
 - 2026-12-11 pasek-kierownika 0.3.84: Kontekst i cache, karty kosztu - nazwy okresów i paski znów widoczne (nazwa jako zwykły tekst, pasek o stałej wysokości bez tekstu w środku, jak pasek Okno); kwoty odcinków z kolorem pod paskiem zamiast wspólnej legendy; testy paska 17/17
 - 2026-12-11 kierownik 0.12.0, jakosc 0.2.1, rdzen 0.4.33, pasek-kierownika 0.3.83 (kopia KATALOG): nowy skill /wiedza - bada najlepsze praktyki, zapisuje je w docs/wiedza/ projektu (zasady, kroki, weryfikacja) i stosuje; włącza się sam w /plan-budowy i /budowa (poziom firmowy i publiczny), po 3 nieudanych poprawkach i na „postaraj się mocniej”; cudzych skilli nie instaluje; na koniec pracy pyta, co przenieść do frameworku
 - 2026-12-11 pasek-kierownika 0.3.82: „/clear bezpiecznie” nie gaśnie od powiadomienia o zadaniu w tle (np. koniec wdrożenia) ani po wznowieniu procesu sesji w chmurze; edycja pliku po powiadomieniu gasi; brakująca deklaracja zapisEtapu; wpis do logu po każdej turze; testy paska 16/16
