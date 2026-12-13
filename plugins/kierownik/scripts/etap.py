@@ -8,7 +8,7 @@ Wynik: linie „OK: …”, „UWAGA: …”, „BLOKADA: …”. Kod wyjścia 1
   plan      - jak projekt; brak docs/projekt.md = UWAGA (starsze projekty bez etapu 2)
   budowa    - docs/plan.md scalony na main (origin/main albo main), z co najmniej jednym krokiem
   kontrola  - plan na main, wszystkie kroki [x], każdy [x] ma „Dowód”
-  wdrozenie - jak kontrola + docs/kontrola.md z wynikiem OK
+  wdrozenie - jak kontrola + docs/kontrola.md z wynikiem OK (pierwsza linia „Wynik:”, niżej historia)
   stan      - docs/STAN.md najwyżej 60 linii i 4000 znaków (BLOKADA tylko tu; przy innych etapach UWAGA)
 Test: python3 etap.py --test
 Tylko biblioteka standardowa; działa na Windows i Linux.
@@ -21,6 +21,7 @@ from pathlib import Path
 
 MAX_LINII = 60
 MAX_ZNAKOW = 4000
+WYNIK = re.compile(r"^\s*\**\s*wynik\s*\**\s*:", re.IGNORECASE)
 KROK = re.compile(r"^\s*[-*] \[( |x|X)\]\s+(.*)")
 ETAPY = ("projekt", "plan","budowa", "kontrola", "wdrozenie", "stan")
 
@@ -121,7 +122,8 @@ def sprawdz_kontrole(root, wyn):
     if t is None:
         wyn.append(("BLOKADA", "brak docs/kontrola.md - najpierw /kontrola"))
         return
-    wynik = [l for l in t.splitlines() if "wynik" in l.lower()]
+    # Liczy się pierwsza linia „Wynik: …” (aktualny raport na górze); starsze raporty niżej to historia.
+    wynik = [l for l in t.splitlines() if WYNIK.match(l)][:1]
     if any("do poprawy" in l.lower() for l in wynik):
         wyn.append(("BLOKADA", "kontrola: wynik „do poprawy”"))
     elif any(re.search(r"\bOK\b", l) for l in wynik):
@@ -197,6 +199,12 @@ def test():
         ("wdrozenie OK", "wdrozenie", {"docs/plan.md": plan_ok, "docs/kontrola.md": "Wynik: **OK**\n"}, True, 0),
         ("wdrozenie do poprawy", "wdrozenie",
          {"docs/plan.md": plan_ok, "docs/kontrola.md": "Wynik: do poprawy\n"}, True, 1),
+        ("wdrozenie OK, stara kontrola do poprawy w historii", "wdrozenie",
+         {"docs/plan.md": plan_ok, "docs/kontrola.md": "# Kontrola v2\n**Wynik: OK** - po poprawce\n| Sprawdzenie | Wynik |\n"
+          "---\n# (historia) Kontrola v1\n**Wynik: do poprawy** - 1 ważne\n"}, True, 0),
+        ("wdrozenie do poprawy, stare OK w historii", "wdrozenie",
+         {"docs/plan.md": plan_ok, "docs/kontrola.md": "# Kontrola v2\nWynik: do poprawy\n---\n# Kontrola v1\nWynik: OK\n"},
+         True, 1),
         ("budowa, długi STAN tylko UWAGA", "budowa", {"docs/plan.md": plan_otw, "docs/STAN.md": "x\n" * 61}, True, 0),
         ("stan za długi", "stan", {"docs/STAN.md": "x\n" * 61}, False, 1),
         ("stan OK", "stan", {"docs/STAN.md": stan}, False, 0),

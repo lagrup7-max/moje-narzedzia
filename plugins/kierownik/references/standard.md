@@ -11,7 +11,7 @@ Czytają go `/pomysl` (wybór poziomu), `/projekt`, `/plan-budowy`, `/budowa`, `
 ## Osobisty (zawsze)
 1. **Testy logiki:** każdy krok ma test albo skrypt, który odtwarza „Jak sprawdzisz”; wszystkie przechodzą przed PR.
 2. **Zero sekretów w repo:** klucze i hasła tylko w zmiennych środowiskowych lub ustawieniach usługi; data wygaśnięcia klucza w STAN.
-3. **Telefon:** działa i da się wygodnie klikać na ekranie 375 px (pola do dotyku co najmniej 44 px).
+3. **Telefon:** działa i da się wygodnie klikać na ekranie 375 px (pola do dotyku co najmniej 44 px). Wysyłanie zdjęć i plików z telefonu sprawdzone na prawdziwym iPhonie (Safari), nie tylko w Chrome: Safari zmienia pliki inaczej (np. dopisuje do JPEG własny blok danych), więc testy w Chromium tego nie złapią.
 4. **Błędy po ludzku:** komunikat po polsku mówi, co się stało i co zrobić; aplikacja nie pokazuje pustego ekranu ani błędu technicznego.
 5. **Bezpieczne dane wejściowe:** tekst wpisany przez użytkownika nie trafia do strony jako kod (bez `innerHTML` z danymi); zapis nie gubi polskich znaków.
 6. **Wersja widoczna** w aplikacji (np. stopka), znacznik git przy wydaniu - wiesz, co działa i jak wrócić.
