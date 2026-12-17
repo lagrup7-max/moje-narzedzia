@@ -44,3 +44,9 @@ Czytają je `/pomysl`, `/plan-budowy`, `/budowa`, `/kontrola`, `/wdrozenie`. Jed
 ## 6. Wiedza (najlepsze praktyki)
 - Skill `kierownik:wiedza` (Codex: `$wiedza`) bada najlepsze praktyki i zapisuje je w `docs/wiedza/`. Wołają go etapy: `/plan-budowy` (tryb `plan`), `/budowa` (tryb `krok`, a po 3 nieudanych poprawkach `utkniecie`), `/wdrozenie` (`przeglad`). Przy poziomie osobistym tryby `plan` i `krok` pomijasz.
 - Badanie w sieci i subagent są częścią etapu, bez pytania o zgodę. Cudzych skilli nie instalujesz.
+
+## 6. Darmowe minuty GitHub Actions (decyzja użytkownika 17.12.2026)
+- Projekty mają być za darmo. Prywatne repo ma 2000 min/mies.; GitHub liczy każde zadanie co najmniej jako 1 minutę. Pilotaż strona-pokerowa zużył 1790 min w 16 dni, bo testy szły 3-4 razy na jedną zmianę.
+- Sprawdzenia (`.github/workflows/kontrola.yml`) tylko przy PR i ręcznie: bez `push` (ani na gałąź, ani na `main`), bez zmian samych notatek (`docs/`, `*.md`), skan sekretów w jednym zadaniu z testami, `concurrency` z `cancel-in-progress`. Szablon w `rdzen/szablon/github/` już tak działa.
+- Projekt ze starym szablonem (`on: push` bez ograniczeń albo osobne zadanie gitleaks): przy najbliższym kroku podmień plik na szablon i wpisz wiersz w `docs/decyzje.md`.
+- Nowy workflow (np. zrzuty, kopie): tylko przy PR albo w harmonogramie nie częściej niż raz w tygodniu; nie dodawaj `push`. Wyczerpane minuty nie kosztują (bez karty GitHub nie obciąża), ale wyłączają sprawdzenia do końca miesiąca.
