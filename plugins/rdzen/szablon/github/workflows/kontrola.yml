@@ -1,34 +1,39 @@
-# Kontrola przy każdym push i PR (szablon moje-narzedzia).
+# Kontrola przed scaleniem PR (szablon moje-narzedzia).
 # Zielony znaczek = testy przechodzą i w historii repo nie ma kluczy ani haseł.
 # Czerwony = otwórz zakładkę Actions: na dole przebiegu jest opis, co nie przeszło.
 name: Kontrola
 
+# Oszczędzanie darmowych minut GitHub Actions (prywatne repo: 2000 min/mies., decyzja 2026-12-17):
+# - tylko przy PR (raz przed scaleniem), bez przebiegu przy wysłaniu na gałąź i po scaleniu do main;
+# - bez przebiegu, gdy zmieniają się tylko notatki (docs/, pliki .md);
+# - skan sekretów w tym samym zadaniu co testy (GitHub liczy każde zadanie co najmniej jako 1 minutę);
+# - nowszy przebieg tego samego PR przerywa starszy. Ręcznie: zakładka Actions → Kontrola → Run workflow.
 on:
-  push:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
+
+concurrency:
+  group: kontrola-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  sekrety:
-    name: Skan sekretów (gitleaks)
+  testy:
+    name: Testy i skan sekretów
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: gitleaks - cała historia repo
+      - name: Skan sekretów (gitleaks) - cała historia repo
         run: |
           curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
           ./gitleaks git --redact --verbose .
-
-  testy:
-    name: Testy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

@@ -39,7 +39,7 @@ Sesja w chmurze może sama dodać drugie repo do pracy (dostęp aplikacji GitHub
 
 ## GitHub Actions w repo strony (krok 1, szkielet)
 Szablon projektu daje Action tylko prywatnemu repo projektu. Repo `-strona` dostaje swoje pliki w kroku szkieletu: skopiuj folder `pliki/github/` z folderu tego skilla (Codex: `D:/Claude/moje-narzedzia/plugins/stack-strona-statyczna/skills/strona-statyczna/pliki/github/`) do repo strony jako `.github/`. Co dostajesz:
-- `workflows/kontrola.yml` + `testy.sh` - przy każdym push i PR testy z `tests/*.mjs` (z Playwright i Chromium, gdy test go importuje) i skan sekretów `gitleaks`. W repo publicznym wyciek klucza szkodzi najbardziej.
+- `workflows/kontrola.yml` + `testy.sh` - przy PR (raz przed scaleniem, bez samych notatek; wspolne.md §6) testy z `tests/*.mjs` (z Playwright i Chromium, gdy test go importuje) i skan sekretów `gitleaks`. W repo publicznym wyciek klucza szkodzi najbardziej.
 - `workflows/zrzuty.yml` + `zrzuty.mjs` + `ekrany.txt` - w każdym PR zrzuty ekranów w szerokości telefonu (390 px) jako komentarz z obrazkami, plus tabela: błędy w konsoli, przewijanie w bok. Obrazki leżą na gałęzi `zrzuty`, nigdy na `main` (z `main` publikuje Pages). Do `ekrany.txt` wpisz kluczowe ekrany z `docs/projekt.md`.
 - Testy Playwright piszesz w `tests/` jak w pilotażu (`createRequire(...)('playwright')`, własny mały serwer plików); lokalnie Playwright może nie ruszyć - wtedy dowodem jest zielony Action w PR.
 - `.github/` nie jest częścią strony: Pages go nie pokazuje, nie zawiera kluczy.

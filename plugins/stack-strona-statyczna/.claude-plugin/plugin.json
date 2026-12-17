@@ -1,6 +1,6 @@
 {
   "name": "stack-strona-statyczna",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Paczka stacku: strona statyczna (HTML/JS) na GitHub Pages - wiedza z pilotażu listy zakupów (repo publiczne i prywatne, czego chmura nie zrobi, wersje plików, telefon, klucze). Wczytuje się, gdy CLAUDE.md projektu ją wskazuje.",
   "author": {
     "name": "Sebastian"

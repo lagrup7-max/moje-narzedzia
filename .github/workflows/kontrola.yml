@@ -1,9 +1,10 @@
-# Kontrola repo przy każdym push i PR: zielony znaczek = narzędzia spójne, czerwony = coś do poprawy
+# Kontrola repo przy PR i push na main (bez dubla przy push na gałąź - oszczędza minuty Actions): zielony znaczek = narzędzia spójne, czerwony = coś do poprawy
 # (zły JSON, niepodniesiona wersja, skill bez wpisu w KATALOG, brak wiersza w CHANGELOG, test skryptu).
 name: Kontrola repo
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

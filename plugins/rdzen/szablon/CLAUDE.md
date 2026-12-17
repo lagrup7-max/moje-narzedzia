@@ -12,6 +12,7 @@ Rozmowa po polsku, zwięźle, prostym językiem (użytkownik nie programuje). De
 ## Narzędzia
 - Pluginy z `moje-narzedzia`: na laptopie instalowane lokalnie, w chmurze dodane na koncie claude.ai (Plugins). Zmiany narzędzi tylko w repo moje-narzedzia.
 - Gałęzie: praca w chmurze na gałęzi roboczej + PR; push na `main` tylko po pytaniu albo w zakresie „Stałych zgód”. Wyjątek (stała zgoda): `/end` i koniec etapu mogą commitować na `main` same pliki `docs/STAN.md` i `docs/przekaz.md` (także usunięcie przekazu), żeby nowa sesja je widziała.
+- Za darmo: sprawdzenia GitHub Actions tylko przy PR (raz przed scaleniem), testy najpierw w sesji; nowe workflow bez `push` (2000 darmowych minut/mies. w repo prywatnym).
 
 ## Stałe zgody
 Zgody dane raz na cały projekt (pakiet z `/pomysl`). Czynność z tej listy Claude robi bez pytania i pokazuje wynik. Pytania tylko o to, co zmienia efekt.
