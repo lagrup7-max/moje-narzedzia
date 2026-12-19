@@ -65,6 +65,8 @@ export type Tokeny = { at: number; okresy: Record<string, OkresTok> | null; blad
 export type Grzanie = { klik: number; do: number | null; podtrzymania: number; cieplyDo: number | null }
 export type Rozwin = { postep: boolean; historia: boolean; zgody: boolean; etap: boolean; kontekst: boolean; pliki: boolean; czaty: boolean }
 
+export type StanSesji = 'busy' | 'waiting' | 'idle'
+
 declare module 'claude-code' {
   interface PluginState {
     // A12: odczyt potwierdzenia z time-machine (licznik otwarć panelu sygnałem paska); pisze tylko time-machine
@@ -91,9 +93,11 @@ declare module 'claude-code' {
       tura: Paragon | null
       zgody: Zgoda[]
       pliki: Plik[]
-      poEnd: boolean
-      endTrwa: boolean // /end wysłany, jego tura jeszcze trwa
-      zapisEtapu: number // 0 = nic, 1 = STAN zapisany, 2 = potem commit
+      // 0.4.0 światło: zapisane = przekaz i STAN po ostatniej wiadomości + git bez zmian
+      zapisane: boolean
+      turaTrwa: boolean
+      stanSesji: StanSesji
+      tlo: string[] // typy zadań w tle z Stop (bez subagentów)
       potwierdzWyczysc: boolean
       tokeny: Tokeny | null
       grzanie: Grzanie

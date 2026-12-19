@@ -254,98 +254,6 @@ test('Progress: Kontekst i cache, Aktywność plików (zwijane, bez modelu), bez
   await ui.unmount()
 })
 
-test('/clear bezpieczny tylko po /end, do następnego polecenia (B11)', async ($, on) => {
-  const zegar = mock.clock(on)
-  on('turn.complete', () => ({ text: 'ok', usage: [] }))
-  on('agent.list', () => ({ value: [] }))
-  on('ui.log', () => ({ value: undefined }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-  const ui = await $.ui.mount(PASEK)
-  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
-  expect(await clear()).toBe('🗑️')
-  expect(await ui.find({ key: 'end-pytanie' })).toBeUndefined() // End? usunięty
-  await $.prompt.submit({ text: '/end', wait: false, origin: { kind: 'composer' } })
-  await zegar.advance(0)
-  expect(await clear()).toBe('🗑️') // /end jeszcze pracuje - nie czyść
-  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't-end', reason: 'answer' } as never)
-  await zegar.advance(0)
-  expect(await clear()).toBe('🗑️ bezpiecznie')
-  await $.prompt.submit({ text: 'jeszcze jedno', wait: false, origin: { kind: 'composer' } })
-  await zegar.advance(0)
-  expect(await clear()).toBe('🗑️')
-  // 0.3.74: fraza w treści wiadomości działa jak /end
-  for (const tekst of ['zrestartowałem i zaktualizowałem, zapisz stan', 'Gotowe. Zrób end', 'ok, wykonaj /end']) {
-    await $.prompt.submit({ text: tekst, wait: false, origin: { kind: 'composer' } })
-    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't-f', reason: 'answer' } as never)
-    await zegar.advance(0)
-    expect(await clear()).toBe('🗑️ bezpiecznie')
-  }
-  await $.prompt.submit({ text: 'zapisz stanowisko i wyślij do endpointu', wait: false, origin: { kind: 'composer' } })
-  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't-g', reason: 'answer' } as never)
-  await zegar.advance(0)
-  expect(await clear()).toBe('🗑️')
-  await ui.unmount()
-})
-
-test('0.3.75: zapis docs/przekaz.md w turze (samodzielny /end) → /clear bezpieczny', async ($, on) => {
-  const zegar = mock.clock(on)
-  on('turn.complete', () => ({ text: 'ok', usage: [] }))
-  on('agent.list', () => ({ value: [] }))
-  on('ui.log', () => ({ value: undefined }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-  on('tool.call', () => ({ result: {} }))
-  const ui = await $.ui.mount(PASEK)
-  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
-  const tura = async (plik: string) => {
-    await $.prompt.submit({ text: 'popraw opis', wait: false, origin: { kind: 'composer' } })
-    await $.tool.call({ tool: 'Write', file_path: plik, content: 'x' } as never)
-    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
-    await zegar.advance(0)
-    return clear()
-  }
-  expect(await tura('C:\\Projekt\\docs\\opis.md')).toBe('🗑️')
-  expect(await tura('C:\\Projekt\\docs\\przekaz.md')).toBe('🗑️ bezpiecznie')
-  expect(await tura('/home/user/repo/docs/przekaz.md')).toBe('🗑️ bezpiecznie')
-  await ui.unmount()
-})
-
-test('0.3.77: STAN.md → commit → nic po nim = /clear bezpieczny; inaczej nie', async ($, on) => {
-  const zegar = mock.clock(on)
-  on('turn.complete', () => ({ text: 'ok', usage: [] }))
-  on('agent.list', () => ({ value: [] }))
-  on('ui.log', () => ({ value: undefined }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-  on('tool.call', () => ({ result: {} }))
-  const ui = await $.ui.mount(PASEK)
-  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
-  const STAN = '/home/user/repo/docs/STAN.md'
-  const zapis = (plik: string) => $.tool.call({ tool: 'Edit', file_path: plik, old_string: 'a', new_string: 'b' } as never)
-  const polecenie = (command: string) => $.tool.call({ tool: 'Bash', command } as never)
-  const tura = async (kroki: Array<() => Promise<unknown>>, isAborted = false) => {
-    await $.prompt.submit({ text: '/kierownik:budowa', wait: false, origin: { kind: 'composer' } })
-    for (const k of kroki) await k()
-    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted, turnId: 't', reason: 'answer' } as never)
-    await zegar.advance(0)
-    return clear()
-  }
-  // pełny koniec etapu: kod, STAN, commit, push, merge
-  expect(await tura([() => zapis('/r/src/a.ts'), () => zapis(STAN), () => polecenie('git -C /r commit -F msg.txt'), () => polecenie('git push'), () => polecenie('gh pr merge 7')])).toBe('🗑️ bezpiecznie')
-  // STAN bez commita
-  expect(await tura([() => zapis(STAN)])).toBe('🗑️')
-  // commit bez STAN
-  expect(await tura([() => zapis('/r/src/a.ts'), () => polecenie('git commit -m x')])).toBe('🗑️')
-  // po commicie dalsza edycja = praca w toku
-  expect(await tura([() => zapis(STAN), () => polecenie('git commit -m x'), () => zapis('/r/src/b.ts')])).toBe('🗑️')
-  // commit przed zapisem STAN nie liczy się
-  expect(await tura([() => polecenie('git commit -m x'), () => zapis(STAN)])).toBe('🗑️')
-  // przerwana tura
-  expect(await tura([() => zapis(STAN), () => polecenie('git commit -m x')], true)).toBe('🗑️')
-  // stan z poprzedniej tury nie przechodzi dalej
-  expect(await tura([() => zapis(STAN)])).toBe('🗑️')
-  expect(await tura([() => polecenie('git commit -m x')])).toBe('🗑️')
-  await ui.unmount()
-})
-
 test('Historia tur: pod turą tokeny i koszt po polsku (B10)', async ($, on) => {
   const zegar = mock.clock(on)
   on('agent.list', () => ({ value: [] }))
@@ -428,70 +336,6 @@ test('Keep warm: klik w cache = +1 h, podtrzymanie fork przed wygaśnięciem, ze
   await ui.unmount()
 })
 
-test('0.3.82: automatyczne powiadomienie nie gasi „bezpiecznie”, edycja w jego turze gasi', async ($, on) => {
-  const zegar = mock.clock(on)
-  mock.store(on)
-  on('session.cwd', () => ({ value: '/r' }))
-  on('session.id', () => ({ value: 's1' }))
-  on('turn.complete', () => ({ text: 'ok', usage: [] }))
-  on('agent.list', () => ({ value: [] }))
-  on('ui.log', () => ({ value: undefined }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-  on('tool.call', () => ({ result: {} }))
-  const ui = await $.ui.mount(PASEK)
-  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
-  const ja = (text: string) => $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } })
-  const automat = () => $.prompt.submit({ text: '<task-notification>production deploy success</task-notification>', wait: false, origin: { kind: 'task-notification' } })
-  const zapis = (plik: string) => $.tool.call({ tool: 'Write', file_path: plik, content: 'x' } as never)
-  const koniec = async () => {
-    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
-    await zegar.advance(0)
-    return clear()
-  }
-  // /end: zapis przekazu i STAN, commit, potem powiadomienie monitora jeszcze w tej turze
-  await ja('/end')
-  await zapis('/r/docs/STAN.md')
-  await zapis('/r/docs/przekaz.md')
-  await $.tool.call({ tool: 'Bash', command: 'git commit -m x' } as never)
-  await automat()
-  expect(await koniec()).toBe('🗑️ bezpiecznie')
-  // powiadomienie po turze, bez zmian w plikach
-  await automat()
-  expect(await koniec()).toBe('🗑️ bezpiecznie')
-  // powiadomienie, po którym Claude zmienił plik
-  await automat()
-  await zapis('/r/src/a.ts')
-  expect(await koniec()).toBe('🗑️')
-  await ui.unmount()
-})
-
-test('0.3.82: ponowny start procesu tej samej sesji zachowuje „bezpiecznie”, inna sesja nie', async ($, on) => {
-  const zegar = mock.clock(on)
-  mock.store(on)
-  let id = 's1'
-  on('session.cwd', () => ({ value: '/r' }))
-  on('session.id', () => ({ value: id }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('command.register', () => ({ value: undefined }))
-  on('turn.complete', () => ({ text: 'ok', usage: [] }))
-  on('agent.list', () => ({ value: [] }))
-  on('ui.log', () => ({ value: undefined }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-  const ui = await $.ui.mount(PASEK)
-  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
-  const start = async () => { await $.session.start({ cwd: '/r', surface: 'desktop', isInteractive: true }); await zegar.advance(0); return clear() }
-  await $.prompt.submit({ text: '/end', wait: false, origin: { kind: 'composer' } })
-  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
-  await zegar.advance(0)
-  expect(await start()).toBe('🗑️ bezpiecznie')
-  id = 's2'
-  expect(await start()).toBe('🗑️')
-  id = 's1'
-  await $.prompt.submit({ text: 'dalej', wait: false, origin: { kind: 'composer' } })
-  expect(await start()).toBe('🗑️')
-  await ui.unmount()
-})
-
 test('0.3.84: karta kosztu - nazwa okresu, pasek bez tekstu w środku, kwoty pod paskiem', async ($, on) => {
   const zegar = mock.clock(on)
   on('agent.list', () => ({ value: [] }))
@@ -517,5 +361,123 @@ test('0.3.84: karta kosztu - nazwa okresu, pasek bez tekstu w środku, kwoty pod
   // kwoty odcinków pod paskiem, z nazwami
   expect((await ui.find({ type: 'Text', text: /odczyt \d+,\d\d \$/ }))?.text).toBeDefined()
   expect((await ui.find({ type: 'Text', text: /wyjście \d+,\d\d \$/ }))?.text).toBeDefined()
+  await ui.unmount()
+})
+
+// 0.4.0 światło: wspólne przygotowanie. Udawany dysk: `dysk` mówi, co zwróci skrypt sprawdzający zapis.
+type Dysk = { root: string | null; przekaz?: number | null; stan?: number | null; git?: boolean; zmiany?: string[] }
+type CialoTestu = Extract<Parameters<typeof test>[1], (...a: never[]) => unknown>
+function przygotujSwiatlo($: Parameters<CialoTestu>[0], on: Parameters<CialoTestu>[1]) {
+  const zegar = mock.clock(on)
+  mock.store(on)
+  const s = { dysk: { root: null } as Dysk, agenci: [] as unknown[], start: [] as string[], cwd: '/r/docs/sub' }
+  on('session.id', () => ({ value: 's1' }))
+  on('session.cwd', () => ({ value: s.cwd }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }) as never)
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/p' } }) as never)
+  on('process.run', (_, e) => {
+    const kod = e.argv.find(a => a.includes('STAN.md') && a.includes('git'))
+    if (kod) s.start.push(e.argv[e.argv.length - 1] ?? '')
+    return (kod
+      ? { value: { exitCode: 0, stdout: JSON.stringify(s.dysk) + '\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+      : { value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }) as never
+  })
+  on('agent.list', () => ({ value: s.agenci }) as never)
+  on('ui.log', () => ({ value: undefined }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', () => ({ result: {} }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: 'ok', usage: [] }) as never)
+  on('session.state', (_, e) => ({ status: e.status }) as never)
+  on('classic.Stop', () => ({}) as never)
+  const tura = async (tekst: string, kroki: Array<() => Promise<unknown>> = [], origin = 'composer', tlo: { type: string }[] = []) => {
+    await $.prompt.submit({ text: tekst, wait: false, origin: { kind: origin } } as never)
+    await $.turn.start({ turnId: 't', text: tekst } as never)
+    for (const k of kroki) await k()
+    await $.classic.Stop({ stop_hook_active: false, background_tasks: tlo.map(t => ({ id: 'x', status: 'running', description: 'd', ...t })) } as never)
+    await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't', reason: 'answer' } as never)
+    await zegar.advance(0)
+    await zegar.advance(0)
+  }
+  return { zegar, s, tura }
+}
+
+test('0.4.0 światło: czeka > pracuje > w tle > zapisane > niezapisane', async ($, on) => {
+  const { zegar, s, tura } = przygotujSwiatlo($, on)
+  const ui = await $.ui.mount(PASEK)
+  const lampka = async () => ((await ui.find({ key: 'swiatlo' }))?.text ?? '').replace(/^●\s*/, '').replace(/\s+/g, ' ').trim()
+  const clear = async () => ((await ui.find({ key: 'wyczysc' }))?.text ?? '').replace(/\s+/g, ' ').trim()
+  // przed pierwszą odpowiedzią światło już jest (poza licznikami)
+  expect(await lampka()).toBe('niezapisane')
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' } as never)
+  await zegar.advance(0)
+  expect(await lampka()).toBe('czeka na ciebie')
+  await $.session.state({ status: 'busy' } as never)
+  await $.turn.start({ turnId: 't0', text: 'zrób' } as never)
+  await zegar.advance(0)
+  expect(await lampka()).toBe('pracuje')
+  // koniec tury: subagent i polecenie w tle
+  s.agenci = [{ id: 'a1', status: 'running', description: 'z', type: 'general-purpose', kind: 'local_agent', taskStatus: 'running', label: 'z' }]
+  await $.classic.Stop({ stop_hook_active: false, background_tasks: [{ id: 'b1', type: 'shell', status: 'running', description: 'build' }, { id: 'a1', type: 'subagent', status: 'running', description: 'z' }] } as never)
+  await $.turn.complete({ answer: 'ok', durationMs: 1000, isAborted: false, turnId: 't0', reason: 'answer' } as never)
+  await zegar.advance(0)
+  expect(await lampka()).toBe('w tle: 1 subagent, 1 polecenie')
+  // „busy” od subagenta w tle nie zapala czerwonego
+  await $.session.state({ status: 'busy' } as never)
+  await zegar.advance(0)
+  expect(await lampka()).toBe('w tle: 1 subagent, 1 polecenie')
+  // powiadomienie o końcu zadań: nowa tura bez pracy w tle, przekaz i STAN zapisane wcześniej w tej sesji
+  s.agenci = []
+  const t = zegar.now()
+  s.dysk = { root: '/r', przekaz: t + 1, stan: t + 1, git: true, zmiany: [] }
+  await tura('<task-notification>done</task-notification>', [], 'task-notification')
+  await $.session.state({ status: 'idle' } as never)
+  await zegar.advance(0)
+  expect(await lampka()).toBe('zapisane')
+  expect(await clear()).toBe('🗑️ bezpiecznie')
+  // monitor w tle ma pierwszeństwo przed „zapisane”
+  await tura('<task-notification>x</task-notification>', [], 'task-notification', [{ type: 'monitor' }, { type: 'monitor' }])
+  expect(await lampka()).toBe('w tle: 2 monitory')
+  expect(await clear()).toBe('🗑️')
+  await ui.unmount()
+})
+
+test('0.4.0 zapisane: przekaz i STAN po ostatniej wiadomości, git czysty; „dzięki” gasi', async ($, on) => {
+  const { zegar, s, tura } = przygotujSwiatlo($, on)
+  await $.session.start({ cwd: '/r/docs/sub', surface: 'desktop', isInteractive: true } as never)
+  await zegar.advance(0)
+  const ui = await $.ui.mount(PASEK)
+  const lampka = async () => ((await ui.find({ key: 'swiatlo' }))?.text ?? '').replace(/^●\s*/, '').replace(/\s+/g, ' ').trim()
+  // folder startu zapamiętany: późniejsze cd w sesji nie zmienia miejsca sprawdzania
+  s.cwd = '/inny/projekt'
+  // przekaz sprzed ostatniej wiadomości (np. z poprzedniej sesji) = niezapisane
+  const t0 = zegar.now()
+  s.dysk = { root: '/r', przekaz: t0 - 60_000, stan: t0 - 60_000, git: true, zmiany: [] }
+  await tura('popraw opis')
+  expect(await lampka()).toBe('niezapisane')
+  // /end: zapis przekazu i STAN po wiadomości, commit → zapisane
+  await tura('/end', [async () => { const t = zegar.now(); s.dysk = { root: '/r', przekaz: t + 5, stan: t + 5, git: true, zmiany: [] } }])
+  expect(await lampka()).toBe('zapisane')
+  // „dzięki” po /end: od razu niebieskie, i po turze nadal (pliki starsze niż wiadomość)
+  await zegar.advance(1000)
+  await $.prompt.submit({ text: 'dzięki', wait: false, origin: { kind: 'composer' } })
+  await zegar.advance(0)
+  expect(await lampka()).toBe('niezapisane')
+  await tura('dzięki jeszcze raz')
+  expect(await lampka()).toBe('niezapisane')
+  // przekaz zapisany, ale w git została niezapisana zmiana
+  await tura('/end', [async () => { const t = zegar.now(); s.dysk = { root: '/r', przekaz: t + 5, stan: t + 5, git: true, zmiany: ['src/a.ts'] } }])
+  expect(await lampka()).toBe('niezapisane')
+  // brak przekazu (np. etap zamknięty bez /end) = niezapisane
+  await tura('zamknij etap', [async () => { const t = zegar.now(); s.dysk = { root: '/r', przekaz: null, stan: t + 5, git: true, zmiany: [] } }])
+  expect(await lampka()).toBe('niezapisane')
+  // bez git: edycja pliku projektu po przekazie = niezapisane; edycja poza projektem się nie liczy
+  await tura('/end', [async () => { const t = zegar.now(); s.dysk = { root: '/r', przekaz: t, stan: t, git: false } }, () => zegar.advance(5000), () => $.tool.call({ tool: 'Write', file_path: '/inne/notatka.md', content: 'x' } as never)])
+  expect(await lampka()).toBe('zapisane')
+  await tura('/end', [async () => { const t = zegar.now(); s.dysk = { root: '/r', przekaz: t, stan: t, git: false } }, () => zegar.advance(5000), () => $.tool.call({ tool: 'Write', file_path: '/r/src/a.ts', content: 'x' } as never)])
+  expect(await lampka()).toBe('niezapisane')
+  // każde sprawdzenie szukało od folderu startu sesji
+  expect(s.start.every(x => x === '/r/docs/sub')).toBe(true)
   await ui.unmount()
 })

@@ -8,7 +8,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { AgentKarta, Agenci, Etap, Grzanie, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Rozwin, Stan, Tokeny, Wpis, Zgoda } from '../types'
+import type { AgentKarta, Agenci, Etap, Grzanie, H5Sesja, Liczniki, Naglowek, Odczyt, OkresTok, Paragon, Plik, Rozwin, Stan, StanSesji, Tokeny, Wpis, Zgoda } from '../types'
 
 const PANEL_W = 'pasek-kierownika-wyjasnij'
 const PANEL_E = 'pasek-kierownika-etap'
@@ -55,9 +55,12 @@ const tura = atom({ plugin: 'pasek-kierownika', key: 'tura' } as const, null as 
 const kosztApi = atom({ plugin: 'pasek-kierownika', key: 'kosztApi' } as const, null as { od: number; suma: number } | null)
 const zgody = atom({ plugin: 'pasek-kierownika', key: 'zgody' } as const, [] as Zgoda[])
 const pliki = atom({ plugin: 'pasek-kierownika', key: 'pliki' } as const, [] as Plik[])
-const poEnd = atom({ plugin: 'pasek-kierownika', key: 'poEnd' } as const, false)
-// /end w toku: „bezpiecznie” dopiero po zakończeniu jego tury (zapis STAN/przekaz skończony) - 09.12
-const endTrwa = atom({ plugin: 'pasek-kierownika', key: 'endTrwa' } as const, false)
+// 0.4.0 światełko: zapisane = wynik sprawdzenia plików (przekaz + STAN po ostatniej wiadomości, git bez zmian), nie kolejność zdarzeń
+const zapisane = atom({ plugin: 'pasek-kierownika', key: 'zapisane' } as const, false)
+const turaTrwa = atom({ plugin: 'pasek-kierownika', key: 'turaTrwa' } as const, false)
+const stanSesji = atom({ plugin: 'pasek-kierownika', key: 'stanSesji' } as const, 'idle' as StanSesji)
+// praca w tle wg silnika (Stop: background_tasks) - bez subagentów, tych pilnuje $.agent.list
+const tlo = atom({ plugin: 'pasek-kierownika', key: 'tlo' } as const, [] as string[])
 const potwierdzWyczysc = atom({ plugin: 'pasek-kierownika', key: 'potwierdzWyczysc' } as const, false)
 const grzanie = atom({ plugin: 'pasek-kierownika', key: 'grzanie' } as const, { klik: 0, do: null, podtrzymania: 0, cieplyDo: null } as Grzanie)
 const tokeny = atom({ plugin: 'pasek-kierownika', key: 'tokeny' } as const, null as Tokeny | null)
@@ -66,12 +69,6 @@ const sygnalTM = atom({ plugin: 'pasek-kierownika', key: 'sygnalTM' } as const, 
 const POTWIERDZ_TM = { plugin: 'time-machine', key: 'otwarciaSygnalem' } as const
 const MAKS = 30
 const EDYCJA = /^(Edit|Write|NotebookEdit|MultiEdit)$/
-const PRZEKAZ = /(^|[\\/])docs[\\/]przekaz\.md$/i
-// 0.3.77: koniec etapu bez /end = w jednej turze zapis docs/STAN.md → git commit → żadnej edycji pliku do końca tury
-const STAN = /(^|[\\/])docs[\\/]STAN\.md$/i
-const COMMIT = /\bgit\b[^\n]*\bcommit\b/
-// 0 = nic, 1 = STAN zapisany, 2 = po zapisie STAN był commit (tylko w bieżącej turze)
-const zapisEtapu = atom({ plugin: 'pasek-kierownika', key: 'zapisEtapu' } as const, 0)
 
 const ZMIENIA = /^(Bash|PowerShell|Edit|Write|NotebookEdit|MultiEdit)$/
 
@@ -433,17 +430,86 @@ async function odswiezEtap($: EngineInterface) {
 
 // ---------- diagnostyka i komendy ----------
 // Diagnostyka tylko do dziennika debugowania (claude --debug), bez plików i bez wpisu w czacie (A11).
-// 0.3.82: „bezpiecznie” w stanie i na dysku (klucz z id sesji), żeby przetrwało wyłączenie i wznowienie procesu
-const kluczBezp = async ($: EngineInterface) => `bezpiecznie:${await $.session.id()}`
-async function ustawBezpiecznie($: EngineInterface, tak: boolean) {
-  await update($, poEnd, () => tak)
+// ---------- światełko (0.4.0) ----------
+// Czas ostatniej wiadomości użytkownika i folder startu sesji: w $.store z id sesji (przetrwa wznowienie procesu i przeładowanie moda).
+const kluczWiad = async ($: EngineInterface) => `ostatniaWiad:${await $.session.id()}`
+const kluczStart = async ($: EngineInterface) => `startCwd:${await $.session.id()}`
+// Sprawdzenie zapisu bez tokenów: Python szuka w górę od folderu startu sesji docs/STAN.md (albo STAN.md),
+// podaje czasy zmian przekazu i STAN oraz niezapisane zmiany w git (śledzone pliki + nowy przekaz/STAN).
+const KOD_ZAPISU = `import sys,json,subprocess,pathlib
+p=pathlib.Path(sys.argv[1]).resolve()
+r=next((d for d in [p,*p.parents][:8] if (d/"docs"/"STAN.md").is_file() or (d/"STAN.md").is_file()),None)
+if r is None:
+ print(json.dumps({"root":None}));sys.exit()
+def mt(*c):
+ for x in c:
+  f=r/x
+  if f.is_file(): return [x,f.stat().st_mtime*1000]
+ return [None,None]
+pz=mt("docs/przekaz.md","przekaz.md");st=mt("docs/STAN.md","STAN.md")
+o={"root":str(r),"przekaz":pz[1],"stan":st[1],"git":False,"zmiany":[]}
+try:
+ g=subprocess.run(["git","-C",str(r),"status","--porcelain","--untracked-files=no"],capture_output=True,text=True,timeout=20)
+ if g.returncode==0:
+  o["git"]=True
+  w=[l[3:] for l in g.stdout.splitlines() if l.strip()]
+  n=subprocess.run(["git","-C",str(r),"status","--porcelain","--",*[x for x in (pz[0],st[0]) if x]],capture_output=True,text=True,timeout=20)
+  w+=[l[3:] for l in n.stdout.splitlines() if l.startswith("??")]
+  o["zmiany"]=w[:5]
+except Exception: pass
+print(json.dumps(o))`
+type WynikZapisu = { root: string | null; przekaz?: number | null; stan?: number | null; git?: boolean; zmiany?: string[] }
+// Zapisane = przekaz i STAN zmienione po ostatniej wiadomości użytkownika + w git nic niezapisanego
+// (bez git: żaden plik projektu nie był edytowany po przekazie).
+function czyZapisane(w: WynikZapisu, ostatniaWiad: number, edycje: Plik[]): boolean {
+  if (!w.root || w.przekaz == null || w.stan == null) return false
+  if (w.przekaz < ostatniaWiad || w.stan < ostatniaWiad) return false
+  if (w.git) return (w.zmiany ?? []).length === 0
+  const korzen = w.root.replace(/\\/g, '/').toLowerCase()
+  return !edycje.some(p => p.czas > (w.przekaz ?? 0) + 2000 && p.sciezka.replace(/\\/g, '/').toLowerCase().startsWith(korzen))
+}
+let sprawdzam = false
+async function sprawdzZapis($: EngineInterface): Promise<void> {
+  if (sprawdzam) return
+  sprawdzam = true
   try {
-    const klucz = await kluczBezp($)
-    if (tak) await $.store.set(klucz, true)
-    else await $.store.delete(klucz)
+    const f = await folderPluginu($)
+    const start = String((await $.store.get(await kluczStart($))) ?? (await $.session.cwd()))
+    const r = await $.process.run([f.python, '-I', '-X', 'utf8', '-c', KOD_ZAPISU, start], { cwd: start, timeoutMs: 45_000 })
+    if (r.exitCode !== 0) throw new Error(r.stderr?.slice(0, 200) ?? `kod ${r.exitCode}`)
+    const w = JSON.parse((r.stdout ?? '').trim().split(/\r?\n/).pop() ?? '{}') as WynikZapisu
+    const wiad = Number((await $.store.get(await kluczWiad($))) ?? 0)
+    const tak = czyZapisane(w, wiad, await read($, pliki))
+    await update($, zapisane, () => tak)
+    void dziennik($, `zapis: ${tak} ${JSON.stringify(w).slice(0, 300)} wiad=${wiad}`)
   } catch (err) {
-    void dziennik($, `bezpiecznie zapis: ${String(err).slice(0, 200)}`)
+    await update($, zapisane, () => false)
+    void dziennik($, `zapis: ${String(err).slice(0, 200)}`)
+  } finally {
+    sprawdzam = false
   }
+}
+const odm = (n: number, f: [string, string, string]) => `${n} ${n === 1 ? f[0] : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? f[1] : f[2]}`
+type Swiatlo = { kolor: string; tekst: string }
+// Kolejność: czeka na ciebie > pracuje > w tle > zapisane > niezapisane (użytkownik 19.12: zielony = zapisane, niebieski = niezapisane)
+function swiatlo(d: { stan: StanSesji; tura: boolean; czekaja: number; agenci: number; tlo: string[]; zapisane: boolean }): Swiatlo {
+  if (d.stan === 'waiting' || d.czekaja > 0) return { kolor: ZOLTY, tekst: 'czeka na ciebie' }
+  if (d.tura) return { kolor: 'error', tekst: 'pracuje' }
+  if (d.agenci > 0 || d.tlo.length > 0) {
+    const ile = (t: RegExp) => d.tlo.filter(x => t.test(x)).length
+    const pol = ile(/shell|bash/i)
+    const mon = ile(/monitor/i)
+    const inne = d.tlo.length - pol - mon
+    const czesci = [
+      d.agenci ? odm(d.agenci, ['subagent', 'subagenty', 'subagentów']) : '',
+      pol ? odm(pol, ['polecenie', 'polecenia', 'poleceń']) : '',
+      mon ? odm(mon, ['monitor', 'monitory', 'monitorów']) : '',
+      inne ? odm(inne, ['zadanie', 'zadania', 'zadań']) : '',
+    ].filter(Boolean)
+    return { kolor: POMARANCZ, tekst: `w tle: ${czesci.join(', ')}` }
+  }
+  if (d.zapisane) return { kolor: ZIELONY, tekst: 'zapisane' }
+  return { kolor: NIEBIESKI, tekst: 'niezapisane' }
 }
 
 async function dziennik($: EngineInterface, s: string) {
@@ -1092,13 +1158,15 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     await update($, akcje, () => [])
-    // 0.3.82: session.start przychodzi też przy wznowieniu procesu (chmura) i przeładowaniu moda - „bezpiecznie” tej sesji zostaje
-    await update($, poEnd, () => false)
+    // 0.4.0: session.start przychodzi też przy wznowieniu procesu i przeładowaniu moda - folder startu zapisany raz na sesję,
+    // stan „zapisane” liczony od nowa z plików
     try {
-      if ((await $.store.get(await kluczBezp($))) === true) await update($, poEnd, () => true)
+      const k = await kluczStart($)
+      if ((await $.store.get(k)) == null) await $.store.set(k, await $.session.cwd())
     } catch (err) {
-      void dziennik($, `bezpiecznie start: ${String(err).slice(0, 200)}`)
+      void dziennik($, `światło start: ${String(err).slice(0, 200)}`)
     }
+    void sprawdzZapis($)
     await update($, historia, () => lista<Wpis>([]))
     const zapis = lista<Wpis>(await $.store.get(K_HISTORIA))
     await update($, historia, () => zapis)
@@ -1113,7 +1181,11 @@ export const register: Register = on => {
       zegar++
       await update($, tik, n => n + 1)
       void odswiezAgentow($)
-      if (zegar % 4 === 0) await odswiez($)
+      if (zegar % 4 === 0) {
+        await odswiez($)
+        // światło: zapis zrobiony poza turą (np. ręcznie w edytorze albo commit w terminalu) też się liczy
+        if (!(await read($, turaTrwa))) void sprawdzZapis($)
+      }
     })
     return next(e)
   })
@@ -1139,12 +1211,13 @@ export const register: Register = on => {
       await update($, akcje, () => [])
       // Keep warm: nowe polecenie samo odświeża cache - licznik kliknięć do zera
       if ((await read($, grzanie)).klik) { await update($, grzanie, () => ({ klik: 0, do: null, podtrzymania: 0, cieplyDo: null })); alarmGrzania?.cancel() }
-      // B11: /clear „bezpieczny” tylko między /end a następnym poleceniem
+      // 0.4.0: każda wiadomość użytkownika = nowa treść rozmowy, której nie ma w plikach → „niezapisane”,
+      // aż przekaz i STAN zostaną zapisane po niej. Powiadomienie o zadaniu w tle to nie wiadomość.
       if (!automat) {
-        await ustawBezpiecznie($, false)
-        await update($, endTrwa, () => TO_END.test(e.text))
-        await update($, zapisEtapu, () => 0)
-      } else void dziennik($, 'bezpiecznie: powiadomienie w tle, bez zmian')
+        await update($, zapisane, () => false)
+        // osobno: błąd zapisu czasu nie może zatrzymać reszty (nagłówek, licznik pytań)
+        void (async () => $.store.set(await kluczWiad($), await $.clock.now()))().catch(err => dziennik($, `ostatniaWiad: ${String(err).slice(0, 200)}`))
+      }
       const nag = await read($, naglowek)
       await odswiezNaglowek($, { polecen: (nag?.polecen ?? 0) + 1 })
     } catch (err) {
@@ -1191,21 +1264,6 @@ export const register: Register = on => {
       try {
         const blad = (wynik as { isError?: boolean } | undefined)?.isError
         if (blad) await liczTure($, p => ({ ...p, bledy: p.bledy + 1 }))
-        // 0.3.75: zapis docs/przekaz.md w turze = /end wykonany (także samodzielnie przez Claude) → po turze /clear „bezpiecznie”
-        const plik = (e as unknown as { file_path?: unknown }).file_path
-        // 0.3.82: edycja w turze z powiadomienia (po /end) = znów niezapisana praca
-        if (!blad && EDYCJA.test(e.tool) && typeof plik === 'string' && !PRZEKAZ.test(plik) && (await read($, poEnd))) await ustawBezpiecznie($, false)
-        if (!blad && EDYCJA.test(e.tool) && typeof plik === 'string' && PRZEKAZ.test(plik)) await update($, endTrwa, () => true)
-        // 0.3.77: STAN.md → commit → bez dalszych edycji; edycja innego pliku po commicie kasuje „bezpiecznie”
-        if (!blad) {
-          const polecenie = (e as unknown as { command?: unknown }).command
-          if (EDYCJA.test(e.tool) && typeof plik === 'string') {
-            if (STAN.test(plik)) await update($, zapisEtapu, () => 1)
-            else if (!PRZEKAZ.test(plik)) await update($, zapisEtapu, s => (s === 2 ? 0 : s))
-          } else if (typeof polecenie === 'string' && COMMIT.test(polecenie)) {
-            await update($, zapisEtapu, s => (s >= 1 ? 2 : s))
-          }
-        }
       } catch (err) {
         void dziennik($, `paragon: ${String(err).slice(0, 200)}`)
       }
@@ -1256,10 +1314,35 @@ export const register: Register = on => {
     return v
   }).catch(($, e, next) => (next.called ? undefined : next(e)))
 
+  // 0.4.0 światło: stan sesji od silnika (busy/waiting/idle). „busy” obejmuje też subagenta w tle,
+  // więc „pracuje” bierze się z własnej flagi tury; „idle” zdejmuje ją, gdyby zgubił się turn.complete.
+  on('session.state', async ($, e, next) => {
+    try {
+      await update($, stanSesji, () => e.status)
+      if (e.status === 'idle') await update($, turaTrwa, () => false)
+    } catch (err) {
+      void dziennik($, `session.state: ${String(err).slice(0, 200)}`)
+    }
+    return next(e)
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
+  // 0.4.0 światło: lista pracy w tle wprost od silnika na końcu każdej tury (polecenia, monitory, workflow).
+  // Koniec zadania w tle budzi sesję powiadomieniem → nowa tura → nowy Stop z aktualną listą.
+  on('classic.Stop', async ($, e, next) => {
+    try {
+      const l = (e.background_tasks ?? []).filter(t => !/subagent|agent/i.test(t.type)).map(t => t.type)
+      await update($, tlo, () => l)
+    } catch (err) {
+      void dziennik($, `Stop: ${String(err).slice(0, 200)}`)
+    }
+    return next(e)
+  }).catch(($, e, next) => (next.called ? undefined : next(e)))
+
   // Historia: „paragon” tury głównej sesji (subagenci mają własne tury z agentId - pomijamy)
   on('turn.start', async ($, e, next) => {
     try {
       if (!e.agentId) {
+        await update($, turaTrwa, () => true)
         const p: Paragon = { turnId: e.turnId, tekst: maskuj(tekstTury(e.text).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 100), od: await $.clock.now(), ms: 0, narzedzia: 0, edycje: 0, bledy: 0, agenci: 0, powod: '' }
         await update($, tura, () => p)
       }
@@ -1273,16 +1356,9 @@ export const register: Register = on => {
     const wynik = await next(e)
     void odswiezAgentow($)
     if (!e.agentId) {
-      // B11: /end skończony (nie przerwany) → /clear „bezpiecznie”
-      if (await read($, endTrwa)) {
-        await update($, endTrwa, () => false)
-        await ustawBezpiecznie($, !e.isAborted)
-      }
-      // 0.3.77: etap zamknięty zapisem STAN + commitem, nic po nim → /clear „bezpiecznie”
-      const etap = await read($, zapisEtapu)
-      await update($, zapisEtapu, () => 0)
-      if (etap === 2 && !e.isAborted) await ustawBezpiecznie($, true)
-      void dziennik($, `bezpiecznie po turze: ${await read($, poEnd)} (etap=${etap}, przerwana=${e.isAborted})`)
+      // 0.4.0 światło: koniec tury głównej → sprawdź zapis w plikach (zero tokenów)
+      await update($, turaTrwa, () => false)
+      void sprawdzZapis($)
       // B10: tokeny tury liczone przed zapisem paragonu
       const t = tokenyZ(wynik)
       const nagT = await read($, naglowek)
@@ -1397,7 +1473,15 @@ export const register: Register = on => {
     // ost. (użytkownik 09.12): <1 $ zielony, 1-2 niebieski, 2-5 żółty, 5-7 pomarańczowy, od 7 czerwony
     const ostKolor = ostK == null ? 'subtle' : ostK >= 7 ? 'error' : ostK >= 5 ? POMARANCZ : ostK >= 2 ? ZOLTY : ostK >= 1 ? NIEBIESKI : ZIELONY
     const wazne = ctx >= PROG_SWIECI // B1: /end wyróżniony od 25%
-    const bezpiecznyClear = await read($, poEnd) // B11
+    // 0.4.0 światło w drugim rzędzie; „bezpiecznie” przy koszu = to samo co zielone światło
+    const sw = swiatlo({ stan: await read($, stanSesji), tura: await read($, turaTrwa), czekaja: ag.czekaja.length, agenci: ag.aktywne, tlo: await read($, tlo), zapisane: await read($, zapisane) })
+    const bezpiecznyClear = sw.kolor === ZIELONY
+    const lampka = (
+      <Box key="swiatlo" flexDirection="row" alignItems="center" columnGap="xs" borderStyle="round" borderColor="promptBorder" paddingX="sm" paddingY={0.45}>
+        <Text color={sw.kolor} size="footnote">●</Text>
+        <Text size="footnote" weight="semibold" color={sw.kolor}>{sw.tekst}</Text>
+      </Box>
+    )
     // ikony: jednobarwne znaki Unicode (kolor da się nadać tylko im, nie emoji); label = nazwa przycisku
     const ikona = (znak: string, k: string) => <Text color={k}>{znak}</Text>
     // przyciski z samą ikoną: emoji jak w makiecie (wybór użytkownika 09.12), odstęp en-space po bokach = równa szerokość
@@ -1427,6 +1511,7 @@ export const register: Register = on => {
           ) : null}
         </Box>
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={0.45}>
+          {lampka}
           {l ? (
             [
               sesja(kolorSesji(l.ctxPct)),
@@ -1441,7 +1526,7 @@ export const register: Register = on => {
         <Box flexDirection="row" alignItems="center" flexWrap="wrap" columnGap="xs" rowGap={1.3}>
           <Button key="narzedzia" label="Tools" onPress={async () => { const o = await $.ui.open({ id: PANEL_N, title: 'Tools', focus: true }); await dziennik($, `narzedzia open: ${JSON.stringify(o)}`) }}>{ikonaE('🔧')}</Button>
           <Button key="wyjasnij" label="Explain" onPress={() => startWyjasnij($, false)}>{ikonaE('💡')}</Button>
-          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, async () => { await ustawBezpiecznie($, false); await update($, endTrwa, () => true); await uruchom($, ['end', 'rdzen:end']) })}>
+          <Button key="end" label="/end" variant={wazne ? 'primary' : 'secondary'} onPress={() => poKliknieciu($, () => uruchom($, ['end', 'rdzen:end']))}>
             {ikonaE('💾')}
             {wazne ? <Text>{pora ? ' zapisz i /clear' : ' zapisz'}</Text> : null}
           </Button>

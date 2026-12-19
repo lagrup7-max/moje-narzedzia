@@ -1,6 +1,6 @@
 {
   "name": "rdzen",
-  "version": "0.4.34",
+  "version": "0.4.35",
   "description": "Pamięć projektu (docs/STAN.md wczytywany sam przy starcie, /end), styl odpowiedzi „Na temat + nauka” ze znacznikami spraw, strażnik jednego źródła narzędzi, /nowy-projekt, /aktualizuj i wersje narzędzi w zajawce.",
   "author": {
     "name": "Sebastian"
